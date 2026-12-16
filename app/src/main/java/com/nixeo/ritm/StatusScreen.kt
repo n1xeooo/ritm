@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -362,18 +363,11 @@ fun StatusScreen(
                         // 2. Главная цифра — сколько осталось; справа — что будет после ближайшего переключения.
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text(
+                                // Шрифт подбирается под ширину: на узких экранах и с крупным
+                                // системным шрифтом «3:37:05» не обрезается, а становится мельче.
+                                FitCountdownText(
                                     text = heroCountdown(a.secondsToNextChange),
-                                    color = c.textPrimary,
-                                    maxLines = 1,
-                                    softWrap = false,
-                                    style = TextStyle(
-                                        fontSize = 46.sp,
-                                        lineHeight = 50.sp,
-                                        fontWeight = FontWeight.ExtraBold,
-                                        letterSpacing = (-1).sp,
-                                        fontFeatureSettings = "tnum"
-                                    )
+                                    color = c.textPrimary
                                 )
                                 Text(
                                     text = targetTimeText.replaceFirstChar { it.uppercase() },
@@ -394,7 +388,8 @@ fun StatusScreen(
                                 variant = tipSeed
                             )
                             Spacer(Modifier.width(8.dp))
-                            TipColumn(tip, Modifier.width(170.dp))
+                            // Подсказка не шире 45% карточки — иначе на узком экране она отнимает место у таймера.
+                            TipColumn(tip, Modifier.fillMaxWidth(0.45f).widthIn(max = 170.dp))
                         }
 
                         Spacer(Modifier.height(14.dp))
@@ -657,6 +652,34 @@ private fun TipColumn(tip: HeroTip, modifier: Modifier = Modifier) {
         label = "heroTip"
     ) { shown ->
         TipContent(shown)
+    }
+}
+
+/**
+ * Таймер главной: 46sp, если помещается, иначе мельче (до 26sp) — по реальной ширине колонки.
+ * Размер пересчитывается только при смене ширины или числа символов, а не каждую секунду.
+ */
+@Composable
+private fun FitCountdownText(text: String, color: Color) {
+    val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+    val density = androidx.compose.ui.platform.LocalDensity.current
+    androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
+        val maxPx = constraints.maxWidth
+        fun style(size: Float) = TextStyle(
+            fontSize = size.sp,
+            lineHeight = (size * 1.09f).sp,
+            fontWeight = FontWeight.ExtraBold,
+            letterSpacing = (-1).sp,
+            fontFeatureSettings = "tnum"
+        )
+        val size = remember(maxPx, text.length, density.fontScale) {
+            // Ширина «самого широкого» варианта той же длины — без дёрганья размера посекундно.
+            val sample = text.map { if (it.isDigit()) '8' else it }.joinToString("")
+            var s = 46f
+            while (s > 26f && measurer.measure(sample, style(s)).size.width > maxPx) s -= 2f
+            s
+        }
+        Text(text = text, color = color, maxLines = 1, softWrap = false, style = style(size))
     }
 }
 
