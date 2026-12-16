@@ -25,3 +25,7 @@ keystore.properties
 # Собранные APK
 *.apk
 *.aab
+
+# Локальное состояние Android Studio (эмулятор, устройства этого компьютера)
+/.idea/deploymentTargetSelector.xml
+/.idea/deviceManager.xml
