@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Быстрые действия по долгому нажатию на иконку «Ритма». -->
+<shortcuts xmlns:android="http://schemas.android.com/apk/res/android">
+    <shortcut
+        android:shortcutId="shelter"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_shelter"
+        android:shortcutShortLabel="@string/shortcut_shelter_short"
+        android:shortcutLongLabel="@string/shortcut_shelter_long">
+        <intent
+            android:action="com.nixeo.ritm.SHORTCUT"
+            android:targetPackage="com.nixeo.ritm"
+            android:targetClass="com.nixeo.ritm.MainActivity">
+            <extra android:name="shortcut" android:value="shelter" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="schedule"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_schedule"
+        android:shortcutShortLabel="@string/shortcut_schedule_short"
+        android:shortcutLongLabel="@string/shortcut_schedule_long">
+        <intent
+            android:action="com.nixeo.ritm.SHORTCUT"
+            android:targetPackage="com.nixeo.ritm"
+            android:targetClass="com.nixeo.ritm.MainActivity">
+            <extra android:name="shortcut" android:value="schedule" />
+        </intent>
+    </shortcut>
+    <shortcut
+        android:shortcutId="refresh"
+        android:enabled="true"
+        android:icon="@drawable/shortcut_refresh"
+        android:shortcutShortLabel="@string/shortcut_refresh_short"
+        android:shortcutLongLabel="@string/shortcut_refresh_long">
+        <intent
+            android:action="com.nixeo.ritm.SHORTCUT"
+            android:targetPackage="com.nixeo.ritm"
+            android:targetClass="com.nixeo.ritm.MainActivity">
+            <extra android:name="shortcut" android:value="refresh" />
+        </intent>
+    </shortcut>
+</shortcuts>

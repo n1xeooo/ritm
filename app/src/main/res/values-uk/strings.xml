@@ -4,4 +4,10 @@
     <string name="widget_refresh">Оновити графік</string>
     <string name="widget_timeline">Шкала графіка за добу</string>
     <string name="tile_label">Ритм · світло</string>
+    <string name="shortcut_shelter_short">Укриття</string>
+    <string name="shortcut_shelter_long">Найближче укриття</string>
+    <string name="shortcut_schedule_short">Графік</string>
+    <string name="shortcut_schedule_long">Графік світла</string>
+    <string name="shortcut_refresh_short">Оновити</string>
+    <string name="shortcut_refresh_long">Оновити графік</string>
 </resources>

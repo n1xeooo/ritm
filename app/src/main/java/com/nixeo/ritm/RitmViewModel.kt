@@ -259,6 +259,56 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         if (enabled) syncAllPlaces()
     }
 
+    var statusNotification by mutableStateOf(storage.statusNotification)
+        private set
+    var notifyMorningSummary by mutableStateOf(storage.notifyMorningSummary)
+        private set
+
+    fun updateStatusNotification(enabled: Boolean) {
+        statusNotification = enabled
+        storage.statusNotification = enabled
+        RitmWidgetProvider.refreshAll(getApplication()) // сразу показать или убрать
+    }
+
+    fun updateNotifyMorningSummary(enabled: Boolean) {
+        notifyMorningSummary = enabled
+        storage.notifyMorningSummary = enabled
+    }
+
+    /** «Что нового» после обновления: заметки версий новее той, что человек видел. */
+    var whatsNew by mutableStateOf<List<WhatsNew.Release>>(emptyList())
+        private set
+
+    /** Быстрое действие с иконки приложения («shelter», «schedule», «refresh»), ждущее обработки. */
+    var pendingShortcut by mutableStateOf<String?>(null)
+        private set
+
+    fun openShortcut(id: String?) {
+        if (id != null) pendingShortcut = id
+    }
+
+    fun consumeShortcut() {
+        pendingShortcut = null
+    }
+
+    /** Вызывается при запуске: после обновления показать «Что нового», при первой установке — нет. */
+    fun loadWhatsNew() {
+        val current = BuildConfig.VERSION_NAME
+        val seen = storage.lastSeenVersion
+        if (seen == current) return
+        if (!onboardingDone) {
+            storage.lastSeenVersion = current // новая установка: всё и так новое
+            return
+        }
+        whatsNew = WhatsNew.since(seen, current)
+        if (whatsNew.isEmpty()) storage.lastSeenVersion = current
+    }
+
+    fun dismissWhatsNew() {
+        whatsNew = emptyList()
+        storage.lastSeenVersion = BuildConfig.VERSION_NAME
+    }
+
     fun updatePowerReports(enabled: Boolean) {
         powerReportsEnabled = enabled
         storage.powerReportsEnabled = enabled
@@ -379,6 +429,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
         applyNotifyPrefs(prefs)
         updatePowerReports(powerReports)
+        storage.lastSeenVersion = BuildConfig.VERSION_NAME
         demoMode = useDemo
         storage.demoMode = useDemo
         onboardingDone = true
@@ -439,6 +490,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
                 syncMessage = result.message
                 versions = result.versions
                 TomorrowSummary.maybeNotify(getApplication(), storage)
+                MorningSummary.maybeNotify(getApplication(), storage)
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -494,14 +546,20 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     private var installAfterPermission = false
     private var updateJob: kotlinx.coroutines.Job? = null
 
+    /** Когда последний раз проверяли, пока приложение открыто (отдельно от фоновой проверки). */
+    private var lastForegroundCheckMs = 0L
+
     /**
-     * Проверка обновлений: при запуске — не чаще раза в 6 часов, по кнопке ([manual]) — сразу,
-     * с понятным ответом и даже если эту версию раньше отложили.
+     * Проверка обновлений: при каждом запуске ([force]) — всегда; при возврате в приложение —
+     * не чаще раза в 15 минут; по кнопке ([manual]) — сразу, с ответом и даже для отложенной версии.
      */
-    fun checkForUpdates(manual: Boolean = false) {
+    fun checkForUpdates(manual: Boolean = false, force: Boolean = false) {
         if (!UpdateChecker.isConfigured || checkingUpdate || updateProgress != null) return
         val now = System.currentTimeMillis()
-        if (!manual && !UpdateChecker.isDue(storage.lastUpdateCheckMs, now)) return
+        if (!manual && !force &&
+            !UpdateChecker.isDue(lastForegroundCheckMs, now, UpdateChecker.FOREGROUND_INTERVAL_MS)
+        ) return
+        lastForegroundCheckMs = now
         viewModelScope.launch {
             checkingUpdate = true
             if (manual) updateCheckMessage = null

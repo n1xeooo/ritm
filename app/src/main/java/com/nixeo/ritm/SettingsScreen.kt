@@ -295,6 +295,22 @@ fun SettingsScreen(
                 )
 
                 SettingSwitch(
+                    RitmIcon.BULB,
+                    lang.tr("Сводка на сегодня", "Зведення на сьогодні"),
+                    lang.tr("Утром: сколько отключений осталось и когда ближайшее", "Зранку: скільки вимкнень залишилось і коли найближче"),
+                    vm.notifyMorningSummary,
+                    vm::updateNotifyMorningSummary
+                )
+
+                SettingSwitch(
+                    RitmIcon.CLOCK,
+                    lang.tr("Статус в шторке", "Статус у шторці"),
+                    lang.tr("Постоянное тихое уведомление с отсчётом до переключения", "Постійне тихе сповіщення з відліком до перемикання"),
+                    vm.statusNotification,
+                    vm::updateStatusNotification
+                )
+
+                SettingSwitch(
                     RitmIcon.MOON,
                     strings.settingsQuietHours,
                     t("Ночью уведомления о свете не приходят", "Вночі сповіщення про світло не надходять", "No power notifications at night", "Nachts keine Strom-Benachrichtigungen", "夜間は電気の通知なし", "لا إشعارات كهرباء ليلًا", "בלי התראות חשמל בלילה"),
@@ -530,6 +546,24 @@ fun SettingsScreen(
                     t("Откуда данные и как связаться", "Звідки дані та як зв'язатися", "Where the data comes from and how to get in touch", "Woher die Daten kommen und Kontakt", "データの出典と連絡先", "مصدر البيانات وطريقة التواصل", "מאיפה הנתונים ואיך ליצור קשר"),
                     onOpenAbout
                 )
+                SettingNavRow(
+                    RitmIcon.SHARE,
+                    lang.tr("Поделиться приложением", "Поділитися застосунком"),
+                    lang.tr("Ссылка на скачивание для друзей и родных", "Посилання на завантаження для друзів і рідних")
+                ) {
+                    val text = lang.tr(
+                        "«Ритм» — графики отключений света в Полтаве, напоминания и всё о городе. Скачать: ",
+                        "«Ритм» — графіки вимкнень світла в Полтаві, нагадування і все про місто. Завантажити: "
+                    ) + "https://github.com/${BuildConfig.UPDATE_REPO}/releases/latest"
+                    runCatching {
+                        context.startActivity(
+                            Intent.createChooser(
+                                Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
+                                lang.tr("Поделиться «Ритмом»", "Поділитися «Ритмом»")
+                            )
+                        )
+                    }
+                }
                 if (UpdateChecker.isConfigured) {
                     val update = vm.availableUpdate
                     if (update != null) {

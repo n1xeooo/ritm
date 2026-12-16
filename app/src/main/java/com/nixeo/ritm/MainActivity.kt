@@ -1,6 +1,7 @@
 package com.nixeo.ritm
 
 import android.Manifest
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
 import android.os.Bundle
@@ -78,7 +79,16 @@ import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
+/** Ключ быстрого действия в Intent (см. res/xml/shortcuts.xml). */
+const val EXTRA_SHORTCUT = "shortcut"
+
 class MainActivity : ComponentActivity() {
+    /** Быстрое действие с иконки, когда приложение уже открыто. */
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        ViewModelProvider(this)[RitmViewModel::class.java].openShortcut(intent.getStringExtra(EXTRA_SHORTCUT))
+    }
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge(
@@ -90,11 +100,17 @@ class MainActivity : ComponentActivity() {
         }
 
         val vm = ViewModelProvider(this)[RitmViewModel::class.java]
+        // Каждый запуск приложения (не поворот экрана) — сразу проверяем, нет ли новой версии.
+        if (savedInstanceState == null) {
+            vm.checkForUpdates(force = true)
+            vm.loadWhatsNew()
+            vm.openShortcut(intent?.getStringExtra(EXTRA_SHORTCUT))
+        }
         // После возврата из системных настроек батареи — перепроверить, нужна ли ещё подсказка.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 vm.refreshBatteryHint()
-                vm.onResumeUpdates() // проверка (не чаще раза в 6 ч) и продолжение установки после разрешения
+                vm.onResumeUpdates() // проверка (не чаще раза в 15 мин) и продолжение установки после разрешения
             }
         }
 
@@ -150,6 +166,22 @@ class MainActivity : ComponentActivity() {
             }
 
             BackHandler(enabled = showSettings) { showSettings = false }
+
+            // Быстрые действия с иконки приложения.
+            LaunchedEffect(vm.pendingShortcut, vm.onboardingDone) {
+                val id = vm.pendingShortcut ?: return@LaunchedEffect
+                if (!vm.onboardingDone) return@LaunchedEffect
+                showSettings = false
+                when (id) {
+                    "shelter" -> shelterMap = true
+                    "schedule" -> vm.selectTab(1)
+                    "refresh" -> {
+                        vm.selectTab(0)
+                        vm.runSync()
+                    }
+                }
+                vm.consumeShortcut()
+            }
 
             RitmRootTheme(colors, strings) {
             CompositionLocalProvider(LocalGlassEnabled provides vm.glassEffect) {
@@ -297,6 +329,10 @@ class MainActivity : ComponentActivity() {
 
                     openArticle?.let { article ->
                         ArticleOverlay(article = article, onClose = { openArticle = null })
+                    }
+
+                    if (vm.whatsNew.isNotEmpty()) {
+                        WhatsNewDialog(vm.whatsNew, onClose = vm::dismissWhatsNew)
                     }
 
                     if (showQueueSheet) {

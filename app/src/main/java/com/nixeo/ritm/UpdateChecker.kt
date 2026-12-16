@@ -24,8 +24,14 @@ data class AppUpdate(
  * со своей versionName. APK берётся из файлов релиза. Выпуск — скриптом tools/release.ps1.
  */
 object UpdateChecker {
-    /** При запуске и в фоне — не чаще раза в 6 часов (лимит GitHub без входа — 60 запросов в час). */
-    private const val CHECK_INTERVAL_MS = 6 * 3600 * 1000L
+    /** Фоновая проверка — раз в 6 часов: уведомление о версии не должно приходить ночью каждые 15 минут. */
+    const val BACKGROUND_INTERVAL_MS = 6 * 3600 * 1000L
+
+    /**
+     * При каждом запуске приложения проверяем всегда; при возврате в уже открытое — не чаще раза
+     * в 15 минут (лимит GitHub без входа — 60 запросов в час с одного адреса).
+     */
+    const val FOREGROUND_INTERVAL_MS = 15 * 60 * 1000L
 
     private val repo: String get() = BuildConfig.UPDATE_REPO
 
@@ -79,7 +85,8 @@ object UpdateChecker {
     fun relevant(update: AppUpdate?, installed: String, dismissed: String?): AppUpdate? =
         update?.takeIf { isNewer(it.versionName, installed) && (dismissed == null || isNewer(it.versionName, dismissed)) }
 
-    fun isDue(lastCheckMs: Long, nowMs: Long): Boolean = nowMs - lastCheckMs >= CHECK_INTERVAL_MS
+    fun isDue(lastCheckMs: Long, nowMs: Long, intervalMs: Long = BACKGROUND_INTERVAL_MS): Boolean =
+        nowMs - lastCheckMs >= intervalMs
 
     /** Markdown описания релиза → простой текст: без заголовков, жирного и ссылок в скобках. */
     fun cleanNotes(body: String): String = body

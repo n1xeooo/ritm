@@ -55,14 +55,19 @@ class RitmWidgetProvider : AppWidgetProvider() {
         const val ACTION_WIDGET_REFRESH = "com.nixeo.ritm.ACTION_WIDGET_REFRESH"
         const val ACTION_WIDGET_TICK = "com.nixeo.ritm.ACTION_WIDGET_TICK"
 
-        /** Обновляет всё, что показывает статус вне приложения: виджеты и плитку в шторке. */
+        /** Обновляет всё, что показывает статус вне приложения: виджеты, плитку и статус в шторке. */
         fun refreshAll(context: Context) {
             val app = context.applicationContext
             RitmTileService.requestUpdate(app)
-            val manager = AppWidgetManager.getInstance(app) ?: return
-            val ids = manager.getAppWidgetIds(ComponentName(app, RitmWidgetProvider::class.java))
-            if (ids.isEmpty()) return
-            updateWidgets(app, manager, ids)
+            val statusMs = runCatching { StatusNotification.update(app) }.getOrNull()
+            val manager = AppWidgetManager.getInstance(app)
+            val ids = manager?.getAppWidgetIds(ComponentName(app, RitmWidgetProvider::class.java)) ?: IntArray(0)
+            if (ids.isEmpty()) {
+                // Виджетов нет, но статус в шторке тоже должен смениться в момент переключения.
+                scheduleTick(app, statusMs ?: 0L)
+                return
+            }
+            updateWidgets(app, manager!!, ids)
         }
 
         private fun updateWidgets(

@@ -119,6 +119,26 @@ class RitmStorage(context: Context) {
         get() = prefs.getString("update_notified_version", null)
         set(v) = prefs.edit().putString("update_notified_version", v).apply()
 
+    /** Постоянное уведомление-статус в шторке: «Свет есть · отключение в 18:00» и обратный отсчёт. */
+    var statusNotification: Boolean
+        get() = prefs.getBoolean("status_notification", false)
+        set(v) = prefs.edit().putBoolean("status_notification", v).apply()
+
+    /** Утренняя сводка на сегодня (7:00–10:00): сколько отключений осталось и когда ближайшее. */
+    var notifyMorningSummary: Boolean
+        get() = prefs.getBoolean("notify_morning_summary", false)
+        set(v) = prefs.edit().putBoolean("notify_morning_summary", v).apply()
+
+    /** Дата («dd.MM.yyyy»), за которую утренняя сводка уже отправлена. */
+    var lastMorningSummaryDate: String?
+        get() = prefs.getString("last_morning_summary", null)
+        set(v) = prefs.edit().putString("last_morning_summary", v).apply()
+
+    /** Версия, для которой уже показали «Что нового»; null — ещё ни разу (первый запуск). */
+    var lastSeenVersion: String?
+        get() = prefs.getString("last_seen_version", null)
+        set(v) = prefs.edit().putString("last_seen_version", v).apply()
+
     /** Вечерняя сводка «что завтра» одним уведомлением. */
     var notifyTomorrowSummary: Boolean
         get() = prefs.getBoolean("notify_tomorrow_summary", true)
