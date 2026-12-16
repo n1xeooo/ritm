@@ -74,6 +74,35 @@ try {
     Fail $_
 }
 
+# --- Проверка запуска: релиз собирается иначе, чем debug, и может падать там, где debug работает ---
+$adb = "$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe"
+$emulator = $null
+if (Test-Path $adb) {
+    $emulator = (& $adb devices) | Where-Object { $_ -match '^(emulator-\d+)\s+device$' } |
+        ForEach-Object { $Matches[1] } | Select-Object -First 1
+}
+if ($emulator) {
+    # Только эмулятор: на подключённом телефоне удаление стёрло бы ваши настройки.
+    Step "Проверка запуска на $emulator (чистая установка)"
+    $ErrorActionPreference = 'Continue'
+    & $adb -s $emulator uninstall com.nixeo.ritm 2>&1 | Out-Null
+    $installOut = & $adb -s $emulator install $apk 2>&1
+    & $adb -s $emulator logcat -c 2>&1 | Out-Null
+    & $adb -s $emulator shell am start -n com.nixeo.ritm/.MainActivity 2>&1 | Out-Null
+    Start-Sleep -Seconds 8
+    $alive = & $adb -s $emulator shell pidof com.nixeo.ritm 2>&1
+    $crash = (& $adb -s $emulator logcat -d -s AndroidRuntime:E 2>&1) -join "`n"
+    $ErrorActionPreference = 'Stop'
+    if (($installOut -join ' ') -notmatch 'Success' -or -not $alive -or $crash -match 'FATAL EXCEPTION') {
+        git checkout -- $gradleFile
+        Write-Host $crash
+        Fail 'Релизный APK не запустился на эмуляторе — выпуск остановлен, версия откатена.'
+    }
+    Step 'Приложение запустилось без ошибок'
+} else {
+    Write-Host '! Эмулятор не запущен — запуск релизного APK не проверен. Лучше запустить эмулятор и повторить.' -ForegroundColor Yellow
+}
+
 $outDir = 'build\release'
 New-Item -ItemType Directory -Force $outDir | Out-Null
 $named = Join-Path $outDir "ritm-$Version.apk"
@@ -98,4 +127,4 @@ Remove-Item $notesPath -ErrorAction SilentlyContinue
 if ($code -ne 0) { Fail "Тег v$Version отправлен, но релиз не создан. Повторите: gh release create v$Version $named --title `"Ритм $Version`" --notes `"...`"" }
 
 Write-Host ''
-Write-Host "✓ Ритм $Version опубликован. Приложения увидят обновление в течение ~6 часов (или сразу — кнопкой в настройках)." -ForegroundColor Green
+Write-Host "✓ Ритм $Version опубликован. Приложения предложат обновиться при следующем запуске." -ForegroundColor Green

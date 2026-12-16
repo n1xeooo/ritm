@@ -39,10 +39,10 @@ class MorningSummaryAndWhatsNewTest {
     @Test
     fun whatsNewShowsVersionsSinceLastSeen() {
         val versions = { seen: String?, current: String -> WhatsNew.since(seen, current).map { it.version } }
-        assertEquals(listOf("1.2.0"), versions("1.1.1", "1.2.0"))
-        assertEquals(listOf("1.2.0", "1.1.1"), versions("1.1.0", "1.2.0"))
-        assertEquals(listOf("1.2.0"), versions(null, "1.2.0")) // обновились с версии без этого экрана
-        assertEquals(emptyList<String>(), versions("1.2.0", "1.2.0"))
+        assertEquals(listOf("1.2.1"), versions("1.1.1", "1.2.1"))
+        assertEquals(listOf("1.2.1", "1.1.1"), versions("1.1.0", "1.2.1"))
+        assertEquals(listOf("1.2.1"), versions(null, "1.2.1")) // обновились с версии без этого экрана
+        assertEquals(emptyList<String>(), versions("1.2.1", "1.2.1"))
         assertEquals(listOf("1.1.1"), versions("1.1.0", "1.1.1")) // будущие версии не показываем
     }
 }
