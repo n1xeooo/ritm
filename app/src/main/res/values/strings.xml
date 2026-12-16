@@ -1,0 +1,7 @@
+<resources>
+    <string name="app_name">Ритм</string>
+    <string name="widget_description">Текущий статус света, время до переключения и шкала дня</string>
+    <string name="widget_refresh">Обновить график</string>
+    <string name="widget_timeline">Шкала графика за сутки</string>
+    <string name="tile_label">Ритм · свет</string>
+</resources>

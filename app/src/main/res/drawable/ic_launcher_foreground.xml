@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="utf-8"?>
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    xmlns:aapt="http://schemas.android.com/aapt"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+
+    <!-- Subtle inner glass disc -->
+    <path
+        android:fillColor="#1638BDF8"
+        android:pathData="M54,54m-23,0a23,23 0,1 1,46 0a23,23 0,1 1,-46 0" />
+
+    <!-- Main orbital rhythm arc (approx 295 deg sweep leaving top-right gap for energy orb) -->
+    <path
+        android:fillColor="#00000000"
+        android:pathData="M73.5,66.2 A23,23 0 1,1 58.6,31.5"
+        android:strokeWidth="6.8"
+        android:strokeLineCap="round">
+        <aapt:attr name="android:strokeColor">
+            <gradient
+                android:type="linear"
+                android:startX="31"
+                android:startY="31"
+                android:endX="77"
+                android:endY="77">
+                <item android:color="#FF7DD3FC" android:offset="0.0" />
+                <item android:color="#FF38BDF8" android:offset="0.5" />
+                <item android:color="#FF0284C7" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Warm amber energy orb -->
+    <path
+        android:fillColor="#44FBBF24"
+        android:pathData="M71.5,37.5m-7.5,0a7.5,7.5 0,1 1,15 0a7.5,7.5 0,1 1,-15 0" />
+    <path
+        android:pathData="M71.5,37.5m-4.8,0a4.8,4.8 0,1 1,9.6 0a4.8,4.8 0,1 1,-9.6 0">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="67"
+                android:startY="33"
+                android:endX="76"
+                android:endY="42">
+                <item android:color="#FFFDE68A" android:offset="0.0" />
+                <item android:color="#FFF59E0B" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+
+    <!-- Crisp center spark bolt -->
+    <path
+        android:pathData="M56.2,40.5 L45.8,55.2 H53.4 L51.4,67.5 L62.2,52.2 H54.6 Z">
+        <aapt:attr name="android:fillColor">
+            <gradient
+                android:type="linear"
+                android:startX="47"
+                android:startY="41"
+                android:endX="61"
+                android:endY="67">
+                <item android:color="#FFFFFFFF" android:offset="0.0" />
+                <item android:color="#FFBAE6FD" android:offset="1.0" />
+            </gradient>
+        </aapt:attr>
+    </path>
+</vector>

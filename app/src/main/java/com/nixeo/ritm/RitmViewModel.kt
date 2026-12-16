@@ -1,0 +1,701 @@
+package com.nixeo.ritm
+
+import android.app.Application
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.viewModelScope
+import com.nixeo.ritm.gps.GpsLiveApi
+import com.nixeo.ritm.gps.GpsRealtimeRepository
+import com.nixeo.ritm.lapka.LapkaApiKeyStore
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+/**
+ * Центральное состояние приложения: переживает повороты экрана,
+ * координирует синхронизацию графика, новости, городские данные,
+ * избранные места, уведомления и живой GPS-транспорт.
+ */
+class RitmViewModel(application: Application) : AndroidViewModel(application) {
+
+    private val storage = RitmStorage(application)
+
+    var queue by mutableStateOf(storage.selectedQueue)
+        private set
+    var favorites by mutableStateOf(storage.loadFavorites())
+        private set
+    var amoled by mutableStateOf(storage.isAmoled)
+        private set
+    var themeMode by mutableStateOf(storage.themeMode)
+        private set
+    var glassEffect by mutableStateOf(storage.glassEffect)
+        private set
+    var accent by mutableIntStateOf(storage.accentIndex)
+        private set
+    var displayMode by mutableIntStateOf(storage.displayMode)
+        private set
+    var notifyEnabled by mutableStateOf(storage.notifyEnabled)
+        private set
+    var notifyChangesEnabled by mutableStateOf(storage.notifyChangesEnabled)
+        private set
+    var notifyAlerts by mutableStateOf(storage.notifyAlerts)
+        private set
+    var notifyTomorrowSummary by mutableStateOf(storage.notifyTomorrowSummary)
+        private set
+    /** Сверка графика с реальностью (отметки «свет есть / нет» и точность графика). */
+    var powerReportsEnabled by mutableStateOf(storage.powerReportsEnabled)
+        private set
+    var notifyEmergency by mutableStateOf(storage.notifyEmergency)
+        private set
+    var backgroundAlerts by mutableStateOf(storage.backgroundAlerts)
+        private set
+    var notifyNews by mutableStateOf(storage.notifyNews)
+        private set
+    var notifyCinema by mutableStateOf(storage.notifyCinema)
+        private set
+    var leadMinutes by mutableIntStateOf(storage.leadMinutes)
+        private set
+    var quietHoursEnabled by mutableStateOf(storage.quietHoursEnabled)
+        private set
+    var quietStartHour by mutableIntStateOf(storage.quietStartHour)
+        private set
+    var quietEndHour by mutableIntStateOf(storage.quietEndHour)
+        private set
+    var autoSyncEnabled by mutableStateOf(storage.autoSyncEnabled)
+        private set
+    var language by mutableStateOf(storage.language)
+        private set
+    var demoMode by mutableStateOf(storage.demoMode)
+        private set
+    var onboardingDone by mutableStateOf(storage.onboardingDone)
+        private set
+    var versions by mutableStateOf(storage.loadVersions())
+        private set
+    var lastSyncAtMs by mutableLongStateOf(storage.lastSyncAtMs)
+        private set
+    var syncing by mutableStateOf(false)
+        private set
+    var syncMessage by mutableStateOf<String?>(null)
+        private set
+    var news by mutableStateOf<List<NewsItem>>(emptyList())
+        private set
+    var newsLoading by mutableStateOf(false)
+        private set
+    var alertState by mutableStateOf(AlertState.NONE)
+        private set
+    /** Тестовая тревога из настроек; не сохраняется, после перезапуска выключена. */
+    var alertTestMode by mutableStateOf(false)
+        private set
+    private var alertTestSince by mutableStateOf("")
+    var currency by mutableStateOf<CurrencyRate?>(null)
+        private set
+
+    /** Погода и воздух для «Полтава сейчас» (Open-Meteo, кэш 20 минут). */
+    var weather by mutableStateOf(storage.loadWeather())
+        private set
+    var shelters by mutableStateOf<List<Shelter>>(emptyList())
+        private set
+    var sheltersLoading by mutableStateOf(false)
+        private set
+    var sheltersFailed by mutableStateOf(false)
+        private set
+    var cinema by mutableStateOf<Map<String, List<CinemaMovie>>>(emptyMap())
+        private set
+    var cinemaFailed by mutableStateOf(false)
+        private set
+    var cinemaDay by mutableStateOf<String?>(null)
+        private set
+    var tab by mutableIntStateOf(0)
+        private set
+    var dayOffset by mutableIntStateOf(0)
+        private set
+
+    // Сводка «сколько машин на линии» для карточки и списка маршрутов; карта опрашивает машины сама.
+    val gpsRepository = GpsRealtimeRepository(fetch = { GpsLiveApi.fetchOnline() }, pollIntervalMs = 20_000L)
+
+    /** Строка курсов для главного экрана; null, пока курс не загружен. */
+    val currencyText: String?
+        get() = currency?.let { rate ->
+            "USD ${"%.2f".format(rate.usd)} · EUR ${"%.2f".format(rate.eur)} · " +
+                language.tr("НБУ", "НБУ", "NBU", "NBU", "NBU", "NBU", "NBU") + " ${rate.date}"
+        }
+
+    private var lastRescheduleKey: String? = null
+    /** Первый опрос тревог не уведомляет: пользователь и так увидит строку тревоги. */
+    private var alertsReady = false
+    private var alertsBusy = false
+    private var cinemaCheckedAt = 0L
+    private var sheltersTriedAt = 0L
+
+    init {
+        RitmSyncWorker.configure(application, autoSyncEnabled)
+        AlertsWorker.configure(application, notifyAlerts && backgroundAlerts)
+        rescheduleRemindersIfNeeded()
+        if (onboardingDone) {
+            runSync()
+        }
+        CityDailyWorker.schedule(application)
+        cinema = CinemaSync.cached(storage)
+        cinemaDay = cinema.keys.firstOrNull()
+        shelters = SheltersSync.cached(storage)
+        startCityPolling()
+    }
+
+    fun selectTab(index: Int) {
+        tab = index.coerceIn(0, 2)
+    }
+
+    fun selectDayOffset(offset: Int) {
+        dayOffset = offset.coerceIn(0, 1)
+    }
+
+    fun selectQueue(newQueue: String) {
+        if (newQueue !in ALL_QUEUES || newQueue == queue) return
+        queue = newQueue
+        storage.selectedQueue = newQueue
+        rescheduleRemindersIfNeeded()
+        RitmWidgetProvider.refreshAll(getApplication())
+        runSync()
+    }
+
+    fun addOrUpdateFavorite(targetQueue: String, label: String) {
+        if (targetQueue !in ALL_QUEUES) return
+        val clean = label.trim()
+        // Переименование не сбрасывает флаг уведомлений у места.
+        val notify = favorites.firstOrNull { it.queue == targetQueue }?.notify ?: false
+        val updated = favorites.filterNot { it.queue == targetQueue } + FavoritePlace(targetQueue, clean, notify)
+        favorites = updated.sortedBy { ALL_QUEUES.indexOf(it.queue) }
+        storage.saveFavorites(favorites)
+        RitmWidgetProvider.refreshAll(getApplication())
+    }
+
+    fun removeFavorite(targetQueue: String) {
+        favorites = favorites.filterNot { it.queue == targetQueue }
+        storage.saveFavorites(favorites)
+        RitmWidgetProvider.refreshAll(getApplication())
+    }
+
+    fun setAmoledMode(enabled: Boolean) {
+        amoled = enabled
+        storage.isAmoled = enabled
+        RitmWidgetProvider.refreshAll(getApplication())
+    }
+
+    fun selectCinemaDay(day: String) {
+        cinemaDay = day
+    }
+
+    fun updateGlassEffect(enabled: Boolean) {
+        glassEffect = enabled
+        storage.glassEffect = enabled
+    }
+
+    fun updateThemeMode(mode: ThemeMode) {
+        themeMode = mode
+        storage.themeMode = mode
+        RitmWidgetProvider.refreshAll(getApplication())
+    }
+
+    fun setAccentIndex(index: Int) {
+        val safe = index.coerceIn(0, AccentPreset.entries.lastIndex)
+        accent = safe
+        storage.accentIndex = safe
+        RitmWidgetProvider.refreshAll(getApplication())
+    }
+
+    fun setDisplayFilter(mode: Int) {
+        val safe = mode.coerceIn(0, 2)
+        displayMode = safe
+        storage.displayMode = safe
+    }
+
+    fun setNotifyBefore(enabled: Boolean) {
+        notifyEnabled = enabled
+        storage.notifyEnabled = enabled
+        rescheduleRemindersIfNeeded(force = true)
+    }
+
+    fun setNotifyOnChange(enabled: Boolean) {
+        notifyChangesEnabled = enabled
+        storage.notifyChangesEnabled = enabled
+    }
+
+    fun updateNotifyAlerts(enabled: Boolean) {
+        notifyAlerts = enabled
+        storage.notifyAlerts = enabled
+        AlertsWorker.configure(getApplication(), enabled && backgroundAlerts)
+    }
+
+    /** Подсказка на главной «разрешите работу в фоне» — пока Android ограничивает приложение. */
+    var batteryHint by mutableStateOf(BatteryOptimization.shouldShowHomeHint(application, storage))
+        private set
+
+    /** Перепроверить после возврата из системных настроек. */
+    fun refreshBatteryHint() {
+        batteryHint = BatteryOptimization.shouldShowHomeHint(getApplication(), storage)
+    }
+
+    fun dismissBatteryHint() {
+        storage.batteryHintDismissedAt = System.currentTimeMillis()
+        batteryHint = false
+    }
+
+    fun updateNotifyEmergency(enabled: Boolean) {
+        notifyEmergency = enabled
+        storage.notifyEmergency = enabled
+    }
+
+    /** Включить/выключить уведомления для сохранённого места (напоминания и изменения графика). */
+    fun setPlaceNotify(targetQueue: String, enabled: Boolean) {
+        favorites = favorites.map { if (it.queue == targetQueue) it.copy(notify = enabled) else it }
+        storage.saveFavorites(favorites)
+        rescheduleRemindersIfNeeded(force = true)
+        if (enabled) syncAllPlaces()
+    }
+
+    fun updatePowerReports(enabled: Boolean) {
+        powerReportsEnabled = enabled
+        storage.powerReportsEnabled = enabled
+    }
+
+    fun updateNotifyTomorrowSummary(enabled: Boolean) {
+        notifyTomorrowSummary = enabled
+        storage.notifyTomorrowSummary = enabled
+    }
+
+    fun updateBackgroundAlerts(enabled: Boolean) {
+        backgroundAlerts = enabled
+        storage.backgroundAlerts = enabled
+        AlertsWorker.configure(getApplication(), enabled && notifyAlerts)
+    }
+
+    fun updateNotifyNews(enabled: Boolean) {
+        notifyNews = enabled
+        storage.notifyNews = enabled
+    }
+
+    fun updateNotifyCinema(enabled: Boolean) {
+        notifyCinema = enabled
+        storage.notifyCinema = enabled
+    }
+
+    fun setLeadTime(minutes: Int) {
+        val safe = minutes.coerceIn(1, 180)
+        leadMinutes = safe
+        storage.leadMinutes = safe
+        rescheduleRemindersIfNeeded(force = true)
+    }
+
+    fun setQuietHours(enabled: Boolean) {
+        quietHoursEnabled = enabled
+        storage.quietHoursEnabled = enabled
+        rescheduleRemindersIfNeeded(force = true)
+    }
+
+    fun setQuietRange(startHour: Int, endHour: Int) {
+        quietStartHour = startHour.coerceIn(0, 23)
+        quietEndHour = endHour.coerceIn(0, 23)
+        storage.quietStartHour = quietStartHour
+        storage.quietEndHour = quietEndHour
+        rescheduleRemindersIfNeeded(force = true)
+    }
+
+    fun setAutoSync(enabled: Boolean) {
+        autoSyncEnabled = enabled
+        storage.autoSyncEnabled = enabled
+        RitmSyncWorker.configure(getApplication(), enabled)
+    }
+
+    fun setAppLanguage(newLang: AppLanguage) {
+        if (newLang == language) return
+        language = newLang
+        storage.language = newLang
+        RitmWidgetProvider.refreshAll(getApplication())
+        // Расписание кино и тексты тревог — на новом языке.
+        cinema = CinemaSync.cached(storage)
+        cinemaDay = cinema.keys.firstOrNull()
+        cinemaFailed = false
+        viewModelScope.launch {
+            loadCinema()
+            pollAlerts()
+        }
+    }
+
+    fun setDemoEnabled(enabled: Boolean) {
+        demoMode = enabled
+        storage.demoMode = enabled
+        runSync()
+    }
+
+    fun saveCustomApiKey(rawKey: String): String? {
+        return try {
+            LapkaApiKeyStore(getApplication()).saveApiKey(rawKey)
+            demoMode = false
+            storage.demoMode = false
+            runSync()
+            null
+        } catch (e: Exception) {
+            e.message ?: "Ошибка сохранения ключа"
+        }
+    }
+
+    fun clearCustomApiKey() {
+        LapkaApiKeyStore(getApplication()).clearApiKey()
+        syncMessage = null
+    }
+
+    fun clearScheduleCache() {
+        storage.clearVersions()
+        versions = emptyList()
+        lastSyncAtMs = 0L
+        syncMessage = null
+        rescheduleRemindersIfNeeded(force = true)
+        RitmWidgetProvider.refreshAll(getApplication())
+    }
+
+    fun replayOnboarding() {
+        onboardingDone = false
+        storage.onboardingDone = false
+    }
+
+    fun completeOnboarding(
+        chosenQueue: String,
+        placeLabel: String,
+        prefs: NotifyPrefs,
+        useDemo: Boolean,
+        powerReports: Boolean = false
+    ) {
+        val q = chosenQueue.takeIf { it in ALL_QUEUES } ?: queue
+        queue = q
+        storage.selectedQueue = q
+        if (placeLabel.isNotBlank()) {
+            addOrUpdateFavorite(q, placeLabel)
+        }
+        applyNotifyPrefs(prefs)
+        updatePowerReports(powerReports)
+        demoMode = useDemo
+        storage.demoMode = useDemo
+        onboardingDone = true
+        storage.onboardingDone = true
+        runSync()
+    }
+
+    /** Категории уведомлений из онбординга (или экрана настроек). */
+    fun applyNotifyPrefs(prefs: NotifyPrefs) {
+        notifyEnabled = prefs.light
+        storage.notifyEnabled = prefs.light
+        notifyChangesEnabled = prefs.changes
+        storage.notifyChangesEnabled = prefs.changes
+        updateNotifyAlerts(prefs.alerts)
+        updateNotifyNews(prefs.news)
+        updateNotifyCinema(prefs.cinema)
+        rescheduleRemindersIfNeeded(force = true)
+    }
+
+    fun refreshNews() {
+        if (newsLoading) return
+        viewModelScope.launch {
+            newsLoading = true
+            try {
+                val items = NewsRepository.load(force = false)
+                news = items
+                notifyAboutFreshNews(items)
+            } finally {
+                newsLoading = false
+            }
+        }
+    }
+
+    /** Уведомляет только о новости, которой ещё не видели; первый запуск лишь запоминает самую свежую. */
+    private fun notifyAboutFreshNews(items: List<NewsItem>) {
+        val first = items.firstOrNull() ?: return
+        val seen = storage.lastNewsUrl
+        if (first.url == seen) return
+        storage.lastNewsUrl = first.url
+        if (seen.isNotEmpty() && notifyNews) {
+            val lang = language
+            RitmNotifications.showCity(
+                getApplication(),
+                NEWS_NOTIFICATION_ID,
+                lang.tr("Новости Полтавы", "Новини Полтави", "Poltava news", "Nachrichten aus Poltawa", "ポルタヴァのニュース", "أخبار بولتافا", "חדשות פולטבה"),
+                first.title
+            )
+        }
+    }
+
+    fun runSync() {
+        if (syncing) return
+        refreshNews()
+        viewModelScope.launch {
+            syncing = true
+            try {
+                val result = ScheduleRepository.sync(getApplication(), storage)
+                syncMessage = result.message
+                versions = result.versions
+                TomorrowSummary.maybeNotify(getApplication(), storage)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                syncMessage = friendlySyncError(e, language)
+            } finally {
+                syncing = false
+                lastSyncAtMs = storage.lastSyncAtMs
+            }
+            rescheduleRemindersIfNeeded()
+        }
+    }
+
+    fun syncAllPlaces() {
+        if (syncing) return
+        viewModelScope.launch {
+            syncing = true
+            try {
+                val result = ScheduleRepository.syncFavorites(getApplication(), storage)
+                syncMessage = result.message
+                versions = result.versions
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                syncMessage = friendlySyncError(e, language)
+            } finally {
+                syncing = false
+                lastSyncAtMs = storage.lastSyncAtMs
+            }
+            rescheduleRemindersIfNeeded()
+        }
+    }
+
+    /** Очередь, график которой сейчас догружается для сравнения (null — ничего не грузится). */
+    var compareLoading by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Догружает график очереди для сравнения, если его ещё нет на нужный день.
+     * Основная очередь и уведомления не меняются: уведомления идут только по своим очередям.
+     */
+    fun loadCompareQueue(other: String, date: java.time.LocalDate) {
+        if (other !in ALL_QUEUES || compareLoading != null) return
+        if (latestFor(versions, other, date) != null) return
+        viewModelScope.launch {
+            compareLoading = other
+            try {
+                versions = ScheduleRepository.sync(getApplication(), storage, other).versions
+            } catch (e: CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // Карточка сравнения сама покажет, что графика нет.
+            } finally {
+                compareLoading = null
+            }
+        }
+    }
+
+    /** Отметки «свет есть / нет» по всем очередям (последние 30 дней). */
+    var reports by mutableStateOf(UserReports.load(storage))
+        private set
+
+    /** Последняя отметка по текущей очереди за последние 2 часа — её показываем на главной. */
+    val recentReport: PowerReport?
+        get() = reports.lastOrNull { it.queue == queue && System.currentTimeMillis() - it.atMs < 2 * 3600 * 1000L }
+
+    /** Сводка точности графика по текущей очереди. */
+    val reportSummary: ReportSummary?
+        get() = UserReports.summary(reports.filter { it.queue == queue })
+
+    /** Отметка «у меня сейчас свет есть/нет»: сверяется с графиком и сохраняется на телефоне. */
+    fun reportPower(state: SlotState) {
+        val today = java.time.LocalDate.now(KYIV_ZONE)
+        val slots = latestFor(versions, queue, today)?.queues?.get(queue) ?: return
+        val tomorrow = latestFor(versions, queue, today.plusDays(1))?.queues?.get(queue)
+        val now = nowKyiv()
+        val a = analyzeContinuity(slots, tomorrow, now)
+        val safe = normalizeSlots(slots)
+        val cur = currentSlotIndex(now)
+        var runStart = cur
+        while (runStart > 0 && safe[runStart - 1] == safe[cur]) runStart--
+        val previous = if (runStart > 0) safe[runStart - 1] else null
+        val minutesSince = now.hour * 60 + now.minute - runStart * 30
+        val (kind, delta) = UserReports.classify(
+            reported = state,
+            scheduled = a.currentState,
+            next = a.nextState,
+            minutesToChange = a.secondsToNextChange / 60,
+            previous = previous,
+            minutesSinceChange = minutesSince
+        )
+        reports = UserReports.add(storage, PowerReport(System.currentTimeMillis(), queue, state, kind, delta))
+    }
+
+    fun hasAnyApiKey(): Boolean = ScheduleRepository.resolveApiKey(getApplication()).isNotBlank()
+    fun hasBuiltInApiKey(): Boolean = ScheduleRepository.hasBuiltInApiKey()
+
+    fun shareCurrentDay(dateLabel: String, slots: List<SlotState>, isEmergency: Boolean): String {
+        val strings = stringsFor(language)
+        return formatScheduleShareText(
+            queue = queue,
+            placeLabel = favorites.firstOrNull { it.queue == queue }?.label,
+            dateLabel = dateLabel,
+            slots = slots,
+            isEmergency = isEmergency,
+            strings = strings
+        )
+    }
+
+    /** Фоновый опрос тревог и курсов каждые пару минут, пока открыто приложение. */
+    private fun startCityPolling() {
+        viewModelScope.launch {
+            while (true) {
+                refreshCity()
+                delay(ALERTS_POLL_MS)
+            }
+        }
+    }
+
+    private suspend fun refreshCity() {
+        pollAlerts()
+
+        CurrencyRepository.load()?.let { currency = it }
+        WeatherRepository.load()?.let {
+            if (it != weather) storage.saveWeather(it)
+            weather = it
+        }
+
+        if (System.currentTimeMillis() - cinemaCheckedAt > CINEMA_POLL_MS) {
+            loadCinema()
+        }
+
+        // Укрытия: из кэша сразу, из сети — раз в сутки; при ошибке повтор не чаще раза в 15 минут.
+        val now = System.currentTimeMillis()
+        if (!sheltersLoading && SheltersSync.isStale(storage) && now - sheltersTriedAt > 15 * 60 * 1000L) {
+            sheltersTriedAt = now
+            sheltersLoading = true
+            try {
+                val fresh = SheltersSync.refresh(storage)
+                if (fresh != null) {
+                    shelters = fresh
+                    sheltersFailed = false
+                } else {
+                    sheltersFailed = shelters.isEmpty()
+                }
+            } finally {
+                sheltersLoading = false
+            }
+        }
+    }
+
+    /** Тревога для показа: настоящая или тестовая. */
+    val shownAlert: AlertState
+        get() = if (alertTestMode) testAlert() else alertState
+
+    fun setAlertTest(enabled: Boolean) {
+        alertTestMode = enabled
+        if (enabled) {
+            val now = nowKyiv()
+            alertTestSince = "%02d:%02d".format(now.hour, now.minute)
+            val lang = language
+            RitmNotifications.showAlert(
+                getApplication(),
+                ALERT_NOTIFICATION_ID,
+                lang.tr("ТЕСТ · Тревога в Полтаве", "ТЕСТ · Тривога у Полтаві", "TEST · Alert in Poltava", "TEST · Alarm in Poltawa", "テスト · ポルタヴァで警報", "اختبار · إنذار في بولتافا", "בדיקה · אזעקה בפולטבה"),
+                AlertTexts.notification(testAlert(), lang)
+            )
+        }
+    }
+
+    private fun testAlert(): AlertState {
+        val lang = language
+        val place = "Полтавська область"
+        val since = alertTestSince.ifBlank { null }
+        return AlertState(
+            configured = true,
+            active = true,
+            text = AlertTexts.line("air_raid", place, since, lang),
+            kind = AlertTexts.kind("air_raid", lang),
+            place = place,
+            since = since,
+            test = true,
+            level = AlertLevel.RED,
+            kindCode = "air_raid"
+        )
+    }
+
+    /** Одна проверка статуса тревоги; вызывается каждые 20 с, пока приложение на экране. */
+    suspend fun pollAlerts() {
+        if (alertsBusy) return
+        alertsBusy = true
+        try {
+            refreshAlerts()
+        } finally {
+            alertsBusy = false
+        }
+    }
+
+    private suspend fun refreshAlerts() {
+        AlertsRepository.load(language)?.let { fresh ->
+            val previous = alertState
+            alertState = fresh
+            // Общий с фоновой проверкой флаг: AlertsWorker не повторит уведомление, которое уже показали здесь.
+            storage.lastAlertActive = fresh.active
+            // Уведомляем о начале тревоги и о смене уровня (жёлтый ↔ красный) во время тревоги.
+            val started = fresh.active && !previous.active
+            val levelChanged = fresh.active && previous.active && fresh.level != previous.level
+            if (alertsReady && notifyAlerts && (started || levelChanged)) {
+                val lang = language
+                RitmNotifications.showAlert(
+                    getApplication(),
+                    ALERT_NOTIFICATION_ID,
+                    lang.tr("Тревога в Полтаве", "Тривога у Полтаві", "Alert in Poltava", "Alarm in Poltawa", "ポルタヴァで警報", "إنذار في بولتافا", "אזעקה בפולטבה"),
+                    AlertTexts.notification(fresh, lang)
+                )
+            }
+            alertsReady = true
+        }
+    }
+
+    /** Обновляет расписание кино на текущем языке; уведомления о новых сеансах — в CinemaSync. */
+    private suspend fun loadCinema() {
+        cinemaCheckedAt = System.currentTimeMillis()
+        val lang = language
+        val data = CinemaSync.refresh(getApplication(), storage)
+        if (lang != language) return // язык сменили, пока шла загрузка
+        if (data == null) {
+            cinemaFailed = cinema.isEmpty()
+            return
+        }
+        cinemaFailed = false
+        cinema = data
+        if (cinemaDay == null || cinemaDay !in data) {
+            cinemaDay = data.keys.firstOrNull()
+        }
+    }
+
+    private fun rescheduleRemindersIfNeeded(force: Boolean = false) {
+        val signature = buildString {
+            append(queue).append('|')
+            append(notifyEnabled).append('|')
+            append(leadMinutes).append('|')
+            append(quietHoursEnabled).append('|')
+            append(quietStartHour).append('|')
+            append(quietEndHour).append('|')
+            versions.filter { queue in it.availableQueues }
+                .take(4)
+                .forEach { append(it.id).append(':').append(it.queues[queue]?.hashCode()).append(';') }
+        }
+        if (!force && signature == lastRescheduleKey) return
+        lastRescheduleKey = signature
+        RitmReminderScheduler.reschedule(
+            context = getApplication(),
+            versions = versions,
+            queue = queue,
+            enabled = notifyEnabled,
+            leadMinutes = leadMinutes,
+            quietHoursEnabled = quietHoursEnabled,
+            quietStartHour = quietStartHour,
+            quietEndHour = quietEndHour
+        )
+    }
+}

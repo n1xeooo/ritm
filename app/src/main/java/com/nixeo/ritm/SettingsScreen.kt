@@ -1,0 +1,906 @@
+package com.nixeo.ritm
+
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Switch
+import androidx.compose.material3.SwitchDefaults
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+private val LEAD_OPTIONS = listOf(5, 10, 15, 30, 60)
+private val QUIET_PRESETS = listOf(22 to 7, 23 to 7, 0 to 8)
+
+/**
+ * Настройки, сгруппированные по задачам пользователя (частое — выше):
+ * очередь и места → уведомления о свете → тревоги и город → язык и оформление →
+ * обновление графика → о приложении. Служебные разделы — в самом конце.
+ */
+@Composable
+fun SettingsScreen(
+    vm: RitmViewModel,
+    onOpenQueuePicker: () -> Unit,
+    onFindByAddress: () -> Unit,
+    onOpenAbout: () -> Unit
+) {
+    val c = LocalRitmColors.current
+    val strings = LocalRitmStrings.current
+    val context = LocalContext.current
+    val lang = strings.lang
+    fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
+
+    val notifAllowed = RitmNotifications.areNotificationsEnabled(context)
+    val exactAllowed = RitmReminderScheduler.canScheduleExactAlarms(context)
+    var apiKeyInput by remember { mutableStateOf("") }
+    var keyError by remember { mutableStateOf<String?>(null) }
+    // Служебный раздел открывается пятью нажатиями на номер версии.
+    var versionTaps by rememberSaveable { mutableStateOf(0) }
+    val devUnlocked = versionTaps >= 5
+
+    LazyColumn(
+        modifier = Modifier
+            .fillMaxSize()
+            .imePadding(),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 16.dp)
+    ) {
+        // 1. Очередь и места — то, ради чего открывают настройки чаще всего.
+        item(key = "queue_places") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingsCardTitle(RitmIcon.HOUSE, t("Очередь и места", "Черга та місця", "Group and places", "Gruppe und Orte", "グループと場所", "المجموعة والأماكن", "קבוצה ומקומות"))
+                Spacer(Modifier.height(12.dp))
+                OutlinedButton(
+                    onClick = onFindByAddress,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    shape = RoundedCornerShape(14.dp)
+                ) {
+                    RitmIconView(RitmIcon.SEARCH, c.accent, Modifier.size(18.dp))
+                    Spacer(Modifier.width(8.dp))
+                    Text(t("Найти очередь по адресу", "Знайти чергу за адресою", "Find group by address", "Gruppe nach Adresse suchen", "住所でグループを探す", "ابحث عن المجموعة بالعنوان", "חיפוש קבוצה לפי כתובת"), color = c.textPrimary, fontSize = 15.sp)
+                }
+
+                Spacer(Modifier.height(14.dp))
+                SectionHeader(RitmIcon.PIN, t("Основная очередь", "Основна черга", "Main group", "Hauptgruppe", "メイングループ", "المجموعة الرئيسية", "קבוצה ראשית"))
+                SettingHint(t("Её график — на главном экране, в виджете и напоминаниях.", "Її графік — на головному екрані, у віджеті та нагадуваннях.", "Its schedule is shown on the home screen, in the widget and reminders.", "Ihr Plan erscheint auf dem Startbildschirm, im Widget und in Erinnerungen.", "このスケジュールがホーム画面、ウィジェット、通知に表示されます。", "يظهر جدولها في الشاشة الرئيسية والأداة والتذكيرات.", "הלו״ז שלה מוצג במסך הראשי, בווידג׳ט ובתזכורות."))
+                Spacer(Modifier.height(8.dp))
+                ALL_QUEUES.chunked(4).forEach { rowQueues ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        rowQueues.forEach { q ->
+                            Chip(
+                                text = q,
+                                selected = q == vm.queue,
+                                onClick = { vm.selectQueue(q) },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                CardDivider()
+                SectionHeader(RitmIcon.STAR, t("Мои места", "Мої місця", "My places", "Meine Orte", "マイプレイス", "أماكني", "המקומות שלי"))
+                SettingHint(
+                    if (vm.favorites.isEmpty()) strings.noSavedPlacesHint
+                    else t("Переключайтесь между ними на главном экране. Колокольчик — уведомления и для этого места.", "Перемикайтеся між ними на головному екрані. Дзвіночок — сповіщення й для цього місця.", "Switch between them on the home screen. The bell turns on notifications for that place too.", "Wechsle auf dem Startbildschirm zwischen ihnen. Die Glocke aktiviert Benachrichtigungen auch für diesen Ort.", "ホーム画面で切り替えられます。ベルをオンにすると、その場所も通知します。", "بدّل بينها من الشاشة الرئيسية. الجرس يفعّل الإشعارات لهذا المكان أيضًا.", "עברו ביניהם במסך הראשי. הפעמון מפעיל התראות גם למקום הזה.")
+                )
+                if (vm.favorites.isNotEmpty()) {
+                    Spacer(Modifier.height(8.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                        vm.favorites.forEach { place ->
+                            val active = place.queue == vm.queue
+                            val title = if (place.label.isNotBlank()) place.label else "${strings.queueTitle} ${place.queue}"
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .heightIn(min = 52.dp)
+                                    .clip(RoundedCornerShape(14.dp))
+                                    .background(if (active) c.accent.copy(alpha = 0.12f) else ritmTint(0.05f))
+                                    .clickable { vm.selectQueue(place.queue) }
+                                    .padding(start = 14.dp, end = 4.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Column(Modifier.weight(1f).padding(vertical = 8.dp)) {
+                                    Text(
+                                        text = title,
+                                        color = if (active) c.accent else c.textPrimary,
+                                        fontSize = 15.sp,
+                                        fontWeight = FontWeight.SemiBold
+                                    )
+                                    Text(
+                                        text = "${strings.queueTitle} ${place.queue}" +
+                                            if (active) t(" · основная", " · основна", " · main", " · Haupt", " · メイン", " · الرئيسية", " · ראשית") else "",
+                                        color = c.textSecondary,
+                                        fontSize = 12.sp
+                                    )
+                                }
+                                // Колокольчик: уведомления и по этому месту (для основной очереди они и так включены).
+                                if (!active) {
+                                    val bellLabel = if (place.notify) {
+                                        t("Уведомления для «$title» включены", "Сповіщення для «$title» увімкнено", "Notifications for «$title» are on", "Benachrichtigungen für «$title» sind an", "「$title」の通知はオン", "الإشعارات لـ «$title» مفعّلة", "ההתראות עבור «$title» פעילות")
+                                    } else {
+                                        t("Включить уведомления для «$title»", "Увімкнути сповіщення для «$title»", "Turn on notifications for «$title»", "Benachrichtigungen für «$title» einschalten", "「$title」の通知をオン", "تفعيل الإشعارات لـ «$title»", "הפעלת התראות עבור «$title»")
+                                    }
+                                    Box(
+                                        Modifier
+                                            .size(44.dp)
+                                            .clip(CircleShape)
+                                            .toggleable(value = place.notify, role = Role.Switch) { vm.setPlaceNotify(place.queue, it) }
+                                            .semantics { contentDescription = bellLabel },
+                                        contentAlignment = Alignment.Center
+                                    ) {
+                                        RitmIconView(
+                                            RitmIcon.BELL,
+                                            if (place.notify) c.accent else c.textSecondary.copy(alpha = 0.5f),
+                                            Modifier.size(20.dp)
+                                        )
+                                    }
+                                }
+                                val removeLabel = "${strings.delete}: $title"
+                                Box(
+                                    Modifier
+                                        .size(44.dp)
+                                        .clip(CircleShape)
+                                        .clickable { vm.removeFavorite(place.queue) }
+                                        .semantics { contentDescription = removeLabel },
+                                    contentAlignment = Alignment.Center
+                                ) {
+                                    Text("✕", color = c.textSecondary, fontSize = 15.sp)
+                                }
+                            }
+                        }
+                    }
+                }
+                Spacer(Modifier.height(6.dp))
+                SettingAction(RitmIcon.PLUS, strings.addPlace, onClick = onOpenQueuePicker)
+            }
+        }
+
+        // 2. Уведомления о свете — главная функция приложения.
+        item(key = "light_notifications") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingsCardTitle(RitmIcon.BELL, t("Уведомления о свете", "Сповіщення про світло", "Power notifications", "Strom-Benachrichtigungen", "電気の通知", "إشعارات الكهرباء", "התראות חשמל"))
+                Spacer(Modifier.height(8.dp))
+
+                if (!notifAllowed) {
+                    WarningActionRow(
+                        message = strings.settingsNotifBlockedHint,
+                        actionText = strings.settingsOpenNotifSettings,
+                        color = c.danger
+                    ) {
+                        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).apply {
+                            putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+                        }
+                        context.startActivity(intent)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                // Оптимизация батареи у Xiaomi/Samsung/Huawei убивает фоновую работу — просим её отключить.
+                if (BatteryOptimization.isRestricted(context)) {
+                    WarningActionRow(
+                        message = t("Android ограничивает «Ритм» в фоне: напоминания могут опаздывать, сводка и тревоги — не приходить. На Xiaomi, Samsung и Huawei также включите автозапуск.", "Android обмежує «Ритм» у фоні: нагадування можуть запізнюватися, зведення й тривоги — не надходити. На Xiaomi, Samsung і Huawei також увімкніть автозапуск.", "Android restricts Rytm in the background: reminders may be late, and the summary and alerts may not arrive. On Xiaomi, Samsung and Huawei, also enable autostart.", "Android schränkt Rytm im Hintergrund ein: Erinnerungen können sich verspäten, Zusammenfassung und Alarme ausbleiben. Auf Xiaomi, Samsung und Huawei auch Autostart aktivieren.", "Androidがリトムのバックグラウンド動作を制限しています。通知が遅れたり、まとめや警報が届かないことがあります。Xiaomi・Samsung・Huaweiでは自動起動もオンにしてください。", "يقيّد Android تطبيق ريتم في الخلفية: قد تتأخر التذكيرات ولا يصل الملخص والإنذارات. على Xiaomi وSamsung وHuawei فعّل التشغيل التلقائي أيضًا.", "Android מגביל את ריתם ברקע: תזכורות עלולות לאחר, והסיכום והאזעקות עלולים לא להגיע. ב‑Xiaomi, Samsung ו‑Huawei הפעילו גם הפעלה אוטומטית."),
+                        actionText = t("Разрешить работу в фоне", "Дозволити роботу у фоні", "Allow background activity", "Hintergrundaktivität erlauben", "バックグラウンド動作を許可", "السماح بالعمل في الخلفية", "לאפשר פעילות ברקע"),
+                        color = c.warning
+                    ) { BatteryOptimization.openSettings(context) }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                if (vm.notifyEnabled && !exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    WarningActionRow(
+                        message = strings.settingsExactAlarmHint,
+                        actionText = strings.settingsOpenExactAlarm,
+                        color = c.warning
+                    ) {
+                        val intent = Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM).apply {
+                            data = Uri.parse("package:${context.packageName}")
+                        }
+                        context.startActivity(intent)
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                SettingSwitch(
+                    RitmIcon.CLOCK,
+                    t("Напоминать о переключении", "Нагадувати про перемикання", "Switch reminders", "An Umschaltung erinnern", "切り替えを通知", "التذكير بالتبديل", "תזכורת מעבר"),
+                    t("Перед отключением и включением света", "Перед вимкненням і увімкненням світла", "Before power goes off and comes back", "Vor Abschaltung und Rückkehr des Stroms", "停電と復旧の前に", "قبل الانقطاع وعودة الكهرباء", "לפני הפסקה וחזרת חשמל"),
+                    vm.notifyEnabled,
+                    vm::setNotifyBefore
+                )
+                if (vm.notifyEnabled) {
+                    Spacer(Modifier.height(4.dp))
+                    Text(
+                        t("За сколько минут", "За скільки хвилин", "Minutes before", "Minuten vorher", "何分前", "كم دقيقة قبل", "כמה דקות לפני"),
+                        color = c.textSecondary,
+                        fontSize = 13.sp,
+                        modifier = Modifier.padding(start = 34.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(6.dp),
+                        modifier = Modifier.padding(start = 34.dp)
+                    ) {
+                        LEAD_OPTIONS.forEach { m ->
+                            Chip("$m", vm.leadMinutes == m, { vm.setLeadTime(m) }, Modifier.weight(1f))
+                        }
+                    }
+                    Spacer(Modifier.height(4.dp))
+                }
+
+                SettingSwitch(
+                    RitmIcon.REFRESH,
+                    t("Изменения графика", "Зміни графіка", "Schedule changes", "Planänderungen", "スケジュールの変更", "تغييرات الجدول", "שינויים בלו״ז"),
+                    t("Когда график меняется или выходит на завтра", "Коли графік змінюється або виходить на завтра", "When the schedule changes or tomorrow's is published", "Wenn sich der Plan ändert oder der für morgen erscheint", "変更時や明日の分の公開時", "عند تغيّر الجدول أو نشر جدول الغد", "כשהלו״ז משתנה או כשמתפרסם לו״ז למחר"),
+                    vm.notifyChangesEnabled,
+                    vm::setNotifyOnChange
+                )
+
+                SettingSwitch(
+                    RitmIcon.WARNING,
+                    t("Аварийные отключения", "Аварійні вимкнення", "Emergency outages", "Notabschaltungen", "緊急停電", "انقطاعات طارئة", "הפסקות חירום"),
+                    t("Громкое уведомление, даже в тихие часы", "Гучне сповіщення, навіть у тихі години", "Loud notification, even during quiet hours", "Laute Benachrichtigung, auch in Ruhezeiten", "おやすみ時間中も音で通知", "إشعار بصوت عالٍ حتى في ساعات الهدوء", "התראה קולית, גם בשעות שקטות"),
+                    vm.notifyEmergency,
+                    vm::updateNotifyEmergency
+                )
+
+                SettingSwitch(
+                    RitmIcon.CALENDAR,
+                    t("Сводка на завтра", "Зведення на завтра", "Tomorrow summary", "Zusammenfassung für morgen", "明日のまとめ", "ملخص الغد", "סיכום למחר"),
+                    t("Вечером: сколько отключений и когда первое", "Увечері: скільки вимкнень і коли перше", "In the evening: how many outages and when the first one is", "Abends: wie viele Abschaltungen und wann die erste", "夕方に：停電の回数と最初の時刻", "مساءً: عدد الانقطاعات وموعد أولها", "בערב: כמה הפסקות ומתי הראשונה"),
+                    vm.notifyTomorrowSummary,
+                    vm::updateNotifyTomorrowSummary
+                )
+
+                SettingSwitch(
+                    RitmIcon.MOON,
+                    strings.settingsQuietHours,
+                    t("Ночью уведомления о свете не приходят", "Вночі сповіщення про світло не надходять", "No power notifications at night", "Nachts keine Strom-Benachrichtigungen", "夜間は電気の通知なし", "لا إشعارات كهرباء ليلًا", "בלי התראות חשמל בלילה"),
+                    vm.quietHoursEnabled,
+                    vm::setQuietHours
+                )
+                if (vm.quietHoursEnabled) {
+                    Column(Modifier.padding(start = 34.dp)) {
+                        Spacer(Modifier.height(4.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            QUIET_PRESETS.forEach { (start, end) ->
+                                val label = "%02d–%02d".format(start, end)
+                                val selected = vm.quietStartHour == start && vm.quietEndHour == end
+                                Chip(label, selected, { vm.setQuietRange(start, end) }, Modifier.weight(1f))
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        // Свои часы: начало и конец тишины, шаг — час, по кругу через полночь.
+                        HourStepper(
+                            title = t("Тишина с", "Тиша з", "Quiet from", "Ruhe ab", "開始", "الهدوء من", "שקט מ‑"),
+                            hour = vm.quietStartHour,
+                            onChange = { vm.setQuietRange(it, vm.quietEndHour) }
+                        )
+                        Spacer(Modifier.height(6.dp))
+                        HourStepper(
+                            title = t("до", "до", "to", "bis", "終了", "إلى", "עד"),
+                            hour = vm.quietEndHour,
+                            onChange = { vm.setQuietRange(vm.quietStartHour, it) }
+                        )
+                        if (vm.quietStartHour == vm.quietEndHour) {
+                            Text(
+                                t("Начало и конец совпадают — тишина не действует.", "Початок і кінець збігаються — тиша не діє.", "Start and end are the same — quiet hours are off.", "Beginn und Ende sind gleich — Ruhezeit ist aus.", "開始と終了が同じため、おやすみ時間は無効です。", "البداية والنهاية متطابقتان — ساعات الهدوء غير مفعّلة.", "ההתחלה והסיום זהים — השעות השקטות לא פעילות."),
+                                color = c.warning,
+                                fontSize = 13.sp
+                            )
+                        }
+                    }
+                }
+
+                Spacer(Modifier.height(4.dp))
+                SettingAction(RitmIcon.BELL, t("Отправить тестовое уведомление", "Надіслати тестове сповіщення", "Send a test notification", "Testbenachrichtigung senden", "テスト通知を送信", "إرسال إشعار تجريبي", "שליחת התראת בדיקה")) {
+                    RitmNotifications.showTest(context, strings)
+                }
+            }
+        }
+
+        // 3. Тревоги и город.
+        item(key = "city_notifications") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingsCardTitle(RitmIcon.WARNING, t("Тревоги и город", "Тривоги та місто", "Alerts and city", "Alarme und Stadt", "警報と街", "الإنذارات والمدينة", "אזעקות ועיר"))
+                Spacer(Modifier.height(8.dp))
+                // Честно: push-сервера нет — в открытом приложении проверка каждые 20 с, в фоне — раз в ~15 мин.
+                SettingSwitch(
+                    RitmIcon.WARNING,
+                    t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
+                    t("Мгновенно, пока «Ритм» открыт", "Миттєво, поки «Ритм» відкритий", "Instantly while Rytm is open", "Sofort, solange Rytm offen ist", "リトムを開いている間は即時", "فورًا ما دام ريتم مفتوحًا", "מיידי כל עוד ריתם פתוחה"),
+                    vm.notifyAlerts,
+                    vm::updateNotifyAlerts
+                )
+                if (vm.notifyAlerts) {
+                    SettingSwitch(
+                        RitmIcon.CLOCK,
+                        t("Проверять в фоне", "Перевіряти у фоні", "Check in background", "Im Hintergrund prüfen", "バックグラウンドで確認", "التحقق في الخلفية", "בדיקה ברקע"),
+                        t("Когда приложение закрыто — раз в ~15 минут, с задержкой", "Коли застосунок закритий — раз на ~15 хвилин, із затримкою", "When the app is closed — every ~15 minutes, with a delay", "Bei geschlossener App — etwa alle 15 Minuten, verzögert", "アプリを閉じている間は約15分ごと（遅延あり）", "عند إغلاق التطبيق — كل ~15 دقيقة مع تأخير", "כשהאפליקציה סגורה — כל ~15 דקות, באיחור"),
+                        vm.backgroundAlerts,
+                        vm::updateBackgroundAlerts
+                    )
+                }
+                SettingHint(t("Чтобы тревога приходила сразу и всегда, установите официальное приложение:", "Щоб тривога надходила одразу й завжди, встановіть офіційний застосунок:", "For instant, reliable alerts, install the official app:", "Für sofortige, zuverlässige Alarme die offizielle App installieren:", "即時で確実な警報には公式アプリを：", "لإنذارات فورية وموثوقة ثبّت التطبيق الرسمي:", "להתראות מיידיות ואמינות התקינו את האפליקציה הרשמית:"))
+                SettingAction(
+                    RitmIcon.WARNING,
+                    t("Установить «Повітряна тривога»", "Встановити «Повітряна тривога»", "Install «Povitriana Tryvoha»", "«Powitrjana Tryvoha» installieren", "「Povitriana Tryvoha」をインストール", "تثبيت «Povitriana Tryvoha»", "להתקין את «Povitriana Tryvoha»"),
+                    external = true
+                ) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/search?q=" + Uri.encode("Повітряна тривога") + "&c=apps"))
+                        )
+                    }
+                }
+                CardDivider()
+                SettingSwitch(
+                    RitmIcon.EYE,
+                    t("Новости Полтавы", "Новини Полтави", "Poltava news", "Nachrichten aus Poltawa", "ポルタヴァのニュース", "أخبار بولتافا", "חדשות פולטבה"),
+                    t("Пока приложение открыто", "Поки застосунок відкритий", "While the app is open", "Solange die App offen ist", "アプリを開いている間", "ما دام التطبيق مفتوحًا", "כל עוד האפליקציה פתוחה"),
+                    vm.notifyNews,
+                    vm::updateNotifyNews
+                )
+                SettingSwitch(
+                    RitmIcon.CALENDAR,
+                    t("Новые сеансы в кино", "Нові сеанси в кіно", "New cinema showtimes", "Neue Kinovorstellungen", "映画の新しい上映回", "عروض سينما جديدة", "הקרנות חדשות בקולנוע"),
+                    "Multiplex " + t("Экватор", "Екватор", "Ekvator", "Ekwator", "エクヴァトル", "إكفاتور", "אקווטור"),
+                    vm.notifyCinema,
+                    vm::updateNotifyCinema
+                )
+            }
+        }
+
+        // 4. Язык и оформление.
+        item(key = "appearance") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingsCardTitle(RitmIcon.DROP, t("Язык и оформление", "Мова та оформлення", "Language and appearance", "Sprache und Darstellung", "言語と外観", "اللغة والمظهر", "שפה ומראה"))
+                Spacer(Modifier.height(12.dp))
+                SectionHeader(RitmIcon.EYE, t("Язык", "Мова", "Language", "Sprache", "言語", "اللغة", "שפה"))
+                Spacer(Modifier.height(8.dp))
+                // По 4 в ряд: если включить больше языков, названия всё равно поместятся.
+                val perRow = minOf(4, AppLanguage.available.size)
+                AppLanguage.available.chunked(perRow).forEach { row ->
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        row.forEach { lang ->
+                            Chip(lang.displayName, vm.language == lang, { vm.setAppLanguage(lang) }, Modifier.weight(1f))
+                        }
+                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                    }
+                    Spacer(Modifier.height(8.dp))
+                }
+
+                Spacer(Modifier.height(14.dp))
+                SectionHeader(RitmIcon.MOON, t("Тема", "Тема", "Theme", "Design", "テーマ", "السمة", "ערכת נושא"))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(
+                        ThemeMode.SYSTEM to t("Как в системе", "Як у системі", "System", "System", "システム", "حسب النظام", "לפי המערכת"),
+                        ThemeMode.LIGHT to t("Светлая", "Світла", "Light", "Hell", "ライト", "فاتح", "בהיר"),
+                        ThemeMode.DARK to t("Тёмная", "Темна", "Dark", "Dunkel", "ダーク", "داكن", "כהה")
+                    ).forEach { (mode, title) ->
+                        Chip(title, vm.themeMode == mode, { vm.updateThemeMode(mode) }, Modifier.weight(1f))
+                    }
+                }
+
+                Spacer(Modifier.height(14.dp))
+                SectionHeader(RitmIcon.DROP, strings.settingsAccentSection)
+                Spacer(Modifier.height(10.dp))
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    AccentPreset.entries.forEachIndexed { i, preset ->
+                        // Образец — тот цвет, что реально применится: в светлой теме акцент темнее и насыщеннее.
+                        ColorSwatch(
+                            color = if (c.light) preset.lightColor else preset.color,
+                            selected = vm.accent == i,
+                            onClick = { vm.setAccentIndex(i) }
+                        )
+                    }
+                }
+
+                CardDivider()
+                SettingSwitch(
+                    RitmIcon.GLASS,
+                    t("Эффект жидкого стекла", "Ефект рідкого скла", "Liquid glass effect", "Flüssigglas-Effekt", "リキッドガラス効果", "تأثير الزجاج السائل", "אפקט זכוכית נוזלית"),
+                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                        t("Выключите на слабом телефоне", "Вимкніть на слабкому телефоні", "Turn off on slower phones", "Auf langsamen Handys ausschalten", "低性能の端末ではオフに", "أوقفه على الهواتف الضعيفة", "כבו בטלפונים חלשים")
+                    } else {
+                        t("Нужен Android 12 или новее", "Потрібен Android 12 або новіший", "Requires Android 12 or newer", "Erfordert Android 12 oder neuer", "Android 12 以降が必要", "يتطلب Android 12 أو أحدث", "דורש Android 12 ומעלה")
+                    },
+                    vm.glassEffect,
+                    vm::updateGlassEffect
+                )
+                SettingSwitch(
+                    RitmIcon.MOON,
+                    t("Чёрный фон в тёмной теме", "Чорний фон у темній темі", "Black background in dark theme", "Schwarzer Hintergrund im dunklen Design", "ダークテーマで黒背景", "خلفية سوداء في السمة الداكنة", "רקע שחור בערכה הכהה"),
+                    t("Экономит заряд на OLED-экранах", "Економить заряд на OLED-екранах", "Saves battery on OLED screens", "Spart Akku bei OLED-Displays", "有機ELでバッテリーを節約", "يوفّر البطارية في شاشات OLED", "חוסך סוללה במסכי OLED"),
+                    vm.amoled,
+                    vm::setAmoledMode
+                )
+
+                CardDivider()
+                SectionHeader(RitmIcon.CALENDAR, t("Интервалы на вкладке «Свет»", "Інтервали на вкладці «Світло»", "Intervals on the Power tab", "Abschnitte im Tab «Strom»", "「電気」タブの区間", "الفترات في تبويب «الكهرباء»", "פרקים בלשונית «חשמל»"))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    strings.displayModes.forEachIndexed { i, title ->
+                        Chip(title, vm.displayMode == i, { vm.setDisplayFilter(i) }, Modifier.weight(1f))
+                    }
+                }
+                Spacer(Modifier.height(8.dp))
+                SettingSwitch(
+                    RitmIcon.CHECK,
+                    lang.tr("Сверка графика с реальностью", "Звірка графіка з реальністю"),
+                    lang.tr(
+                        "Кнопки «Свет есть / Нет» на главной и точность графика",
+                        "Кнопки «Є світло / Немає» на головній і точність графіка"
+                    ),
+                    vm.powerReportsEnabled,
+                    vm::updatePowerReports
+                )
+            }
+        }
+
+        // 5. Обновление графика.
+        item(key = "data") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingsCardTitle(RitmIcon.REFRESH, t("Обновление графика", "Оновлення графіка", "Schedule updates", "Plan-Aktualisierung", "スケジュールの更新", "تحديث الجدول", "עדכון הלו״ז"))
+                Spacer(Modifier.height(8.dp))
+                SettingSwitch(
+                    RitmIcon.CLOCK,
+                    t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),
+                    t("Примерно раз в 15 минут, когда есть интернет", "Приблизно раз на 15 хвилин, коли є інтернет", "About every 15 minutes when online", "Etwa alle 15 Minuten bei Internetverbindung", "オンライン時に約15分ごと", "كل 15 دقيقة تقريبًا عند الاتصال", "בערך כל 15 דקות כשיש אינטרנט"),
+                    vm.autoSyncEnabled,
+                    vm::setAutoSync
+                )
+                Spacer(Modifier.height(6.dp))
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Spacer(Modifier.width(34.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(t("Обновить сейчас", "Оновити зараз", "Update now", "Jetzt aktualisieren", "今すぐ更新", "التحديث الآن", "לעדכן עכשיו"), color = c.textPrimary, fontSize = 15.sp)
+                        Text(
+                            vm.syncMessage ?: strings.settingsManualSyncSubtitle,
+                            color = c.textSecondary,
+                            fontSize = 13.sp
+                        )
+                    }
+                    IconChip(
+                        icon = RitmIcon.REFRESH,
+                        selected = false,
+                        spinning = vm.syncing,
+                        onClick = vm::runSync,
+                        contentDescription = strings.refreshAction
+                    )
+                }
+            }
+        }
+
+        // 6. О приложении.
+        item(key = "about") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingsCardTitle(RitmIcon.EYE, t("О приложении", "Про застосунок", "About", "Über die App", "このアプリについて", "حول التطبيق", "אודות"))
+                Spacer(Modifier.height(6.dp))
+                SettingNavRow(
+                    RitmIcon.CHART,
+                    t("Источники данных и лицензии", "Джерела даних і ліцензії", "Data sources and licenses", "Datenquellen und Lizenzen", "データの出典とライセンス", "مصادر البيانات والتراخيص", "מקורות נתונים ורישיונות"),
+                    t("Откуда данные и как связаться", "Звідки дані та як зв'язатися", "Where the data comes from and how to get in touch", "Woher die Daten kommen und Kontakt", "データの出典と連絡先", "مصدر البيانات وطريقة التواصل", "מאיפה הנתונים ואיך ליצור קשר"),
+                    onOpenAbout
+                )
+                SettingNavRow(
+                    RitmIcon.STAR,
+                    t("Пройти знакомство заново", "Пройти знайомство знову", "Replay the introduction", "Einführung erneut zeigen", "紹介をもう一度", "إعادة الجولة التعريفية", "להציג שוב את ההיכרות"),
+                    t("Повторить первую настройку", "Повторити перше налаштування", "Repeat the initial setup", "Ersteinrichtung wiederholen", "初期設定をやり直す", "إعادة الإعداد الأولي", "לחזור על ההגדרה הראשונית"),
+                    vm::replayOnboarding
+                )
+                CardDivider()
+                Text(
+                    text = "${strings.appName} ${t("версия", "версія", "version", "Version", "バージョン", "الإصدار", "גרסה")} ${BuildConfig.VERSION_NAME}" +
+                        if (devUnlocked) t(" · режим разработчика", " · режим розробника", " · developer mode", " · Entwicklermodus", " · 開発者モード", " · وضع المطوّر", " · מצב מפתח") else "",
+                    color = c.textSecondary.copy(alpha = 0.8f),
+                    fontSize = 13.sp,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(8.dp))
+                        .clickable { versionTaps += 1 }
+                        .padding(vertical = 8.dp)
+                )
+            }
+        }
+
+        if (devUnlocked) {
+            item(key = "developer") {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    SettingsCardTitle(RitmIcon.KEY, t("Для разработчика", "Для розробника", "For developers", "Für Entwickler", "開発者向け", "للمطوّر", "למפתחים"))
+                    Spacer(Modifier.height(8.dp))
+                    SettingSwitch(
+                        RitmIcon.WARNING,
+                        t("Тестовая тревога", "Тестова тривога", "Test alert", "Testalarm", "テスト警報", "إنذار تجريبي", "אזעקת בדיקה"),
+                        t("С пометкой «ТЕСТ», до перезапуска", "З позначкою «ТЕСТ», до перезапуску", "Marked «TEST», until restart", "Mit «TEST» markiert, bis zum Neustart", "「テスト」表示、再起動まで", "مع وسم «اختبار» حتى إعادة التشغيل", "מסומן «בדיקה», עד הפעלה מחדש"),
+                        vm.alertTestMode,
+                        vm::setAlertTest
+                    )
+                    SettingSwitch(RitmIcon.STAR, strings.settingsDemoMode, strings.settingsDemoModeDesc, vm.demoMode, vm::setDemoEnabled)
+
+                    if (!vm.hasBuiltInApiKey()) {
+                        Spacer(Modifier.height(12.dp))
+                        Text(strings.settingsApiKeyTitle, color = c.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+                        Spacer(Modifier.height(6.dp))
+                        OutlinedTextField(
+                            value = apiKeyInput,
+                            onValueChange = {
+                                apiKeyInput = it
+                                keyError = null
+                            },
+                            placeholder = { Text(strings.settingsApiKeyPlaceholder) },
+                            singleLine = true,
+                            modifier = Modifier.fillMaxWidth(),
+                            colors = OutlinedTextFieldDefaults.colors(
+                                focusedBorderColor = c.accent,
+                                unfocusedBorderColor = c.textSecondary.copy(alpha = 0.4f),
+                                focusedTextColor = c.textPrimary,
+                                unfocusedTextColor = c.textPrimary
+                            )
+                        )
+                        if (keyError != null) {
+                            Spacer(Modifier.height(4.dp))
+                            Text(keyError!!, color = c.danger, fontSize = 13.sp)
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip(
+                                text = strings.settingsSaveKey,
+                                selected = true,
+                                onClick = {
+                                    keyError = vm.saveCustomApiKey(apiKeyInput)
+                                    if (keyError == null) apiKeyInput = ""
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                            if (vm.hasAnyApiKey()) {
+                                Chip(
+                                    text = strings.delete,
+                                    selected = false,
+                                    onClick = { vm.clearCustomApiKey() },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(Modifier.height(12.dp))
+                    Chip(
+                        text = strings.settingsClearCache,
+                        selected = false,
+                        onClick = vm::clearScheduleCache,
+                        modifier = Modifier.fillMaxWidth()
+                    )
+                }
+            }
+        }
+
+        // Отладка: в debug-сборке всегда, в release — после открытия раздела разработчика.
+        if (BuildConfig.DEBUG || devUnlocked) {
+            item(key = "debug_notifications") {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    SettingsCardTitle(RitmIcon.BELL, t("Отладка уведомлений", "Налагодження сповіщень", "Notification debugging", "Benachrichtigungs-Debugging", "通知のデバッグ", "تصحيح الإشعارات", "ניפוי התראות"))
+                    SettingHint(t("Пример каждого типа уведомлений в его настоящий канал, с пометкой «ТЕСТ».", "Приклад кожного типу сповіщень у його справжній канал, з позначкою «ТЕСТ».", "A sample of every notification type in its real channel, marked «TEST».", "Ein Beispiel jedes Benachrichtigungstyps im echten Kanal, mit «TEST» markiert.", "各種類の通知を実際のチャンネルに「テスト」付きで送信します。", "مثال لكل نوع إشعار في قناته الحقيقية مع وسم «اختبار».", "דוגמה לכל סוג התראה בערוץ האמיתי שלה, מסומנת «בדיקה»."))
+                    Spacer(Modifier.height(10.dp))
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        DebugNotificationType.entries.chunked(2).forEach { pair ->
+                            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                                pair.forEach { type ->
+                                    DebugTile(type.title(lang), Modifier.weight(1f)) {
+                                        DebugNotifications.send(
+                                            context = context,
+                                            type = type,
+                                            queue = vm.queue,
+                                            placeLabel = vm.favorites.firstOrNull { it.queue == vm.queue }?.label,
+                                            strings = strings
+                                        )
+                                    }
+                                }
+                                if (pair.size == 1) Spacer(Modifier.weight(1f))
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** Заголовок карточки настроек: иконка в цветном кружке и название раздела. */
+@Composable
+private fun SettingsCardTitle(icon: RitmIcon, title: String) {
+    val c = LocalRitmColors.current
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Box(
+            Modifier
+                .size(30.dp)
+                .clip(CircleShape)
+                .background(c.accent.copy(alpha = 0.16f)),
+            contentAlignment = Alignment.Center
+        ) {
+            RitmIconView(icon, c.accent, Modifier.size(17.dp))
+        }
+        Spacer(Modifier.width(10.dp))
+        Text(title, color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/** Пояснение под подзаголовком группы. */
+@Composable
+private fun SettingHint(text: String) {
+    Text(
+        text,
+        color = LocalRitmColors.current.textSecondary,
+        fontSize = 13.sp,
+        lineHeight = 17.sp,
+        modifier = Modifier.padding(top = 2.dp)
+    )
+}
+
+/** Тонкий разделитель между группами внутри карточки. */
+@Composable
+private fun ColumnScope.CardDivider() {
+    Spacer(Modifier.height(12.dp))
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .height(1.dp)
+            .background(ritmTint(0.08f))
+    )
+    Spacer(Modifier.height(12.dp))
+}
+
+/**
+ * Второстепенная кнопка в стиле Material «tonal button»: заливка и обводка в цвете акцента,
+ * поэтому сразу видно, что её можно нажать. [external] — стрелка «откроется в другом приложении».
+ */
+@Composable
+private fun SettingAction(icon: RitmIcon, text: String, external: Boolean = false, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    val shape = RoundedCornerShape(14.dp)
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(vertical = 4.dp)
+            .heightIn(min = 48.dp)
+            .clip(shape)
+            .background(c.accent.copy(alpha = 0.14f))
+            .border(1.dp, c.accent.copy(alpha = 0.4f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.Center
+    ) {
+        RitmIconView(icon, c.accent, Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            text,
+            color = c.accent,
+            fontSize = 15.sp,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.weight(1f, fill = false)
+        )
+        if (external) {
+            Spacer(Modifier.width(6.dp))
+            Text("↗", color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+/** Строка-переход: иконка, название, пояснение и стрелка. */
+@Composable
+private fun SettingNavRow(icon: RitmIcon, title: String, subtitle: String, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RitmIconView(icon, c.textSecondary, Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.textPrimary, fontSize = 15.sp)
+            Text(subtitle, color = c.textSecondary, fontSize = 13.sp)
+        }
+        RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(-90f))
+    }
+}
+
+/** Кнопка отладки: компактная плитка, текст до двух строк. */
+@Composable
+private fun DebugTile(text: String, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    Box(
+        modifier = modifier
+            .heightIn(min = 52.dp)
+            .clip(RoundedCornerShape(14.dp))
+            .background(ritmTint(0.06f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        contentAlignment = Alignment.Center
+    ) {
+        Text(text, color = c.textPrimary, fontSize = 13.sp, textAlign = TextAlign.Center, maxLines = 2, lineHeight = 16.sp)
+    }
+}
+
+@Composable
+private fun WarningActionRow(
+    message: String,
+    actionText: String,
+    color: Color,
+    onAction: () -> Unit
+) {
+    val c = LocalRitmColors.current
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(14.dp))
+            .background(color.copy(alpha = 0.14f))
+            .padding(10.dp),
+        verticalArrangement = Arrangement.spacedBy(6.dp)
+    ) {
+        Text(message, color = c.textPrimary, fontSize = 14.sp)
+        Text(
+            text = actionText,
+            color = color,
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier
+                .clip(RoundedCornerShape(8.dp))
+                .clickable(onClick = onAction)
+                .padding(vertical = 2.dp)
+        )
+    }
+}
+
+@Composable
+private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    Box(
+        modifier = Modifier
+            .size(46.dp)
+            .clip(CircleShape)
+            .background(color)
+            .border(
+                width = if (selected) 3.dp else 0.dp,
+                color = if (selected) c.textPrimary else Color.Transparent,
+                shape = CircleShape
+            )
+            .clickable(onClick = onClick),
+        contentAlignment = Alignment.Center
+    ) {
+        if (selected) {
+            RitmIconView(RitmIcon.CHECK, c.onAccent, Modifier.size(18.dp))
+        }
+    }
+}
+
+/**
+ * Переключатель в стиле списка Material: название, пояснение под ним, свитч справа.
+ * Переключается нажатием на всю строку, а не только на сам свитч.
+ */
+@Composable
+private fun SettingSwitch(
+    icon: RitmIcon,
+    title: String,
+    subtitle: String?,
+    checked: Boolean,
+    onChange: (Boolean) -> Unit
+) {
+    val c = LocalRitmColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .heightIn(min = 56.dp)
+            .clip(RoundedCornerShape(12.dp))
+            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RitmIconView(icon, c.textSecondary, Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.textPrimary, fontSize = 15.sp)
+            if (!subtitle.isNullOrBlank()) {
+                Text(subtitle, color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp)
+            }
+        }
+        Spacer(Modifier.width(10.dp))
+        Switch(
+            checked = checked,
+            onCheckedChange = null,
+            colors = SwitchDefaults.colors(
+                checkedTrackColor = c.accent,
+                checkedThumbColor = Color.White,
+                checkedBorderColor = Color.Transparent
+            )
+        )
+    }
+}
+
+/** Выбор часа кнопками «−» и «+» (по кругу 0–23): крупно и понятно, без мелкого колеса времени. */
+@Composable
+private fun HourStepper(title: String, hour: Int, onChange: (Int) -> Unit) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(title, color = c.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+        StepButton("−", lang.tr("На час раньше", "На годину раніше", "One hour earlier", "Eine Stunde früher", "1時間早く", "ساعة أبكر", "שעה מוקדם יותר")) { onChange((hour + 23) % 24) }
+        Text(
+            "%02d:00".format(hour),
+            color = c.accent,
+            fontSize = 18.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 14.dp)
+        )
+        StepButton("+", lang.tr("На час позже", "На годину пізніше", "One hour later", "Eine Stunde später", "1時間遅く", "بعد ساعة", "שעה מאוחר יותר")) { onChange((hour + 1) % 24) }
+    }
+}
+
+@Composable
+private fun StepButton(symbol: String, description: String, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    Box(
+        Modifier
+            .size(48.dp)
+            .clip(CircleShape)
+            .background(ritmTint(0.08f))
+            .clickable(onClickLabel = description, onClick = onClick)
+            .semantics { contentDescription = description },
+        contentAlignment = Alignment.Center
+    ) {
+        Text(symbol, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+    }
+}

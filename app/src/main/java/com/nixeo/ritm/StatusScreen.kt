@@ -1,0 +1,827 @@
+package com.nixeo.ritm
+
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyRow
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import kotlinx.coroutines.delay
+import kotlin.random.Random
+import java.time.LocalDate
+import java.time.LocalTime
+
+/** Главный экран: статус с учётом перехода через полночь, быстрые места, таймлайн и интервалы. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun StatusScreen(
+    versions: List<ScheduleVersion>,
+    queue: String,
+    favorites: List<FavoritePlace>,
+    displayMode: Int,
+    syncing: Boolean,
+    syncMessage: String?,
+    lastSyncAtMs: Long,
+    demoMode: Boolean,
+    onRefresh: () -> Unit,
+    onSelectQueue: (String) -> Unit,
+    onOpenQueuePicker: () -> Unit,
+    /** «+» у полосы мест: новое место, основная очередь не меняется. */
+    onAddPlace: () -> Unit = onOpenQueuePicker,
+    onSyncAllPlaces: () -> Unit,
+    onEnableDemo: () -> Unit,
+    /** Кнопка «Включить демо» — только в сборке без ключа графиков, обычным пользователям она не нужна. */
+    showDemoOffer: Boolean = false,
+    onShare: (dateLabel: String, slots: List<SlotState>, isEmergency: Boolean) -> Unit,
+    /** Подсказка «разрешите работу в фоне», пока Android ограничивает приложение. */
+    batteryHint: Boolean = false,
+    onFixBattery: () -> Unit = {},
+    onDismissBattery: () -> Unit = {},
+    /** Последняя отметка «свет есть/нет» по этой очереди (за 2 часа) и действие отметить. */
+    recentReport: PowerReport? = null,
+    onReport: (SlotState) -> Unit = {},
+    /** Показывать «Как у вас сейчас?» — только если включена сверка графика с реальностью. */
+    showReports: Boolean = false,
+    news: List<NewsItem> = emptyList(),
+    newsLoading: Boolean = false,
+    onOpenArticle: (NewsItem) -> Unit = {},
+    currencyText: String? = null,
+    cityNow: (@Composable () -> Unit)? = null
+) {
+    val c = LocalRitmColors.current
+    val strings = LocalRitmStrings.current
+    var now by remember { mutableStateOf(nowKyiv()) }
+    var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Номер варианта подсказки: случайный при открытии, следующий — при каждом обновлении (жест «потянуть вниз»).
+    var tipSeed by rememberSaveable { mutableIntStateOf(Random.nextInt(0, 1000)) }
+    LaunchedEffect(syncing) {
+        if (syncing) tipSeed++
+    }
+
+    LaunchedEffect(Unit) {
+        while (true) {
+            delay(1_000L)
+            now = nowKyiv()
+            nowMs = System.currentTimeMillis()
+        }
+    }
+
+    val todayDate = LocalDate.now(KYIV_ZONE)
+    val tomorrowDate = todayDate.plusDays(1)
+    val todayVersion = latestFor(versions, queue, todayDate)
+    val tomorrowVersion = latestFor(versions, queue, tomorrowDate)
+    val slots = todayVersion?.queues?.get(queue)
+    val tomorrowSlots = tomorrowVersion?.queues?.get(queue)
+    val placeLabel = favorites.firstOrNull { it.queue == queue }?.label?.takeIf { it.isNotBlank() }
+
+    PullToRefreshBox(
+        isRefreshing = syncing,
+        onRefresh = onRefresh,
+        modifier = Modifier.fillMaxSize()
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxSize(),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(bottom = 8.dp)
+        ) {
+            if (favorites.isNotEmpty()) {
+                item(key = "favorites_strip") {
+                    FavoritePlacesStrip(
+                        favorites = favorites,
+                        activeQueue = queue,
+                        versions = versions,
+                        today = todayDate,
+                        now = now,
+                        onSelect = onSelectQueue,
+                        onManage = onAddPlace,
+                        onSyncAll = onSyncAllPlaces
+                    )
+                }
+            }
+
+            if (batteryHint) {
+                item(key = "battery_hint") {
+                    BatteryHintCard(onFix = onFixBattery, onDismiss = onDismissBattery)
+                }
+            }
+
+            if (demoMode) {
+                item(key = "demo_banner") {
+                    BannerCard(
+                        icon = RitmIcon.STAR,
+                        color = c.accent,
+                        title = strings.demoBannerTitle,
+                        text = strings.demoBannerText
+                    )
+                }
+            }
+
+            if (slots == null) {
+                item(key = "empty_state") {
+                    GlassCard(Modifier.fillMaxWidth(), raised = true) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            RitmIconView(RitmIcon.EMPTY, c.textSecondary, Modifier.size(38.dp))
+                            Spacer(Modifier.width(12.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = "${strings.queueTitle} $queue" + (placeLabel?.let { " · $it" }.orEmpty()),
+                                    color = c.textPrimary,
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.Bold
+                                )
+                                Text(strings.scheduleMissingToday, color = c.textSecondary, fontSize = 15.sp)
+                            }
+                        }
+                        if (!syncMessage.isNullOrBlank()) {
+                            Spacer(Modifier.height(10.dp))
+                            Text(syncMessage, color = c.warning, fontSize = 14.sp)
+                        }
+                        Spacer(Modifier.height(14.dp))
+                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                            Chip(
+                                text = if (syncing) strings.refreshing else strings.refreshAction,
+                                selected = true,
+                                onClick = onRefresh,
+                                modifier = Modifier.weight(1f)
+                            )
+                            Chip(
+                                text = strings.changeQueueBtn,
+                                selected = false,
+                                onClick = onOpenQueuePicker,
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                        if (!demoMode && showDemoOffer) {
+                            Spacer(Modifier.height(8.dp))
+                            Chip(
+                                text = strings.enableDemoBtn,
+                                selected = false,
+                                onClick = onEnableDemo,
+                                modifier = Modifier.fillMaxWidth()
+                            )
+                        }
+                    }
+                }
+                return@LazyColumn
+            }
+
+            if (todayVersion.isEmergency) {
+                item(key = "emergency_banner") {
+                    BannerCard(
+                        icon = RitmIcon.WARNING,
+                        color = c.warning,
+                        title = strings.emergencyBannerTitle,
+                        text = buildString {
+                            append(strings.emergencyBannerText)
+                            if (todayVersion.operatorName.isNotBlank()) {
+                                append(" (${todayVersion.operatorName})")
+                            }
+                        }
+                    )
+                }
+            }
+
+            val a = analyzeContinuity(slots, tomorrowSlots, now)
+            val nowSlot = currentSlotIndex(now)
+            val runs = runsOf(slots)
+            val stateColor = when (a.currentState) {
+                SlotState.ON -> c.ok
+                SlotState.OUT -> c.danger
+                SlotState.MAYBE -> c.warning
+            }
+            // Ближайший отрезок и те, что после него (сквозь полночь, если есть график на завтра).
+            val upcoming = upcomingRuns(slots, tomorrowSlots, nowSlot, count = 3)
+            val targetTimeText = buildString {
+                val base = when (a.nextState) {
+                    SlotState.OUT -> strings.untilOutAt(a.nextChangeTime)
+                    SlotState.ON -> strings.untilOnAt(a.nextChangeTime)
+                    else -> strings.untilChangeAt(a.nextChangeTime)
+                }
+                append(base)
+                if (a.crossesMidnight && a.nextState != null) {
+                    append(" (${strings.tomorrowSuffix})")
+                }
+            }
+            val freshness = formatRelativeUpdated(lastSyncAtMs, nowMs, todayVersion.updatedAt, strings)
+
+            item(key = "hero_ring") {
+                val lang = strings.lang
+                val queueText = if (placeLabel != null) "$placeLabel · $queue" else "${strings.queueTitle} $queue"
+                // Для TalkBack — одна понятная фраза вместо набора цифр.
+                val spoken = buildString {
+                    append(strings.stateLabel(a.currentState)).append(". ")
+                    append(targetTimeText).append(". ")
+                    append(lang.tr("Осталось ", "Залишилось ", "Remaining ", "Noch ", "残り ", "المتبقي ", "נותרו ")).append(strings.formatDuration((a.secondsToNextChange / 60).toInt())).append(". ")
+                    append(queueText)
+                }
+                GlassCard(
+                    Modifier
+                        .fillMaxWidth()
+                        .semantics(mergeDescendants = true) { contentDescription = spoken },
+                    raised = true
+                ) {
+                    Column(
+                        Modifier.drawBehind {
+                            // Мягкое свечение цвета состояния из угла: статус читается ещё до текста.
+                            // Рисуем на всю карточку (за отступами); края обрезает форма GlassCard.
+                            val pad = 14.dp.toPx()
+                            drawRect(
+                                brush = Brush.radialGradient(
+                                    // На белом то же свечение выглядит розово-грязным — там оно вдвое слабее.
+                                    colors = listOf(stateColor.copy(alpha = if (c.light) 0.10f else 0.24f), Color.Transparent),
+                                    center = Offset(size.width * 0.1f, 0f),
+                                    radius = size.maxDimension * 0.8f
+                                ),
+                                topLeft = Offset(-pad, -pad),
+                                size = Size(size.width + pad * 2, size.height + pad * 2)
+                            )
+                        }
+                    ) {
+                        // 1. Статус и свежесть данных. Какое это место — видно по выбранному месту над карточкой.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StatePill(strings.stateLabel(a.currentState), stateColor)
+                            Spacer(Modifier.weight(1f))
+                            if (freshness.isNotBlank() || syncing) {
+                                Text(
+                                    text = if (syncing) strings.refreshing else freshness,
+                                    color = c.textSecondary.copy(alpha = 0.8f),
+                                    fontSize = 11.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier = Modifier.padding(start = 8.dp)
+                                )
+                            }
+                        }
+
+                        // Давно не обновлялись (нет сети?) — заметно предупреждаем: расчёт может быть неактуален.
+                        val staleSince = if (syncing) null else PowerSnapshot.staleLabel(lastSyncAtMs, nowMs)
+                        if (staleSince != null) {
+                            Spacer(Modifier.height(8.dp))
+                            Row(
+                                Modifier
+                                    .fillMaxWidth()
+                                    .clip(RoundedCornerShape(12.dp))
+                                    .background(c.warning.copy(alpha = 0.14f))
+                                    .clickable(onClick = onRefresh)
+                                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                RitmIconView(RitmIcon.WARNING, c.warning, Modifier.size(16.dp))
+                                Spacer(Modifier.width(8.dp))
+                                Text(
+                                    lang.tr(
+                                        "Данные от $staleSince — могут быть неактуальны. Нажмите, чтобы обновить.",
+                                        "Дані від $staleSince — можуть бути неактуальні. Натисніть, щоб оновити.",
+                                        "Data from $staleSince — may be out of date. Tap to refresh.",
+                                        "Daten von $staleSince — evtl. veraltet. Zum Aktualisieren tippen.",
+                                        "$staleSince 時点のデータです。古い可能性があります。タップして更新。",
+                                        "بيانات من $staleSince — قد تكون قديمة. انقر للتحديث.",
+                                        "נתונים מ‑$staleSince — ייתכן שאינם עדכניים. הקישו לרענון."
+                                    ),
+                                    color = c.textPrimary,
+                                    fontSize = 12.sp,
+                                    lineHeight = 16.sp
+                                )
+                            }
+                        }
+
+                        Spacer(Modifier.height(10.dp))
+
+                        // 2. Главная цифра — сколько осталось; справа — что будет после ближайшего переключения.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    text = heroCountdown(a.secondsToNextChange),
+                                    color = c.textPrimary,
+                                    maxLines = 1,
+                                    softWrap = false,
+                                    style = TextStyle(
+                                        fontSize = 46.sp,
+                                        lineHeight = 50.sp,
+                                        fontWeight = FontWeight.ExtraBold,
+                                        letterSpacing = (-1).sp,
+                                        fontFeatureSettings = "tnum"
+                                    )
+                                )
+                                Text(
+                                    text = targetTimeText.replaceFirstChar { it.uppercase() },
+                                    color = c.textPrimary.copy(alpha = 0.85f),
+                                    fontSize = 16.sp,
+                                    fontWeight = FontWeight.SemiBold
+                                )
+                            }
+                            // Справа — не повтор цифр, а что сделать сейчас (зарядить, беречь холод…).
+                            val tip = heroTip(
+                                currentState = a.currentState,
+                                nextState = a.nextState,
+                                minutesToChange = a.secondsToNextChange / 60,
+                                changeTime = a.nextChangeTime,
+                                currentIntervalMinutes = a.currentIntervalTotalMinutes,
+                                next = upcoming.firstOrNull(),
+                                lang = lang,
+                                variant = tipSeed
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            TipColumn(tip, Modifier.width(170.dp))
+                        }
+
+                        Spacer(Modifier.height(14.dp))
+
+                        // 3. День одной полоской с отметкой «сейчас».
+                        // Ось времени всегда слева направо, даже в арабском и иврите — как часы на табло.
+                        androidx.compose.runtime.CompositionLocalProvider(
+                            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+                        ) {
+                            Column {
+                                HeroDayBar(runs, now, Modifier.fillMaxWidth().height(10.dp))
+                                Spacer(Modifier.height(4.dp))
+                                Row(Modifier.fillMaxWidth()) {
+                                    listOf("00", "06", "12", "18", "24").forEachIndexed { i, label ->
+                                        if (i > 0) Spacer(Modifier.weight(1f))
+                                        Text(label, color = c.textSecondary.copy(alpha = 0.7f), fontSize = 11.sp)
+                                    }
+                                }
+                            }
+                        }
+
+                        Spacer(Modifier.height(12.dp))
+
+                        // 4. Итог дня — компактно («13,5 год»), чтобы обе плашки всегда помещались в строку.
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            StatChip(
+                                color = c.ok,
+                                text = lang.tr(
+                                    "${compactHours(a.hoursOn, lang)} света", "${compactHours(a.hoursOn, lang)} світла",
+                                    "${compactHours(a.hoursOn, lang)} with power", "${compactHours(a.hoursOn, lang)} mit Strom",
+                                    "通電 ${compactHours(a.hoursOn, lang)}", "${compactHours(a.hoursOn, lang)} كهرباء",
+                                    "${compactHours(a.hoursOn, lang)} עם חשמל"
+                                )
+                            )
+                            Spacer(Modifier.width(6.dp))
+                            StatChip(
+                                color = c.danger,
+                                text = lang.tr(
+                                    "${compactHours(a.hoursOut, lang)} без света", "${compactHours(a.hoursOut, lang)} без світла",
+                                    "${compactHours(a.hoursOut, lang)} without", "${compactHours(a.hoursOut, lang)} ohne Strom",
+                                    "停電 ${compactHours(a.hoursOut, lang)}", "${compactHours(a.hoursOut, lang)} انقطاع",
+                                    "${compactHours(a.hoursOut, lang)} בלי חשמל"
+                                )
+                            )
+                        }
+
+                        // 5. Сверка с реальностью (если включена): «как у вас сейчас?» — одна отметка в касание.
+                        if (showReports) {
+                            Spacer(Modifier.height(12.dp))
+                            Box(Modifier.fillMaxWidth().height(1.dp).background(ritmTint(0.08f)))
+                            Spacer(Modifier.height(10.dp))
+                            ReportRow(recentReport = recentReport, onReport = onReport)
+                        }
+                    }
+                }
+            }
+
+            // «Полтава сейчас»: погода, воздух, тревога, транспорт — вместо дубля графика (он на вкладке «Свет»).
+            if (cityNow != null) {
+                item(key = "city_now") { cityNow() }
+            }
+
+            if (currencyText != null) {
+                item(key = "currency") { CurrencyLine(currencyText) }
+            }
+
+            item(key = "news") {
+                NewsBlock(items = news, loading = newsLoading, nowMs = nowMs, onOpen = onOpenArticle)
+            }
+
+        }
+    }
+}
+
+@Composable
+private fun FavoritePlacesStrip(
+    favorites: List<FavoritePlace>,
+    activeQueue: String,
+    versions: List<ScheduleVersion>,
+    today: LocalDate,
+    now: LocalTime,
+    onSelect: (String) -> Unit,
+    onManage: () -> Unit,
+    onSyncAll: () -> Unit
+) {
+    val c = LocalRitmColors.current
+    val strings = LocalRitmStrings.current
+    val nowSlot = currentSlotIndex(now)
+
+    LazyRow(
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items(favorites, key = { it.queue }) { place ->
+            val v = latestFor(versions, place.queue, today)
+            val st = v?.queues?.get(place.queue)?.let { normalizeSlots(it)[nowSlot] }
+            val dotColor = when (st) {
+                SlotState.ON -> c.ok
+                SlotState.OUT -> c.danger
+                SlotState.MAYBE -> c.warning
+                null -> c.textSecondary
+            }
+            val selected = place.queue == activeQueue
+            // Название места — главное; номер очереди только у выбранного и приглушённо.
+            val name = place.label.ifBlank { "${strings.queueTitle} ${place.queue}" }
+            val spoken = "$name, ${strings.queueTitle.lowercase()} ${place.queue}"
+            Row(
+                modifier = Modifier
+                    .semantics(mergeDescendants = true) { contentDescription = spoken }
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (selected) c.accent.copy(alpha = 0.2f) else ritmTint(0.06f))
+                    .border(
+                        width = if (selected) 1.dp else 0.dp,
+                        color = if (selected) c.accent.copy(alpha = 0.6f) else Color.Transparent,
+                        shape = RoundedCornerShape(14.dp)
+                    )
+                    .clickable { onSelect(place.queue) }
+                    .padding(horizontal = 10.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
+                Text(
+                    text = name,
+                    color = if (selected) c.accent else c.textPrimary,
+                    fontSize = 13.sp,
+                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
+                )
+                if (selected && place.label.isNotBlank()) {
+                    Text(place.queue, color = c.accent.copy(alpha = 0.6f), fontSize = 12.sp)
+                }
+            }
+        }
+        item(key = "manage_places") {
+            IconChip(
+                icon = RitmIcon.PLUS,
+                selected = false,
+                onClick = onManage,
+                contentDescription = strings.addPlace
+            )
+        }
+    }
+}
+
+/** «Разрешите работу в фоне»: без этого на многих телефонах напоминания опаздывают. Закрывается на неделю. */
+@Composable
+private fun BatteryHintCard(onFix: () -> Unit, onDismiss: () -> Unit) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.warning.copy(alpha = 0.14f))
+            .border(1.dp, c.warning.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RitmIconView(RitmIcon.BELL, c.warning, Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                lang.tr("Напоминания могут опаздывать", "Нагадування можуть запізнюватися", "Reminders may be late",
+                    "Erinnerungen können sich verspäten", "通知が遅れる可能性があります", "قد تتأخر التذكيرات", "תזכורות עלולות לאחר"),
+                color = c.warning, fontSize = 13.sp, fontWeight = FontWeight.Bold
+            )
+            Text(
+                lang.tr("Android ограничивает «Ритм» в фоне.", "Android обмежує «Ритм» у фоні.", "Android restricts Rytm in the background.",
+                    "Android schränkt Rytm im Hintergrund ein.", "Androidがリトムのバックグラウンド動作を制限しています。",
+                    "يقيّد Android تطبيق ريتم في الخلفية.", "Android מגביל את ריתם ברקע."),
+                color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp
+            )
+            Text(
+                lang.tr("Разрешить работу в фоне", "Дозволити роботу у фоні", "Allow background activity",
+                    "Hintergrundaktivität erlauben", "バックグラウンド動作を許可", "السماح بالعمل في الخلفية", "לאפשר פעילות ברקע"),
+                color = c.accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onFix)
+                    .padding(vertical = 4.dp)
+            )
+        }
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDismiss)
+                .semantics { contentDescription = stringsFor(lang).close },
+            contentAlignment = Alignment.Center
+        ) { Text("✕", color = c.textSecondary, fontSize = 14.sp) }
+    }
+}
+
+@Composable
+private fun BannerCard(icon: RitmIcon, color: Color, title: String, text: String) {
+    val c = LocalRitmColors.current
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RitmIconView(icon, color, Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
+            Text(text, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp)
+        }
+    }
+}
+
+fun formatHms(totalSeconds: Int): String {
+    val s = totalSeconds.coerceAtLeast(0)
+    return "%02d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
+}
+
+
+/** Часы коротко: «12 год», «13,5 год» (шаг графика — полчаса). */
+internal fun compactHours(hours: Float, lang: AppLanguage): String {
+    val half = Math.round(hours * 2)
+    // Десятичный разделитель: запятая в ru/uk/de, точка в остальных.
+    val sep = if (lang == AppLanguage.RU || lang == AppLanguage.UK || lang == AppLanguage.DE) "," else "."
+    val num = if (half % 2 == 0) "${half / 2}" else "${half / 2}${sep}5"
+    return when (lang) {
+        AppLanguage.RU -> "$num ч"
+        AppLanguage.UK -> "$num год"
+        AppLanguage.EN -> "$num h"
+        AppLanguage.DE -> "$num Std."
+        AppLanguage.JA -> "${num}時間"
+        AppLanguage.AR -> "$num س"
+        AppLanguage.HE -> "$num שע׳"
+    }
+}
+
+/** Таймер для главной карточки: «3:23:47», а меньше часа — «45:10». */
+internal fun heroCountdown(totalSeconds: Int): String {
+    val s = totalSeconds.coerceAtLeast(0)
+    val h = s / 3600
+    val m = (s % 3600) / 60
+    val sec = s % 60
+    return if (h > 0) "%d:%02d:%02d".format(h, m, sec) else "%d:%02d".format(m, sec)
+}
+
+/** Совет «что сделать сейчас»: короткий заголовок в цвете акцента и одна-две строки пояснения. */
+@Composable
+private fun TipColumn(tip: HeroTip, modifier: Modifier = Modifier) {
+    // Новый совет плавно проявляется и чуть всплывает снизу — видно, что подсказка сменилась.
+    AnimatedContent(
+        targetState = tip,
+        modifier = modifier
+            .clip(RoundedCornerShape(14.dp))
+            .background(ritmTint(0.06f))
+            .animateContentSize(),
+        transitionSpec = {
+            (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 5 }) togetherWith fadeOut(tween(140))
+        },
+        label = "heroTip"
+    ) { shown ->
+        TipContent(shown)
+    }
+}
+
+@Composable
+private fun TipContent(tip: HeroTip) {
+    val c = LocalRitmColors.current
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .padding(horizontal = 10.dp, vertical = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(3.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RitmIconView(RitmIcon.BULB, c.accent, Modifier.size(14.dp))
+            Spacer(Modifier.width(5.dp))
+            // Заголовок всегда в одну строку: если не влезает — шрифт чуть уменьшается (до 10sp).
+            var titleSize by remember(tip.title) { mutableStateOf(12.sp) }
+            Text(
+                tip.title,
+                color = c.accent,
+                fontSize = titleSize,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Ellipsis,
+                onTextLayout = { layout ->
+                    if (layout.hasVisualOverflow && titleSize.value > 10f) titleSize = (titleSize.value - 0.5f).sp
+                }
+            )
+        }
+        Text(tip.text, color = c.textPrimary.copy(alpha = 0.85f), fontSize = 12.sp, lineHeight = 15.sp)
+    }
+}
+
+/**
+ * «Как у вас сейчас?» + две кнопки. После отметки — что она значит относительно графика
+ * («Свет дали на 20 мин раньше графика»). Отметки остаются на телефоне.
+ */
+@Composable
+private fun ReportRow(recentReport: PowerReport?, onReport: (SlotState) -> Unit) {
+    val c = LocalRitmColors.current
+    val strings = LocalRitmStrings.current
+    val lang = strings.lang
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        Text(
+            lang.tr("Как у вас сейчас?", "Як у вас зараз?", "What's it like now?", "Wie ist es bei dir?",
+                "今の状況は？", "ما الوضع لديك الآن؟", "מה המצב אצלכם?"),
+            color = c.textSecondary,
+            fontSize = 13.sp,
+            modifier = Modifier.weight(1f)
+        )
+        ReportButton(
+            lang.tr("Свет есть", "Є світло", "Power on", "Strom da", "通電", "متوفرة", "יש חשמל"),
+            c.ok, recentReport?.state == SlotState.ON
+        ) { onReport(SlotState.ON) }
+        Spacer(Modifier.width(6.dp))
+        ReportButton(
+            lang.tr("Нет", "Немає", "Off", "Kein", "停電", "مقطوعة", "אין"),
+            c.danger, recentReport?.state == SlotState.OUT
+        ) { onReport(SlotState.OUT) }
+    }
+    if (recentReport != null) {
+        val time = java.time.Instant.ofEpochMilli(recentReport.atMs).atZone(KYIV_ZONE)
+        val hhmm = "%02d:%02d".format(time.hour, time.minute)
+        Spacer(Modifier.height(6.dp))
+        Text(
+            "$hhmm · " + UserReports.describe(recentReport, strings),
+            color = if (recentReport.kind == ReportKind.MATCH) c.textSecondary else c.textPrimary.copy(alpha = 0.85f),
+            fontSize = 12.sp
+        )
+    }
+}
+
+@Composable
+private fun ReportButton(text: String, color: Color, selected: Boolean, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    val shape = RoundedCornerShape(50)
+    Row(
+        Modifier
+            .heightIn(min = 36.dp)
+            .clip(shape)
+            .background(if (selected) color.copy(alpha = 0.18f) else ritmTint(0.06f))
+            .border(1.dp, if (selected) color.copy(alpha = 0.5f) else Color.Transparent, shape)
+            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(7.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = if (selected) color else c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+    }
+}
+
+/** Плашка статуса: пульсирующая точка и подпись в цвете состояния. */
+@Composable
+private fun StatePill(text: String, color: Color) {
+    val pulse = rememberInfiniteTransition(label = "statePulse")
+    val dotAlpha by pulse.animateFloat(
+        initialValue = 1f,
+        targetValue = 0.35f,
+        animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
+        label = "statePulseAlpha"
+    )
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(50))
+            .background(color.copy(alpha = 0.16f))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50))
+            .padding(horizontal = 12.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier
+                .size(8.dp)
+                .graphicsLayer { alpha = dotAlpha }
+                .clip(CircleShape)
+                .background(color)
+        )
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+    }
+}
+
+/**
+ * День одной гладкой полосой: отрезки состояний вместо 48 кубиков,
+ * прошедшая часть приглушена, «сейчас» — точка с обводкой.
+ */
+@Composable
+private fun HeroDayBar(runs: List<OutageInterval>, now: LocalTime, modifier: Modifier = Modifier) {
+    val c = LocalRitmColors.current
+    val ink = ritmInkColor()
+    val nowFraction = (now.toSecondOfDay() / 86_400f).coerceIn(0f, 1f)
+    Canvas(modifier) {
+        val h = size.height
+        val gap = 3.dp.toPx()
+        val radius = CornerRadius(h / 2f, h / 2f)
+        val nowX = size.width * nowFraction
+        for (run in runs) {
+            val color = when (run.state) {
+                SlotState.ON -> c.ok
+                SlotState.OUT -> c.danger
+                SlotState.MAYBE -> c.warning
+            }
+            val left = size.width * run.startSlot / SLOTS_PER_DAY + if (run.startSlot > 0) gap / 2f else 0f
+            val right = size.width * run.endSlot / SLOTS_PER_DAY - if (run.endSlot < SLOTS_PER_DAY) gap / 2f else 0f
+            if (right <= left) continue
+            // Прошедшее — тусклее, будущее — ярко.
+            val pastRight = nowX.coerceIn(left, right)
+            if (pastRight > left) {
+                drawRoundRect(c.muted(color), Offset(left, 0f), Size(right - left, h), radius)
+            }
+            if (right > pastRight) {
+                clipRect(left = pastRight) {
+                    drawRoundRect(color, Offset(left, 0f), Size(right - left, h), radius)
+                }
+            }
+        }
+        // «Сейчас» — тонкая черта, как на вкладке «Свет»: одинаково аккуратно в светлой и тёмной теме.
+        val over = 5.dp.toPx()
+        drawLine(ink, Offset(nowX, -over), Offset(nowX, h + over), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+    }
+}
+
+/** Маленькая плашка итога дня: цветная точка и текст. */
+@Composable
+private fun StatChip(color: Color, text: String) {
+    Row(
+        modifier = Modifier
+            .clip(RoundedCornerShape(10.dp))
+            .background(ritmTint(0.06f))
+            .padding(horizontal = 8.dp, vertical = 5.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(6.dp).clip(CircleShape).background(color))
+        Spacer(Modifier.width(6.dp))
+        Text(text, color = LocalRitmColors.current.textPrimary, fontSize = 12.sp, maxLines = 1)
+    }
+}
+
+
