@@ -45,3 +45,46 @@ Android-приложение для жителей Полтавы: график�
 ```powershell
 .\gradlew.bat testDebugUnitTest
 ```
+
+## Выпуск новой версии
+
+### Один раз: ключ подписи
+
+```powershell
+.\tools\create-release-key.ps1
+```
+
+Скрипт спросит пароль и создаст `keystore\ritm-release.jks` и `keystore.properties` (оба в `.gitignore`). **Сразу сделайте их резервную копию** вне компьютера. Без этого ключа новые версии не установятся поверх старых: людям придётся удалять приложение вместе с настройками.
+
+APK, подписанные раньше debug-ключом, один раз придётся переустановить с удалением. После этого все обновления встают поверх.
+
+### Проверка обновлений в приложении
+
+Приложение раз в 6 часов (и по кнопке «Проверить обновления» в настройках) скачивает `update.json` и, если `versionCode` в нём больше установленного, показывает на главной карточку «Доступна новая версия» с кнопкой скачать.
+
+Адрес файла задаётся в `local.properties`:
+
+```properties
+ritm.update.url=https://drive.google.com/uc?export=download&id=ID_ФАЙЛА
+```
+
+Для Google Диска: загрузите `update.json`, откройте доступ «Все, у кого есть ссылка», возьмите ID из ссылки `https://drive.google.com/file/d/ID_ФАЙЛА/view` и подставьте его в адрес выше. Если адрес пустой, проверка выключена.
+
+Формат `update.json`:
+
+```json
+{
+  "versionCode": 3,
+  "versionName": "1.2",
+  "apkUrl": "https://drive.google.com/uc?export=download&id=ID_APK",
+  "notes": "Что нового — одна-две строки"
+}
+```
+
+### Каждый выпуск
+
+1. В `app/build.gradle.kts` увеличить `versionCode` на 1 и поменять `versionName`.
+2. Собрать подписанный APK: `.\gradlew.bat assembleRelease` → `app\build\outputs\apk\release\app-release.apk`.
+3. Загрузить APK на Диск (можно заменить старый файл через «Управление версиями» — тогда ссылка `apkUrl` не меняется).
+4. Обновить в `update.json` поля `versionCode`, `versionName`, `notes` (и `apkUrl`, если ссылка новая).
+5. Закоммитить: `git commit -am "Версия 1.2"`.

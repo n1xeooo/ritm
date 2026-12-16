@@ -530,6 +530,25 @@ fun SettingsScreen(
                     t("Откуда данные и как связаться", "Звідки дані та як зв'язатися", "Where the data comes from and how to get in touch", "Woher die Daten kommen und Kontakt", "データの出典と連絡先", "مصدر البيانات وطريقة التواصل", "מאיפה הנתונים ואיך ליצור קשר"),
                     onOpenAbout
                 )
+                if (UpdateChecker.isConfigured) {
+                    val update = vm.availableUpdate
+                    SettingNavRow(
+                        RitmIcon.REFRESH,
+                        if (update != null) lang.tr("Скачать версию ${update.versionName}", "Завантажити версію ${update.versionName}")
+                        else lang.tr("Проверить обновления", "Перевірити оновлення"),
+                        when {
+                            vm.checkingUpdate -> lang.tr("Проверяем…", "Перевіряємо…")
+                            update != null -> update.notes.ifBlank { lang.tr("Доступна новая версия", "Доступна нова версія") }
+                            else -> vm.updateCheckMessage ?: lang.tr("Сейчас установлена ${BuildConfig.VERSION_NAME}", "Зараз встановлено ${BuildConfig.VERSION_NAME}")
+                        }
+                    ) {
+                        if (update != null) {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl))) }
+                        } else {
+                            vm.checkForUpdates(manual = true)
+                        }
+                    }
+                }
                 SettingNavRow(
                     RitmIcon.STAR,
                     t("Пройти знакомство заново", "Пройти знайомство знову", "Replay the introduction", "Einführung erneut zeigen", "紹介をもう一度", "إعادة الجولة التعريفية", "להציג שוב את ההיכרות"),

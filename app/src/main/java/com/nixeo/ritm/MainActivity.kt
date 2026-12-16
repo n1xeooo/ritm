@@ -92,7 +92,10 @@ class MainActivity : ComponentActivity() {
         val vm = ViewModelProvider(this)[RitmViewModel::class.java]
         // После возврата из системных настроек батареи — перепроверить, нужна ли ещё подсказка.
         lifecycleScope.launch {
-            repeatOnLifecycle(Lifecycle.State.RESUMED) { vm.refreshBatteryHint() }
+            repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                vm.refreshBatteryHint()
+                vm.checkForUpdates() // сам не чаще раза в 6 часов
+            }
         }
 
         // Пока приложение на экране, статус тревоги обновляется каждые 20 секунд.
@@ -228,6 +231,15 @@ class MainActivity : ComponentActivity() {
                                     batteryHint = vm.batteryHint,
                                     onFixBattery = { BatteryOptimization.openSettings(context) },
                                     onDismissBattery = vm::dismissBatteryHint,
+                                    update = vm.availableUpdate,
+                                    onDownloadUpdate = { u ->
+                                        runCatching {
+                                            context.startActivity(
+                                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.apkUrl))
+                                            )
+                                        }
+                                    },
+                                    onDismissUpdate = vm::dismissUpdate,
                                     recentReport = vm.recentReport,
                                     onReport = vm::reportPower,
                                     showReports = vm.powerReportsEnabled,

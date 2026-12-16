@@ -97,6 +97,10 @@ fun StatusScreen(
     batteryHint: Boolean = false,
     onFixBattery: () -> Unit = {},
     onDismissBattery: () -> Unit = {},
+    /** Новая версия приложения (null — нет) и действия «скачать» / «позже». */
+    update: AppUpdate? = null,
+    onDownloadUpdate: (AppUpdate) -> Unit = {},
+    onDismissUpdate: () -> Unit = {},
     /** Последняя отметка «свет есть/нет» по этой очереди (за 2 часа) и действие отметить. */
     recentReport: PowerReport? = null,
     onReport: (SlotState) -> Unit = {},
@@ -156,6 +160,12 @@ fun StatusScreen(
                         onManage = onAddPlace,
                         onSyncAll = onSyncAllPlaces
                     )
+                }
+            }
+
+            if (update != null) {
+                item(key = "app_update") {
+                    UpdateCard(update, onDownload = { onDownloadUpdate(update) }, onDismiss = onDismissUpdate)
                 }
             }
 
@@ -524,6 +534,50 @@ private fun FavoritePlacesStrip(
                 contentDescription = strings.addPlace
             )
         }
+    }
+}
+
+/** «Доступна новая версия»: что нового и кнопка скачать APK. «Позже» — больше не показывать эту версию. */
+@Composable
+private fun UpdateCard(update: AppUpdate, onDownload: () -> Unit, onDismiss: () -> Unit) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(c.accent.copy(alpha = 0.14f))
+            .border(1.dp, c.accent.copy(alpha = 0.4f), RoundedCornerShape(18.dp))
+            .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RitmIconView(RitmIcon.REFRESH, c.accent, Modifier.size(20.dp))
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                lang.tr("Доступна новая версия ${update.versionName}", "Доступна нова версія ${update.versionName}"),
+                color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold
+            )
+            if (update.notes.isNotBlank()) {
+                Text(update.notes, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp, maxLines = 3)
+            }
+            Text(
+                lang.tr("Скачать обновление", "Завантажити оновлення"),
+                color = c.accent,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.Bold,
+                modifier = Modifier
+                    .padding(top = 4.dp)
+                    .clip(RoundedCornerShape(8.dp))
+                    .clickable(onClick = onDownload)
+                    .padding(vertical = 4.dp)
+            )
+        }
+        Box(
+            Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDismiss)
+                .semantics { contentDescription = lang.tr("Позже", "Пізніше") },
+            contentAlignment = Alignment.Center
+        ) { Text("✕", color = c.textSecondary, fontSize = 14.sp) }
     }
 }
 

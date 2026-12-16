@@ -469,6 +469,50 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /** Новая версия приложения, которую стоит предложить; null — обновлений нет или отложено. */
+    var availableUpdate by mutableStateOf<AppUpdate?>(null)
+        private set
+    var checkingUpdate by mutableStateOf(false)
+        private set
+    /** Результат ручной проверки в настройках («У вас последняя версия» и т.п.). */
+    var updateCheckMessage by mutableStateOf<String?>(null)
+        private set
+
+    /**
+     * Проверка обновлений: при запуске — не чаще раза в 6 часов, по кнопке ([manual]) — сразу
+     * и с понятным ответом, даже если обновление раньше отложили.
+     */
+    fun checkForUpdates(manual: Boolean = false) {
+        if (!UpdateChecker.isConfigured || checkingUpdate) return
+        val now = System.currentTimeMillis()
+        if (!manual && !UpdateChecker.isDue(storage.lastUpdateCheckMs, now)) return
+        viewModelScope.launch {
+            checkingUpdate = true
+            if (manual) updateCheckMessage = null
+            try {
+                val update = UpdateChecker.fetch()
+                if (update != null) storage.lastUpdateCheckMs = now
+                val dismissed = if (manual) 0 else storage.dismissedUpdateCode
+                availableUpdate = UpdateChecker.relevant(update, BuildConfig.VERSION_CODE, dismissed)
+                if (manual) {
+                    updateCheckMessage = when {
+                        update == null -> language.tr("Не удалось проверить: нет связи", "Не вдалося перевірити: немає зв'язку")
+                        availableUpdate == null -> language.tr("У вас последняя версия", "У вас остання версія")
+                        else -> null
+                    }
+                }
+            } finally {
+                checkingUpdate = false
+            }
+        }
+    }
+
+    /** «Позже»: эту версию больше не предлагаем на главной (в настройках проверить можно всегда). */
+    fun dismissUpdate() {
+        availableUpdate?.let { storage.dismissedUpdateCode = it.versionCode }
+        availableUpdate = null
+    }
+
     /** Очередь, график которой сейчас догружается для сравнения (null — ничего не грузится). */
     var compareLoading by mutableStateOf<String?>(null)
         private set

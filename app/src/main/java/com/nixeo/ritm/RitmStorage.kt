@@ -104,6 +104,16 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean("power_reports_enabled", false)
         set(v) = prefs.edit().putBoolean("power_reports_enabled", v).apply()
 
+    /** Когда последний раз проверяли update.json. */
+    var lastUpdateCheckMs: Long
+        get() = prefs.getLong("update_last_check", 0L)
+        set(v) = prefs.edit().putLong("update_last_check", v).apply()
+
+    /** versionCode обновления, которое пользователь отложил кнопкой «Позже»: его больше не предлагаем. */
+    var dismissedUpdateCode: Int
+        get() = prefs.getInt("update_dismissed_code", 0)
+        set(v) = prefs.edit().putInt("update_dismissed_code", v).apply()
+
     /** Вечерняя сводка «что завтра» одним уведомлением. */
     var notifyTomorrowSummary: Boolean
         get() = prefs.getBoolean("notify_tomorrow_summary", true)
