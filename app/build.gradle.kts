@@ -14,6 +14,13 @@ val keystoreProps = Properties().apply {
 }
 val hasReleaseKey = keystoreProps.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
 
+// Текущая версия приложения. Не правьте вручную — её меняет tools/release.ps1.
+val appVersionName = "1.1.0"
+val appVersionCode = appVersionName.split('.').map { it.toInt() }.let { p ->
+    require(p.size == 3 && p.all { it in 0..99 }) { "Версия должна быть вида X.Y.Z, части 0–99: $appVersionName" }
+    p[0] * 10000 + p[1] * 100 + p[2]
+}
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
@@ -29,12 +36,13 @@ android {
         applicationId = "com.nixeo.ritm"
         minSdk = 28
         targetSdk = 37
-        // versionCode увеличивайте на 1 при каждом выпуске: по нему приложение понимает, что есть обновление.
-        versionCode = 2
-        versionName = "1.1"
+        // Версию меняет tools/release.ps1. versionCode считается из неё: 1.2.3 → 10203,
+        // поэтому он всегда растёт вместе с версией и Android ставит обновление поверх.
+        versionName = appVersionName
+        versionCode = appVersionCode
         buildConfigField("String", "LAPKA_API_KEY", "\"${localProps.getProperty("lapka.api.key", "")}\"")
-        // Адрес файла update.json с описанием последней версии (см. README). Пусто — проверка обновлений выключена.
-        buildConfigField("String", "UPDATE_URL", "\"${localProps.getProperty("ritm.update.url", "")}\"")
+        // Репозиторий GitHub, в релизах которого приложение ищет обновления. Пусто — проверка выключена.
+        buildConfigField("String", "UPDATE_REPO", "\"${localProps.getProperty("ritm.update.repo", "n1xeooo/ritm")}\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }

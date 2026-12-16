@@ -109,10 +109,15 @@ class RitmStorage(context: Context) {
         get() = prefs.getLong("update_last_check", 0L)
         set(v) = prefs.edit().putLong("update_last_check", v).apply()
 
-    /** versionCode обновления, которое пользователь отложил кнопкой «Позже»: его больше не предлагаем. */
-    var dismissedUpdateCode: Int
-        get() = prefs.getInt("update_dismissed_code", 0)
-        set(v) = prefs.edit().putInt("update_dismissed_code", v).apply()
+    /** Версия, которую пользователь отложил кнопкой «Позже»: её на главной больше не предлагаем. */
+    var dismissedUpdateVersion: String?
+        get() = prefs.getString("update_dismissed_version", null)
+        set(v) = prefs.edit().putString("update_dismissed_version", v).apply()
+
+    /** Версия, о которой уже присылали уведомление из фона: повторно не присылаем. */
+    var notifiedUpdateVersion: String?
+        get() = prefs.getString("update_notified_version", null)
+        set(v) = prefs.edit().putString("update_notified_version", v).apply()
 
     /** Вечерняя сводка «что завтра» одним уведомлением. */
     var notifyTomorrowSummary: Boolean

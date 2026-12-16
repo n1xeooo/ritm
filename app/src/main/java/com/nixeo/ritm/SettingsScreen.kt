@@ -532,21 +532,34 @@ fun SettingsScreen(
                 )
                 if (UpdateChecker.isConfigured) {
                     val update = vm.availableUpdate
+                    if (update != null) {
+                        // Найдена новая версия — та же карточка, что на главной: обновиться можно прямо отсюда.
+                        Spacer(Modifier.height(6.dp))
+                        UpdateCard(
+                            update = update,
+                            state = UpdateUiState(vm.updateProgress, vm.updateReady, vm.updateError),
+                            onUpdate = vm::startUpdate,
+                            onCancel = vm::cancelUpdateDownload,
+                            onDismiss = vm::dismissUpdate
+                        )
+                        Spacer(Modifier.height(6.dp))
+                    } else {
+                        SettingNavRow(
+                            RitmIcon.REFRESH,
+                            lang.tr("Проверить обновления", "Перевірити оновлення"),
+                            when {
+                                vm.checkingUpdate -> lang.tr("Проверяем…", "Перевіряємо…")
+                                else -> vm.updateCheckMessage
+                                    ?: lang.tr("Сейчас установлена ${BuildConfig.VERSION_NAME}", "Зараз встановлено ${BuildConfig.VERSION_NAME}")
+                            }
+                        ) { vm.checkForUpdates(manual = true) }
+                    }
                     SettingNavRow(
-                        RitmIcon.REFRESH,
-                        if (update != null) lang.tr("Скачать версию ${update.versionName}", "Завантажити версію ${update.versionName}")
-                        else lang.tr("Проверить обновления", "Перевірити оновлення"),
-                        when {
-                            vm.checkingUpdate -> lang.tr("Проверяем…", "Перевіряємо…")
-                            update != null -> update.notes.ifBlank { lang.tr("Доступна новая версия", "Доступна нова версія") }
-                            else -> vm.updateCheckMessage ?: lang.tr("Сейчас установлена ${BuildConfig.VERSION_NAME}", "Зараз встановлено ${BuildConfig.VERSION_NAME}")
-                        }
+                        RitmIcon.CALENDAR,
+                        lang.tr("История версий", "Історія версій"),
+                        lang.tr("Что менялось — на GitHub", "Що змінювалося — на GitHub")
                     ) {
-                        if (update != null) {
-                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(update.apkUrl))) }
-                        } else {
-                            vm.checkForUpdates(manual = true)
-                        }
+                        runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.releasesPage))) }
                     }
                 }
                 SettingNavRow(

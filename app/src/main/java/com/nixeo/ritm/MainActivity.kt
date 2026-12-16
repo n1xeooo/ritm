@@ -94,7 +94,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 vm.refreshBatteryHint()
-                vm.checkForUpdates() // сам не чаще раза в 6 часов
+                vm.onResumeUpdates() // проверка (не чаще раза в 6 ч) и продолжение установки после разрешения
             }
         }
 
@@ -232,13 +232,9 @@ class MainActivity : ComponentActivity() {
                                     onFixBattery = { BatteryOptimization.openSettings(context) },
                                     onDismissBattery = vm::dismissBatteryHint,
                                     update = vm.availableUpdate,
-                                    onDownloadUpdate = { u ->
-                                        runCatching {
-                                            context.startActivity(
-                                                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse(u.apkUrl))
-                                            )
-                                        }
-                                    },
+                                    updateState = UpdateUiState(vm.updateProgress, vm.updateReady, vm.updateError),
+                                    onUpdate = vm::startUpdate,
+                                    onCancelUpdate = vm::cancelUpdateDownload,
                                     onDismissUpdate = vm::dismissUpdate,
                                     recentReport = vm.recentReport,
                                     onReport = vm::reportPower,

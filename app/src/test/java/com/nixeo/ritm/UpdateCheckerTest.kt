@@ -7,39 +7,63 @@ import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class UpdateCheckerTest {
-    private val json = """
-        {"versionCode": 3, "versionName": "1.2", "apkUrl": "https://example.com/ritm-1.2.apk", "notes": "Сравнение графиков"}
+    /** Сокращённый ответ GitHub `releases/latest`. */
+    private fun release(
+        tag: String = "v1.2.0",
+        assets: String = """[{"name": "ritm-1.2.0.apk", "size": 4730035,
+            "browser_download_url": "https://github.com/n1xeooo/ritm/releases/download/v1.2.0/ritm-1.2.0.apk"}]""",
+        body: String = "## Что нового\\r\\n- **Сравнение** графиков\\r\\n- [Подробнее](https://example.com)",
+        prerelease: Boolean = false
+    ) = """
+        {"tag_name": "$tag", "draft": false, "prerelease": $prerelease,
+         "html_url": "https://github.com/n1xeooo/ritm/releases/tag/$tag",
+         "body": "$body", "assets": $assets}
     """.trimIndent()
 
     @Test
-    fun parsesUpdateJson() {
-        val u = UpdateChecker.parse(json)!!
-        assertEquals(3, u.versionCode)
-        assertEquals("1.2", u.versionName)
-        assertEquals("https://example.com/ritm-1.2.apk", u.apkUrl)
-        assertEquals("Сравнение графиков", u.notes)
+    fun parsesGithubRelease() {
+        val u = UpdateChecker.parseRelease(release())!!
+        assertEquals("1.2.0", u.versionName)
+        assertEquals("https://github.com/n1xeooo/ritm/releases/download/v1.2.0/ritm-1.2.0.apk", u.apkUrl)
+        assertEquals(4730035L, u.apkSize)
+        assertEquals("Что нового\n• Сравнение графиков\n• Подробнее", u.notes)
     }
 
     @Test
-    fun rejectsBrokenOrIncompleteFiles() {
-        assertNull(UpdateChecker.parse("<html>Google Drive: доступ запрещён</html>"))
-        assertNull(UpdateChecker.parse("""{"versionName": "1.2", "apkUrl": "https://x/a.apk"}"""))
-        assertNull(UpdateChecker.parse("""{"versionCode": 3, "apkUrl": "file:///sdcard/a.apk"}"""))
-        assertNull(UpdateChecker.parse("""{"versionCode": 0, "apkUrl": "https://x/a.apk"}"""))
+    fun picksApkAmongOtherAssets() {
+        val assets = """[
+            {"name": "notes.txt", "size": 10, "browser_download_url": "https://x/notes.txt"},
+            {"name": "Ritm.APK", "size": 5, "browser_download_url": "https://x/Ritm.APK"}]"""
+        assertEquals("https://x/Ritm.APK", UpdateChecker.parseRelease(release(assets = assets))!!.apkUrl)
     }
 
     @Test
-    fun missingNameFallsBackToCode() {
-        assertEquals("7", UpdateChecker.parse("""{"versionCode": 7, "apkUrl": "https://x/a.apk"}""")!!.versionName)
+    fun rejectsReleasesWithoutApkOrVersion() {
+        assertNull(UpdateChecker.parseRelease(release(assets = "[]")))
+        assertNull(UpdateChecker.parseRelease(release(tag = "latest-build")))
+        assertNull(UpdateChecker.parseRelease(release(prerelease = true)))
+        assertNull(UpdateChecker.parseRelease("""{"message": "Not Found"}"""))
+        assertNull(UpdateChecker.parseRelease("<html>rate limit</html>"))
+    }
+
+    @Test
+    fun comparesVersionsNumerically() {
+        assertTrue(UpdateChecker.isNewer("1.10.0", "1.9.0"))
+        assertTrue(UpdateChecker.isNewer("1.2", "1.1.9"))
+        assertTrue(UpdateChecker.isNewer("2.0.0", "1.99.99"))
+        assertFalse(UpdateChecker.isNewer("1.2.0", "1.2"))
+        assertFalse(UpdateChecker.isNewer("1.1.0", "1.2.0"))
+        assertFalse(UpdateChecker.isNewer("abc", "1.0"))
     }
 
     @Test
     fun offersOnlyNewerAndNotDismissedVersions() {
-        val u = UpdateChecker.parse(json)
-        assertEquals(u, UpdateChecker.relevant(u, installedCode = 2, dismissedCode = 0))
-        assertNull(UpdateChecker.relevant(u, installedCode = 3, dismissedCode = 0)) // уже установлена
-        assertNull(UpdateChecker.relevant(u, installedCode = 2, dismissedCode = 3)) // нажали «Позже»
-        assertNull(UpdateChecker.relevant(null, installedCode = 2, dismissedCode = 0))
+        val u = UpdateChecker.parseRelease(release())
+        assertEquals(u, UpdateChecker.relevant(u, installed = "1.1.0", dismissed = null))
+        assertNull(UpdateChecker.relevant(u, installed = "1.2.0", dismissed = null)) // уже стоит
+        assertNull(UpdateChecker.relevant(u, installed = "1.1.0", dismissed = "1.2.0")) // «Позже»
+        assertEquals(u, UpdateChecker.relevant(u, installed = "1.1.0", dismissed = "1.1.5")) // отложили более старую
+        assertNull(UpdateChecker.relevant(null, installed = "1.1.0", dismissed = null))
     }
 
     @Test

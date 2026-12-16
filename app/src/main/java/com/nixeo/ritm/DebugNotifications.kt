@@ -12,7 +12,8 @@ enum class DebugNotificationType {
     EMERGENCY,
     ALERT,
     NEWS,
-    CINEMA;
+    CINEMA,
+    APP_UPDATE;
 
     fun title(lang: AppLanguage): String = when (this) {
         REMINDER_OUT -> lang.tr("Напоминание: отключение", "Нагадування: вимкнення", "Reminder: power off", "Erinnerung: Abschaltung", "通知：停電", "تذكير: انقطاع", "תזכורת: הפסקה")
@@ -24,6 +25,7 @@ enum class DebugNotificationType {
         ALERT -> lang.tr("Воздушная тревога", "Повітряна тривога", "Air raid alert", "Luftalarm", "空襲警報", "إنذار غارة جوية", "אזעקת התקפה אווירית")
         NEWS -> lang.tr("Новость", "Новина", "News", "Nachricht", "ニュース", "خبر", "חדשה")
         CINEMA -> lang.tr("Новые сеансы в кино", "Нові сеанси в кіно", "New cinema showtimes", "Neue Kinovorstellungen", "映画の新しい上映回", "عروض سينما جديدة", "הקרנות חדשות בקולנוע")
+        APP_UPDATE -> lang.tr("Новая версия приложения", "Нова версія застосунку")
     }
 }
 
@@ -102,6 +104,18 @@ object DebugNotifications {
                     AlertTexts.notification(alert, lang)
                 )
             }
+
+            DebugNotificationType.APP_UPDATE -> RitmNotifications.showUpdate(
+                context,
+                AppUpdate(
+                    versionName = "9.9.0",
+                    apkUrl = "https://github.com/${BuildConfig.UPDATE_REPO}/releases",
+                    apkSize = 0,
+                    notes = "• " + lang.tr("Пример: что нового в этой версии", "Приклад: що нового в цій версії"),
+                    pageUrl = UpdateChecker.releasesPage
+                ),
+                strings
+            )
 
             DebugNotificationType.NEWS -> RitmNotifications.showCity(
                 context, id,

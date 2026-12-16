@@ -4,57 +4,147 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/** Описание новой версии из update.json. */
+/** Новая версия из последнего релиза на GitHub. */
 data class AppUpdate(
-    val versionCode: Int,
+    /** Версия без «v»: «1.2» или «1.2.1». */
     val versionName: String,
+    /** Прямая ссылка на APK из файлов релиза. */
     val apkUrl: String,
-    val notes: String
+    /** Размер APK в байтах (0 — неизвестен). */
+    val apkSize: Long,
+    /** Описание релиза — «что нового». */
+    val notes: String,
+    /** Страница релиза на GitHub — запасной путь, если скачать в приложении не вышло. */
+    val pageUrl: String
 )
 
 /**
- * Проверка обновлений без Google Play: приложение скачивает маленький update.json
- * (адрес — ritm.update.url в local.properties) и сравнивает versionCode со своим.
- *
- * Формат update.json:
- * {
- *   "versionCode": 3,
- *   "versionName": "1.2",
- *   "apkUrl": "https://…/ritm-1.2.apk",
- *   "notes": "Что нового — одна-две строки"
- * }
+ * Обновления без Google Play: приложение спрашивает у GitHub последний релиз репозитория
+ * (`releases/latest`, черновики и пре-релизы туда не попадают) и сравнивает его тег `v1.2`
+ * со своей versionName. APK берётся из файлов релиза. Выпуск — скриптом tools/release.ps1.
  */
 object UpdateChecker {
-    /** Не чаще раза в 6 часов при запуске; по кнопке в настройках — всегда. */
+    /** При запуске и в фоне — не чаще раза в 6 часов (лимит GitHub без входа — 60 запросов в час). */
     private const val CHECK_INTERVAL_MS = 6 * 3600 * 1000L
 
-    val isConfigured: Boolean get() = BuildConfig.UPDATE_URL.isNotBlank()
+    private val repo: String get() = BuildConfig.UPDATE_REPO
 
-    /** Разбор update.json; null — файл битый или в нём нет нужных полей. */
-    fun parse(json: String): AppUpdate? = runCatching {
+    val isConfigured: Boolean get() = repo.isNotBlank()
+
+    /** Страница всех релизов — для ссылки «История версий». */
+    val releasesPage: String get() = "https://github.com/$repo/releases"
+
+    /**
+     * Разбор ответа GitHub `GET /repos/{repo}/releases/latest`.
+     * null — это не релиз, в нём нет APK или тег не похож на версию.
+     */
+    fun parseRelease(json: String): AppUpdate? = runCatching {
         val o = JSONObject(json)
-        val code = o.getInt("versionCode")
-        val url = o.getString("apkUrl").trim()
-        if (code <= 0 || !(url.startsWith("https://") || url.startsWith("http://"))) return null
+        if (o.optBoolean("draft") || o.optBoolean("prerelease")) return null
+        val version = o.getString("tag_name").trim().removePrefix("v").removePrefix("V")
+        if (parseVersion(version) == null) return null
+        val assets = o.optJSONArray("assets") ?: return null
+        val apk = (0 until assets.length())
+            .map { assets.getJSONObject(it) }
+            .firstOrNull { it.optString("name").endsWith(".apk", ignoreCase = true) }
+            ?: return null
+        val url = apk.getString("browser_download_url")
+        if (!url.startsWith("https://")) return null
         AppUpdate(
-            versionCode = code,
-            versionName = o.optString("versionName", code.toString()).ifBlank { code.toString() },
+            versionName = version,
             apkUrl = url,
-            notes = o.optString("notes", "").trim()
+            apkSize = apk.optLong("size", 0L),
+            notes = cleanNotes(o.optString("body", "")),
+            pageUrl = o.optString("html_url", releasesPage)
         )
     }.getOrNull()
 
-    /** Обновление, которое стоит показать: новее установленной версии и не отложено пользователем. */
-    fun relevant(update: AppUpdate?, installedCode: Int, dismissedCode: Int): AppUpdate? =
-        update?.takeIf { it.versionCode > installedCode && it.versionCode > dismissedCode }
+    /** «1.2.3» → [1, 2, 3]; null — не версия. Недостающие части считаются нулями. */
+    fun parseVersion(v: String): List<Int>? {
+        val parts = v.trim().split('.')
+        if (parts.isEmpty() || parts.size > 4) return null
+        val nums = parts.map { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return null }
+        return nums + List(4 - nums.size) { 0 }
+    }
+
+    /** true, если [candidate] новее [installed] («1.10» новее «1.9»). */
+    fun isNewer(candidate: String, installed: String): Boolean {
+        val a = parseVersion(candidate) ?: return false
+        val b = parseVersion(installed) ?: return true
+        for (i in a.indices) if (a[i] != b[i]) return a[i] > b[i]
+        return false
+    }
+
+    /** Обновление, которое стоит показать: новее установленной и не отложенное («Позже») пользователем. */
+    fun relevant(update: AppUpdate?, installed: String, dismissed: String?): AppUpdate? =
+        update?.takeIf { isNewer(it.versionName, installed) && (dismissed == null || isNewer(it.versionName, dismissed)) }
 
     fun isDue(lastCheckMs: Long, nowMs: Long): Boolean = nowMs - lastCheckMs >= CHECK_INTERVAL_MS
 
-    /** Скачивает и разбирает update.json; null — нет связи, адрес не задан или файл не разобрался. */
-    suspend fun fetch(): AppUpdate? = withContext(Dispatchers.IO) {
-        if (!isConfigured) return@withContext null
-        runCatching { httpRequest(BuildConfig.UPDATE_URL, accept = "application/json, text/plain, */*") }
-            .getOrNull()
-            ?.let(::parse)
+    /** Markdown описания релиза → простой текст: без заголовков, жирного и ссылок в скобках. */
+    fun cleanNotes(body: String): String = body
+        .replace("\r", "")
+        .lines()
+        .map { line ->
+            line.trim()
+                .replace(Regex("^#+\\s*"), "")
+                .replace(Regex("^[-*]\\s+"), "• ")
+                .replace(Regex("\\*\\*(.+?)\\*\\*"), "$1")
+                .replace(Regex("\\[(.+?)]\\((.+?)\\)"), "$1")
+        }
+        .filter { it.isNotBlank() }
+        .joinToString("\n")
+        .take(600)
+
+    /**
+     * Фоновая проверка (из RitmSyncWorker): не чаще раза в 6 часов, уведомление — один раз на версию
+     * и не для той, что пользователь отложил кнопкой «Позже».
+     */
+    suspend fun checkInBackground(context: android.content.Context, storage: RitmStorage) {
+        if (!isConfigured || storage.demoMode) return
+        val now = System.currentTimeMillis()
+        if (!isDue(storage.lastUpdateCheckMs, now)) return
+        val result = fetch()
+        if (result is Result.Failed) return
+        storage.lastUpdateCheckMs = now
+        val update = relevant((result as? Result.Found)?.update, BuildConfig.VERSION_NAME, storage.dismissedUpdateVersion)
+            ?: return
+        if (storage.notifiedUpdateVersion == update.versionName) return
+        storage.notifiedUpdateVersion = update.versionName
+        RitmNotifications.showUpdate(context, update, stringsFor(storage.language))
+    }
+
+    /** Итог проверки: найден релиз с APK, релизов (с APK) нет, или проверить не удалось. */
+    sealed interface Result {
+        data class Found(val update: AppUpdate) : Result
+        data object NoRelease : Result
+        data object Failed : Result
+    }
+
+    /** Последний релиз с GitHub. */
+    suspend fun fetch(): Result = withContext(Dispatchers.IO) {
+        if (!isConfigured) return@withContext Result.NoRelease
+        val conn = (java.net.URL("https://api.github.com/repos/$repo/releases/latest").openConnection()
+            as java.net.HttpURLConnection).apply {
+            connectTimeout = 8_000
+            readTimeout = 15_000
+            setRequestProperty("User-Agent", "RitmApp/${BuildConfig.VERSION_NAME} (Android)")
+            setRequestProperty("Accept", "application/vnd.github+json")
+            setRequestProperty("X-GitHub-Api-Version", "2022-11-28")
+        }
+        try {
+            when (conn.responseCode) {
+                in 200..299 -> {
+                    val body = conn.inputStream.bufferedReader().use { it.readText() }
+                    parseRelease(body)?.let { Result.Found(it) } ?: Result.NoRelease
+                }
+                404 -> Result.NoRelease // релизов ещё нет
+                else -> Result.Failed // 403/429 — лимит запросов, 5xx — сбой GitHub
+            }
+        } catch (_: Exception) {
+            Result.Failed
+        } finally {
+            conn.disconnect()
+        }
     }
 }

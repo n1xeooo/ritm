@@ -13,6 +13,18 @@ object RitmNotifications {
     private const val CHANNEL_ALERTS = "ritm_alerts"
     private const val CHANNEL_CITY = "ritm_city"
     private const val CHANNEL_EMERGENCY = "ritm_emergency"
+    private const val CHANNEL_UPDATES = "ritm_updates"
+    private const val UPDATE_NOTIFICATION_ID = 4301
+
+    /** Новая версия приложения — тихий канал, по нажатию открывается приложение с карточкой обновления. */
+    fun showUpdate(context: Context, update: AppUpdate, strings: RitmStrings) {
+        val nm = ensureChannels(context, strings)
+        val l = strings.lang
+        val title = l.tr("Доступна новая версия «Ритма» — ${update.versionName}", "Доступна нова версія «Ритму» — ${update.versionName}")
+        val text = update.notes.lineSequence().firstOrNull { it.isNotBlank() }?.removePrefix("• ")
+            ?: l.tr("Нажмите, чтобы обновить", "Натисніть, щоб оновити")
+        notify(context, nm, CHANNEL_UPDATES, UPDATE_NOTIFICATION_ID, title, text)
+    }
 
     fun areNotificationsEnabled(context: Context): Boolean {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -173,6 +185,15 @@ object RitmNotifications {
                     "New Poltava news and new cinema showtimes", "Neue Nachrichten aus Poltawa und neue Kinovorstellungen",
                     "ポルタヴァの新着ニュースと映画の新しい上映回", "أخبار بولتافا الجديدة وعروض السينما الجديدة",
                     "חדשות חדשות מפולטבה והקרנות חדשות")
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_UPDATES,
+                l.tr("Обновления приложения", "Оновлення застосунку"),
+                NotificationManager.IMPORTANCE_LOW
+            ).apply {
+                description = l.tr("Когда выходит новая версия «Ритма»", "Коли виходить нова версія «Ритму»")
             }
         )
         return nm

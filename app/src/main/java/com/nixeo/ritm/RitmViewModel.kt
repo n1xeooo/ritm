@@ -132,6 +132,8 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     private var sheltersTriedAt = 0L
 
     init {
+        // APK уже установленных версий больше не нужны.
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { UpdateInstaller.cleanup(application) }
         RitmSyncWorker.configure(application, autoSyncEnabled)
         AlertsWorker.configure(application, notifyAlerts && backgroundAlerts)
         rescheduleRemindersIfNeeded()
@@ -469,34 +471,52 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    /** Новая версия приложения, которую стоит предложить; null — обновлений нет или отложено. */
+    // ---------- Обновления приложения (релизы GitHub) ----------
+
+    /** Новая версия, которую стоит предложить; null — обновлений нет или отложено. */
     var availableUpdate by mutableStateOf<AppUpdate?>(null)
         private set
     var checkingUpdate by mutableStateOf(false)
         private set
-    /** Результат ручной проверки в настройках («У вас последняя версия» и т.п.). */
+    /** Ответ ручной проверки в настройках («У вас последняя версия» и т.п.). */
     var updateCheckMessage by mutableStateOf<String?>(null)
         private set
+    /** Загрузка APK: null — не идёт, 0..1 — доля, -1 — размер неизвестен. */
+    var updateProgress by mutableStateOf<Float?>(null)
+        private set
+    /** APK скачан и проверен — можно ставить. */
+    var updateReady by mutableStateOf(false)
+        private set
+    /** Ошибка загрузки или установки — показывается под кнопкой. */
+    var updateError by mutableStateOf<String?>(null)
+        private set
+    /** Ждём, пока пользователь разрешит установку в системных настройках, чтобы сразу продолжить. */
+    private var installAfterPermission = false
+    private var updateJob: kotlinx.coroutines.Job? = null
 
     /**
-     * Проверка обновлений: при запуске — не чаще раза в 6 часов, по кнопке ([manual]) — сразу
-     * и с понятным ответом, даже если обновление раньше отложили.
+     * Проверка обновлений: при запуске — не чаще раза в 6 часов, по кнопке ([manual]) — сразу,
+     * с понятным ответом и даже если эту версию раньше отложили.
      */
     fun checkForUpdates(manual: Boolean = false) {
-        if (!UpdateChecker.isConfigured || checkingUpdate) return
+        if (!UpdateChecker.isConfigured || checkingUpdate || updateProgress != null) return
         val now = System.currentTimeMillis()
         if (!manual && !UpdateChecker.isDue(storage.lastUpdateCheckMs, now)) return
         viewModelScope.launch {
             checkingUpdate = true
             if (manual) updateCheckMessage = null
             try {
-                val update = UpdateChecker.fetch()
-                if (update != null) storage.lastUpdateCheckMs = now
-                val dismissed = if (manual) 0 else storage.dismissedUpdateCode
-                availableUpdate = UpdateChecker.relevant(update, BuildConfig.VERSION_CODE, dismissed)
+                val result = UpdateChecker.fetch()
+                if (result !is UpdateChecker.Result.Failed) storage.lastUpdateCheckMs = now
+                val found = (result as? UpdateChecker.Result.Found)?.update
+                val dismissed = if (manual) null else storage.dismissedUpdateVersion
+                availableUpdate = UpdateChecker.relevant(found, BuildConfig.VERSION_NAME, dismissed)
+                    ?: availableUpdate?.takeIf { result is UpdateChecker.Result.Failed }
+                updateReady = availableUpdate?.let { UpdateInstaller.readyFile(getApplication(), it) } != null
                 if (manual) {
                     updateCheckMessage = when {
-                        update == null -> language.tr("Не удалось проверить: нет связи", "Не вдалося перевірити: немає зв'язку")
+                        result is UpdateChecker.Result.Failed ->
+                            language.tr("Не удалось проверить — нет связи с GitHub", "Не вдалося перевірити — немає зв'язку з GitHub")
                         availableUpdate == null -> language.tr("У вас последняя версия", "У вас остання версія")
                         else -> null
                     }
@@ -507,10 +527,70 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    /**
+     * «Обновить»: скачивает APK (если ещё не скачан), проверяет и открывает системный установщик.
+     * Если установка из «Ритма» ещё не разрешена — открывает это разрешение и продолжит после возврата.
+     */
+    fun startUpdate() {
+        val update = availableUpdate ?: return
+        if (updateProgress != null) return
+        val app = getApplication<Application>()
+        updateError = null
+        UpdateInstaller.readyFile(app, update)?.let { file ->
+            updateReady = true
+            launchInstaller(file)
+            return
+        }
+        updateJob = viewModelScope.launch {
+            updateProgress = 0f
+            try {
+                val file = UpdateInstaller.download(app, update) { p -> updateProgress = p }
+                updateReady = true
+                launchInstaller(file)
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                updateError = language.tr("Не удалось скачать: ", "Не вдалося завантажити: ") +
+                    (e.message ?: language.tr("нет связи", "немає зв'язку"))
+            } finally {
+                updateProgress = null
+            }
+        }
+    }
+
+    fun cancelUpdateDownload() {
+        updateJob?.cancel()
+        updateJob = null
+    }
+
+    private fun launchInstaller(file: java.io.File) {
+        val app = getApplication<Application>()
+        if (!UpdateInstaller.canInstall(app)) {
+            installAfterPermission = true
+            UpdateInstaller.openInstallPermission(app)
+            return
+        }
+        installAfterPermission = false
+        if (!UpdateInstaller.install(app, file)) {
+            updateError = language.tr("Не удалось открыть установщик", "Не вдалося відкрити інсталятор")
+        }
+    }
+
+    /** При возврате в приложение: если разрешение на установку только что дали — сразу ставим. */
+    fun onResumeUpdates() {
+        val app = getApplication<Application>()
+        if (installAfterPermission && UpdateInstaller.canInstall(app)) {
+            availableUpdate?.let { UpdateInstaller.readyFile(app, it) }?.let(::launchInstaller)
+        }
+        checkForUpdates()
+    }
+
     /** «Позже»: эту версию больше не предлагаем на главной (в настройках проверить можно всегда). */
     fun dismissUpdate() {
-        availableUpdate?.let { storage.dismissedUpdateCode = it.versionCode }
+        availableUpdate?.let { storage.dismissedUpdateVersion = it.versionName }
         availableUpdate = null
+        updateReady = false
+        updateError = null
     }
 
     /** Очередь, график которой сейчас догружается для сравнения (null — ничего не грузится). */
