@@ -462,13 +462,16 @@ private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
   .p { font-size:13px; line-height:1.45; }
   .p b { font-size:15px; display:block; margin-bottom:2px; }
   .p span { color:var(--sub); }
-  /* Машина — «капля»: острый угол смотрит по ходу движения, номер всегда ровно. */
-  .veh { width:32px; height:32px; position:relative; }
-  .veh .tear { position:absolute; left:0; top:0; width:32px; height:32px; box-sizing:border-box;
-               border:2.5px solid #fff; border-radius:0 50% 50% 50%; box-shadow:0 3px 8px rgba(0,0,0,.35); }
-  .veh .tear.round { border-radius:50%; }
-  .veh .num { position:absolute; left:0; top:0; width:32px; height:32px; color:#fff; text-align:center;
-              font:700 12px/32px system-ui, Roboto, sans-serif; text-shadow:0 1px 1px rgba(0,0,0,.25); }
+  /* Машина — скруглённая табличка с номером; маленькая стрелка вокруг неё показывает, куда едет. */
+  .veh { width:44px; height:44px; position:relative; }
+  .veh .dir { position:absolute; left:0; top:0; width:44px; height:44px; }
+  .veh .dir::before { content:''; position:absolute; left:15px; top:0; width:0; height:0;
+                      border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:9px solid var(--c);
+                      filter:drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
+  .veh .badge { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); min-width:26px; height:26px;
+                padding:0 5px; box-sizing:border-box; border-radius:8px; background:var(--c); border:2px solid #fff;
+                color:#fff; text-align:center; font:700 13px/22px system-ui, Roboto, sans-serif;
+                box-shadow:0 2px 6px rgba(0,0,0,.35); white-space:nowrap; }
 </style>
 </head><body class="__THEME__">
 <div id="map"></div>
@@ -573,14 +576,15 @@ function drawCars(list) {
     var r = item.row, id = item.id;
     var num = numberOf(id);
     var hasDir = r.Dir !== undefined && r.Dir !== null && r.Dir !== '';
-    var rot = ((+r.Dir || 0) + 45);
+    var rot = (+r.Dir || 0);
     var icon = L.divIcon({
       className: '',
-      iconSize: [32, 32],
-      iconAnchor: [16, 16],
-      popupAnchor: [0, -14],
-      html: '<div class="veh"><div class="tear' + (hasDir ? '' : ' round') + '" style="background:' + colorOf(r) +
-            (hasDir ? ';transform:rotate(' + rot + 'deg)' : '') + '"></div><div class="num">' + esc(num) + '</div></div>'
+      iconSize: [44, 44],
+      iconAnchor: [22, 22],
+      popupAnchor: [0, -16],
+      html: '<div class="veh" style="--c:' + colorOf(r) + '">' +
+            (hasDir ? '<div class="dir" style="transform:rotate(' + rot + 'deg)"></div>' : '') +
+            '<div class="badge">' + esc(num) + '</div></div>'
     });
     var board = String(r.CarName || '').split('_pt').join('');
     var when = r.Timestamp ? hhmmss(new Date(r.Timestamp * 1000)) : '';
