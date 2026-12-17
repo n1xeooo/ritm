@@ -92,6 +92,7 @@ object UpdateChecker {
     fun cleanNotes(body: String): String = body
         .replace("\r", "")
         .lines()
+        .filterNot { it.trim().startsWith("#") } // заголовки не тратят строки в карточке
         .map { line ->
             line.trim()
                 .replace(Regex("^#+\\s*"), "")
@@ -101,7 +102,7 @@ object UpdateChecker {
         }
         .filter { it.isNotBlank() }
         .joinToString("\n")
-        .take(600)
+        .take(3000)
 
     /**
      * Фоновая проверка (из RitmSyncWorker): не чаще раза в 6 часов, уведомление — один раз на версию

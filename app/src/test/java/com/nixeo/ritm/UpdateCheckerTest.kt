@@ -26,7 +26,7 @@ class UpdateCheckerTest {
         assertEquals("1.2.0", u.versionName)
         assertEquals("https://github.com/n1xeooo/ritm/releases/download/v1.2.0/ritm-1.2.0.apk", u.apkUrl)
         assertEquals(4730035L, u.apkSize)
-        assertEquals("Что нового\n• Сравнение графиков\n• Подробнее", u.notes)
+        assertEquals("• Сравнение графиков\n• Подробнее", u.notes) // заголовок «Что нового» отбрасывается
     }
 
     @Test

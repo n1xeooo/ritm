@@ -19,6 +19,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -89,7 +91,24 @@ fun UpdateCard(
         Column(Modifier.padding(start = 30.dp, end = 10.dp)) {
             if (update.notes.isNotBlank()) {
                 Spacer(Modifier.height(6.dp))
-                Text(update.notes, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 18.sp, maxLines = 6)
+                // Список изменений: сначала 6 строк, по кнопке — целиком.
+                var expanded by androidx.compose.runtime.saveable.rememberSaveable(update.versionName) { androidx.compose.runtime.mutableStateOf(false) }
+                var overflows by androidx.compose.runtime.remember(update.versionName) { androidx.compose.runtime.mutableStateOf(false) }
+                Text(
+                    update.notes, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 18.sp,
+                    maxLines = if (expanded) Int.MAX_VALUE else 6,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
+                    onTextLayout = { if (!expanded) overflows = it.hasVisualOverflow }
+                )
+                if (overflows || expanded) {
+                    Text(
+                        if (expanded) lang.tr("Свернуть", "Згорнути") else lang.tr("Показать всё", "Показати все"),
+                        color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) { expanded = !expanded }
+                            .padding(vertical = 4.dp)
+                    )
+                }
             }
             Spacer(Modifier.height(10.dp))
 

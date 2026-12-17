@@ -15,7 +15,7 @@ val keystoreProps = Properties().apply {
 val hasReleaseKey = keystoreProps.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
 
 // Текущая версия приложения. Не правьте вручную — её меняет tools/release.ps1.
-val appVersionName = "1.3.0"
+val appVersionName = "1.2.2"
 val appVersionCode = appVersionName.split('.').map { it.toInt() }.let { p ->
     require(p.size == 3 && p.all { it in 0..99 }) { "Версия должна быть вида X.Y.Z, части 0–99: $appVersionName" }
     p[0] * 10000 + p[1] * 100 + p[2]
@@ -61,12 +61,9 @@ android {
     buildTypes {
         release {
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
-            // Оптимизация R8 на весь код: APK в ~5 раз меньше и быстрее запускается.
-            // Без packageScope (он давал IllegalAccessError в классах Kotlin) и с правилами
-            // из src/main/keepRules/rules.keep для классов, которые библиотеки создают через рефлексию.
-            // tools/release.ps1 перед публикацией проверяет запуск релизного APK на эмуляторе.
+            // Без ужатия R8: полный APK, как в проверенной 1.2.2 (рефлексия библиотек не ломается).
             optimization {
-                enable = true
+                enable = false
             }
         }
     }
