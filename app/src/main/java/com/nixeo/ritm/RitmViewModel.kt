@@ -350,6 +350,15 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         if (whatsNew.isEmpty()) storage.lastSeenVersion = current
     }
 
+    /** Предупреждение о точности данных: после установки и после каждого обновления — до «Что нового». */
+    var disclaimerAccepted by mutableStateOf(storage.disclaimerVersion == BuildConfig.VERSION_NAME)
+        private set
+
+    fun acceptDisclaimer() {
+        disclaimerAccepted = true
+        storage.disclaimerVersion = BuildConfig.VERSION_NAME
+    }
+
     fun dismissWhatsNew() {
         whatsNew = emptyList()
         storage.lastSeenVersion = BuildConfig.VERSION_NAME

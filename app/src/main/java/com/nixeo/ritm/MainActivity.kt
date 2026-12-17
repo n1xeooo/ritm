@@ -453,7 +453,9 @@ class MainActivity : ComponentActivity() {
                         ArticleOverlay(article = article, onClose = { openArticle = null })
                     }
 
-                    if (vm.whatsNew.isNotEmpty()) {
+                    if (!vm.disclaimerAccepted) {
+                        DisclaimerDialog(onAccept = vm::acceptDisclaimer)
+                    } else if (vm.whatsNew.isNotEmpty()) {
                         WhatsNewDialog(vm.whatsNew, onClose = vm::dismissWhatsNew)
                     }
 

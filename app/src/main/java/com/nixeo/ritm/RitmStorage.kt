@@ -147,6 +147,11 @@ class RitmStorage(context: Context) {
         get() = prefs.getString("last_seen_version", null)
         set(v) = prefs.edit().putString("last_seen_version", v).apply()
 
+    /** Версия, для которой уже показано предупреждение о точности данных. */
+    var disclaimerVersion: String?
+        get() = prefs.getString("disclaimer_version", null)
+        set(v) = prefs.edit().putString("disclaimer_version", v).apply()
+
     /** Вечерняя сводка «что завтра» одним уведомлением. */
     var notifyTomorrowSummary: Boolean
         get() = prefs.getBoolean("notify_tomorrow_summary", true)
