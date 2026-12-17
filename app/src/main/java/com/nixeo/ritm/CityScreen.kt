@@ -149,6 +149,9 @@ fun CityScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         AlertCard(state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) })
+        // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
+        androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
+        GridCard(posts = vm.gridPosts, loading = vm.gridLoading, lang = lang)
         TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
         ShelterCard(
             shelters = vm.shelters,

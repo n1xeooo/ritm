@@ -1,0 +1,52 @@
+package com.nixeo.ritm
+
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class GridStatusTest {
+    private val html = """
+        <div class="tgme_widget_message_wrap"><div class="tgme_widget_message">
+          <div class="tgme_widget_message_text js-message_text" dir="auto">❗️ Інформація про обмеження споживання<br/><br/>Завтра у більшості областей діятимуть графіки погодинних відключень.</div>
+          <a class="tgme_widget_message_date" href="https://t.me/Ukrenergo/100"><time datetime="2026-12-16T17:23:23+00:00">17:23</time></a>
+        </div></div>
+        <div class="tgme_widget_message_wrap"><div class="tgme_widget_message">
+          <div class="tgme_widget_message_text js-message_text" dir="auto">Через зниження напруги у Полтавській області запроваджені аварійні відключення.</div>
+          <a class="tgme_widget_message_date" href="https://t.me/Ukrenergo/101"><time datetime="2026-12-17T08:23:41+00:00">08:23</time></a>
+        </div></div>
+    """.trimIndent()
+
+    @Test
+    fun parsesPostsNewestFirstWithLineBreaks() {
+        val posts = GridStatus.parse(html)
+        assertEquals(2, posts.size)
+        assertEquals("https://t.me/Ukrenergo/101", posts[0].url)
+        assertTrue(posts[1].text.startsWith("❗️ Інформація про обмеження споживання\n"))
+        assertTrue(posts[0].atMs > posts[1].atMs)
+    }
+
+    @Test
+    fun levelIsTheMostAlarmingRecentPost() {
+        val posts = GridStatus.parse(html)
+        val now = posts[0].atMs + 3600_000L
+        assertEquals(GridLevel.EMERGENCY, GridStatus.level(posts, now))
+        assertEquals(GridLevel.SCHEDULES, GridStatus.level(listOf(posts[1]), posts[1].atMs))
+    }
+
+    @Test
+    fun recognisesTypicalWordings() {
+        assertEquals(GridLevel.OK, GridStatus.levelOf("Завтра застосування відключень не прогнозується"))
+        assertEquals(GridLevel.ATTACK, GridStatus.levelOf("Ворог продовжує атакувати енергетичну інфраструктуру"))
+        assertEquals(GridLevel.UNKNOWN, GridStatus.levelOf("Вітаємо енергетиків зі святом"))
+        // Аварийные в другом городе — не повод для красного статуса в Полтаве.
+        assertEquals(GridLevel.UNKNOWN, GridStatus.levelOf("У м. Харків вимушено запроваджені аварійні відключення"))
+        assertEquals(GridLevel.EMERGENCY, GridStatus.levelOf("Аварійні відключення застосовуються у більшості областей"))
+    }
+
+    @Test
+    fun detectsPoltavaMentions() {
+        assertTrue(GridStatus.mentionsPoltava("у Полтавській області"))
+        assertFalse(GridStatus.mentionsPoltava("у Харківській області"))
+    }
+}

@@ -686,6 +686,33 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         updateError = null
     }
 
+    // ---------- Энергосистема (Укренерго) ----------
+
+    /** Последние сообщения Укренерго (из кэша сразу, затем свежие из сети). */
+    var gridPosts by mutableStateOf(GridStatus.cached(storage))
+        private set
+    var gridLoading by mutableStateOf(false)
+        private set
+    private var gridLoadedAtMs = 0L
+
+    /** Обновить сообщения Укренерго — не чаще раза в 15 минут, если не [force]. */
+    fun refreshGrid(force: Boolean = false) {
+        val now = System.currentTimeMillis()
+        if (gridLoading || (!force && now - gridLoadedAtMs < 15 * 60 * 1000L)) return
+        viewModelScope.launch(crashGuard) {
+            gridLoading = true
+            try {
+                GridStatus.fetch()?.let { fresh ->
+                    gridPosts = fresh
+                    gridLoadedAtMs = now
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { GridStatus.save(storage, fresh) }
+                }
+            } finally {
+                gridLoading = false
+            }
+        }
+    }
+
     /** Очередь, график которой сейчас догружается для сравнения (null — ничего не грузится). */
     var compareLoading by mutableStateOf<String?>(null)
         private set
