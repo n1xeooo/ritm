@@ -38,7 +38,7 @@ import androidx.compose.ui.unit.sp
  * самое свежее сообщение и, по нажатию, ещё несколько. Ссылка на канал — для подробностей.
  */
 @Composable
-fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage) {
+fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage, checked: Boolean = false) {
     val c = LocalRitmColors.current
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -48,20 +48,23 @@ fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage) {
         GridLevel.SCHEDULES -> lang.tr("Действуют графики отключений", "Діють графіки відключень") to c.warning
         GridLevel.ATTACK -> lang.tr("Атаки на энергосистему", "Атаки на енергосистему") to c.danger
         GridLevel.EMERGENCY -> lang.tr("Аварийные отключения", "Аварійні відключення") to c.danger
-        GridLevel.UNKNOWN -> lang.tr("Последние сообщения", "Останні повідомлення") to c.textSecondary
+        GridLevel.UNKNOWN -> lang.tr("Сегодня без особых сообщений", "Сьогодні без особливих повідомлень") to c.textSecondary
     }
 
     GlassCard(Modifier.fillMaxWidth().animateContentSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(RitmIcon.BULB, lang.tr("Энергосистема · Укренерго", "Енергосистема · Укренерго"))
+            SectionHeader(RitmIcon.BULB, lang.tr("Укренерго · Полтавщина", "Укренерго · Полтавщина"))
             Spacer(Modifier.weight(1f))
             if (loading && posts.isEmpty()) Text("…", color = c.textSecondary, fontSize = 12.sp)
         }
         Spacer(Modifier.height(8.dp))
         if (posts.isEmpty()) {
             Text(
-                if (loading) lang.tr("Загружаем сообщения…", "Завантажуємо повідомлення…")
-                else lang.tr("Не удалось загрузить — нет связи.", "Не вдалося завантажити — немає зв'язку."),
+                when {
+                    loading -> lang.tr("Загружаем сообщения…", "Завантажуємо повідомлення…")
+                    checked -> lang.tr("В последних сообщениях Укренерго нет ничего о Полтавщине.", "В останніх повідомленнях Укренерго немає нічого про Полтавщину.")
+                    else -> lang.tr("Не удалось загрузить — нет связи.", "Не вдалося завантажити — немає зв'язку.")
+                },
                 color = c.textSecondary, fontSize = 13.sp
             )
             return@GlassCard
@@ -71,10 +74,15 @@ fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage) {
             Spacer(Modifier.width(8.dp))
             Text(levelText, color = if (level == GridLevel.UNKNOWN) c.textPrimary else levelColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
+        Spacer(Modifier.height(2.dp))
+        Text(
+            lang.tr("Только сообщения о Полтавщине и всей стране", "Лише повідомлення про Полтавщину й усю країну"),
+            color = c.textSecondary, fontSize = 12.sp
+        )
         if (posts.take(3).any { GridStatus.mentionsPoltava(it.text) }) {
             Spacer(Modifier.height(4.dp))
             Text(
-                lang.tr("⚠ В сообщениях упоминается Полтавщина", "⚠ У повідомленнях згадується Полтавщина"),
+                lang.tr("⚠ Полтавщина упоминается прямо", "⚠ Полтавщину згадано прямо"),
                 color = c.warning, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
             )
         }

@@ -38,10 +38,23 @@ class GridStatusTest {
     fun recognisesTypicalWordings() {
         assertEquals(GridLevel.OK, GridStatus.levelOf("Завтра застосування відключень не прогнозується"))
         assertEquals(GridLevel.ATTACK, GridStatus.levelOf("Ворог продовжує атакувати енергетичну інфраструктуру"))
+        assertEquals(GridLevel.SCHEDULES, GridStatus.levelOf("У більшості областей діятимуть графіки погодинних відключень. Причина — наслідки ворожих атак"))
         assertEquals(GridLevel.UNKNOWN, GridStatus.levelOf("Вітаємо енергетиків зі святом"))
         // Аварийные в другом городе — не повод для красного статуса в Полтаве.
         assertEquals(GridLevel.UNKNOWN, GridStatus.levelOf("У м. Харків вимушено запроваджені аварійні відключення"))
         assertEquals(GridLevel.EMERGENCY, GridStatus.levelOf("Аварійні відключення застосовуються у більшості областей"))
+    }
+
+    @Test
+    fun keepsOnlyPoltavaAndNationwidePosts() {
+        assertTrue(GridStatus.isRelevant("Через зниження напруги у Полтавській області запроваджені аварійні відключення"))
+        assertTrue(GridStatus.isRelevant("Завтра у більшості областей діятимуть графіки погодинних відключень"))
+        assertTrue(GridStatus.isRelevant("Завтра застосування відключень не прогнозується")) // без областей — общее
+        assertFalse(GridStatus.isRelevant("У м. Харків вимушено запроваджені аварійні відключення"))
+        assertFalse(GridStatus.isRelevant("Знеструмлена частина споживачів у Вінницькій, Харківській та Херсонській областях"))
+        assertTrue(GridStatus.isRelevant("Знеструмлено споживачів у Харківській та Полтавській областях"))
+        assertTrue(GridStatus.isRelevant("Рівень споживання зростає")) // «рівень» — не Рівненщина
+        assertFalse(GridStatus.isRelevant("Росіяни атакували ремонтну бригаду «Укренерго» на півдні України"))
     }
 
     @Test

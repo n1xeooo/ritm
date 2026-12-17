@@ -38,12 +38,33 @@ object GridStatus {
             val atMs = runCatching { java.time.OffsetDateTime.parse(time).toInstant().toEpochMilli() }.getOrDefault(0L)
             val url = wrap.selectFirst("a.tgme_widget_message_date")?.attr("href").orEmpty().ifBlank { CHANNEL_URL }
             GridPost(text, atMs, url)
-        }.sortedByDescending { it.atMs }.take(MAX_POSTS)
+        }.sortedByDescending { it.atMs }
     }
 
-    /** Итог по свежим сообщениям (за последние сутки): самое тревожное из них. */
+    /**
+     * Касается ли сообщение Полтавы: упоминает Полтавщину, говорит про всю страну или вообще
+     * не называет областей (общее сообщение). Сообщения только про другие области отбрасываются.
+     */
+    fun isRelevant(text: String): Boolean {
+        val t = text.lowercase()
+        return mentionsPoltava(t) || isNationwide(t) || REGIONS.none { it in t }
+    }
+
+    /** Только сообщения про Полтавщину и всю страну, самые свежие. */
+    fun relevantOnly(posts: List<GridPost>): List<GridPost> = posts.filter { isRelevant(it.text) }.take(MAX_POSTS)
+
+    /** Корни названий областей, крупных городов и частей страны (кроме Полтавы и центра). */
+    private val REGIONS = listOf(
+        "вінниц", "волин", "дніпропетров", "дніпрі", "донец", "донеччин", "житомир", "закарпат", "запоріз", "франків", "київ", "києв",
+        "кіровоград", "кропивниц", "луган", "львів", "миколаїв", "одес", "рівненськ", "рівному", "сумськ", "сумщин", "суми", "тернопіл",
+        "харків", "херсон", "хмельниц", "черкас", "чернівец", "чернігів", "крим", "кременчу",
+        // Части страны: «на півдні України» — не про Полтаву.
+        "на півдні", "півдня україни", "на сході", "сходу україни", "на півночі", "на заході", "прифронтов"
+    )
+
+    /** Итог по свежим сообщениям про Полтавщину (за последние сутки): самое тревожное из них. */
     fun level(posts: List<GridPost>, nowMs: Long = System.currentTimeMillis()): GridLevel {
-        val recent = posts.filter { nowMs - it.atMs < 24 * 3600 * 1000L }.ifEmpty { posts.take(1) }
+        val recent = posts.filter { nowMs - it.atMs < 24 * 3600 * 1000L }
         if (recent.isEmpty()) return GridLevel.UNKNOWN
         return recent.map { levelOf(it.text) }.maxBy { it.ordinal }
     }
@@ -54,23 +75,26 @@ object GridStatus {
             // Аварийные — только если касаются Полтавщины или всей страны: про Харьков в Полтаве пугать незачем.
             "аварійн" in t && (mentionsPoltava(t) || isNationwide(t)) -> GridLevel.EMERGENCY
             "аварійн" in t -> GridLevel.UNKNOWN
-            "атак" in t || "обстріл" in t -> GridLevel.ATTACK
+            // Сообщение про графики — это главное, даже если атаки названы причиной.
             "графік" in t && ("погодинн" in t || "відключен" in t) || "обмеження споживання" in t -> GridLevel.SCHEDULES
+            "атак" in t || "обстріл" in t -> GridLevel.ATTACK
             "не прогнозується" in t || "не застосов" in t || "без відключень" in t || "стабільн" in t -> GridLevel.OK
             else -> GridLevel.UNKNOWN
         }
     }
 
     /** Сообщение про всю страну или большинство областей. */
-    private fun isNationwide(t: String): Boolean =
-        listOf("більшості областей", "всіх областях", "усіх областях", "всій україні", "усій україні", "всіх регіонах", "усіх регіонах").any { it in t }
+    private fun isNationwide(t: String): Boolean = listOf(
+        "більшості областей", "більшості регіонів", "всіх областях", "усіх областях", "всій україні", "усій україні",
+        "всіх регіонах", "усіх регіонах", "всій країні", "усій країні", "по всій території"
+    ).any { it in t }
 
     /** Упоминается ли Полтавщина. */
     fun mentionsPoltava(text: String): Boolean = "полтав" in text.lowercase()
 
     suspend fun fetch(): List<GridPost>? = withContext(Dispatchers.IO) {
         runCatching { httpRequest(PREVIEW_URL, accept = "text/html", readTimeoutMs = 12_000) }
-            .getOrNull()?.let { parse(it) }?.takeIf { it.isNotEmpty() }
+            .getOrNull()?.let { html -> parse(html).takeIf { it.isNotEmpty() }?.let(::relevantOnly) }
     }
 
     fun cached(storage: RitmStorage): List<GridPost> = runCatching {
@@ -78,7 +102,7 @@ object GridStatus {
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             GridPost(o.getString("t"), o.getLong("at"), o.optString("u", CHANNEL_URL))
-        }
+        }.let(::relevantOnly)
     }.getOrDefault(emptyList())
 
     fun save(storage: RitmStorage, posts: List<GridPost>) {

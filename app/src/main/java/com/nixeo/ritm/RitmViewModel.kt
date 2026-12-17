@@ -796,6 +796,9 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var gridLoading by mutableStateOf(false)
         private set
+    /** Сообщения уже проверены в этот запуск (пустой список — про Полтавщину ничего нового). */
+    var gridChecked by mutableStateOf(false)
+        private set
     private var gridLoadedAtMs = 0L
 
     /** Обновить сообщения Укренерго — не чаще раза в 15 минут, если не [force]. */
@@ -807,6 +810,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             try {
                 GridStatus.fetch()?.let { fresh ->
                     gridPosts = fresh
+                    gridChecked = true
                     gridLoadedAtMs = now
                     kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { GridStatus.save(storage, fresh) }
                 }
