@@ -9,7 +9,6 @@ import android.content.Intent
 import android.os.SystemClock
 import android.view.View
 import android.widget.RemoteViews
-import androidx.compose.ui.graphics.toArgb
 
 /** Виджет 1×1: «● Є», отсчёт и «до 18:00». */
 class RitmMiniWidget : AppWidgetProvider() {
@@ -59,16 +58,15 @@ object SmallWidgets {
         val storage = RitmStorage(app)
         val strings = stringsFor(storage.language)
         val l = strings.lang
-        val light = storage.isLightTheme(app)
-        val colors = buildRitmColors(storage.isAmoled, storage.accentIndex, light)
+        // Цвета — через WidgetTheme: при теме «как в системе» лаунчер сам сменит их вместе с темой телефона.
+        val theme = WidgetTheme(app, storage)
         val snap = PowerSnapshot.load(storage, strings)
-        val stateColor = when (snap.state) {
-            SlotState.ON -> colors.ok
-            SlotState.OUT -> colors.danger
-            SlotState.MAYBE -> colors.warning
-            null -> colors.textSecondary
-        }.toArgb()
-        val bg = if (light) R.drawable.widget_bg_light else R.drawable.widget_bg
+        fun stateColorOf(c: RitmThemeColors) = when (snap.state) {
+            SlotState.ON -> c.ok
+            SlotState.OUT -> c.danger
+            SlotState.MAYBE -> c.warning
+            null -> c.textSecondary
+        }
         val open = PendingIntent.getActivity(
             app, 1101,
             Intent(app, MainActivity::class.java)
@@ -88,17 +86,17 @@ object SmallWidgets {
 
         for (id in miniIds) {
             val v = RemoteViews(app.packageName, R.layout.widget_mini).apply {
-                setInt(R.id.mini_root, "setBackgroundResource", bg)
+                theme.cardBackground(this, R.id.mini_root)
                 setTextViewText(R.id.mini_status, shortState)
-                setTextColor(R.id.mini_status, stateColor)
+                theme.textColor(this, R.id.mini_status) { stateColorOf(it) }
                 setViewVisibility(R.id.mini_countdown, if (counting) View.VISIBLE else View.GONE)
                 if (counting) {
                     setChronometer(R.id.mini_countdown, base, null, true)
                     setChronometerCountDown(R.id.mini_countdown, true)
-                    setTextColor(R.id.mini_countdown, colors.textPrimary.toArgb())
+                    theme.textColor(this, R.id.mini_countdown) { it.textPrimary }
                 }
                 setTextViewText(R.id.mini_until, until)
-                setTextColor(R.id.mini_until, colors.textSecondary.toArgb())
+                theme.textColor(this, R.id.mini_until) { it.textSecondary }
                 setOnClickPendingIntent(R.id.mini_root, open)
                 setContentDescription(R.id.mini_root, (snap.state?.let { strings.stateLabel(it) } ?: "") + ", $until")
             }
@@ -106,16 +104,16 @@ object SmallWidgets {
         }
         for (id in stripIds) {
             val v = RemoteViews(app.packageName, R.layout.widget_strip).apply {
-                setInt(R.id.strip_root, "setBackgroundResource", bg)
+                theme.cardBackground(this, R.id.strip_root)
                 setTextViewText(R.id.strip_status, snap.state?.let { "● " + strings.stateLabel(it) } ?: strings.scheduleMissingToday)
-                setTextColor(R.id.strip_status, stateColor)
+                theme.textColor(this, R.id.strip_status) { stateColorOf(it) }
                 setTextViewText(R.id.strip_subtitle, listOfNotNull(snap.targetText, place).joinToString(" · "))
-                setTextColor(R.id.strip_subtitle, colors.textSecondary.toArgb())
+                theme.textColor(this, R.id.strip_subtitle) { it.textSecondary }
                 setViewVisibility(R.id.strip_countdown, if (counting) View.VISIBLE else View.GONE)
                 if (counting) {
                     setChronometer(R.id.strip_countdown, base, null, true)
                     setChronometerCountDown(R.id.strip_countdown, true)
-                    setTextColor(R.id.strip_countdown, colors.textPrimary.toArgb())
+                    theme.textColor(this, R.id.strip_countdown) { it.textPrimary }
                 }
                 setOnClickPendingIntent(R.id.strip_root, open)
             }

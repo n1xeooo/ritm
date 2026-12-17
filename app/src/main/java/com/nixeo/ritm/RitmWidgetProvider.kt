@@ -12,8 +12,6 @@ import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.RectF
 import android.graphics.Typeface
-import android.content.res.ColorStateList
-import android.os.Build
 import android.text.SpannableStringBuilder
 import android.text.Spanned
 import android.text.style.ForegroundColorSpan
@@ -89,17 +87,17 @@ class RitmWidgetProvider : AppWidgetProvider() {
         ) {
             val storage = RitmStorage(context)
             val strings = stringsFor(storage.language)
-            val light = storage.isLightTheme(context)
-            val colors = buildRitmColors(storage.isAmoled, storage.accentIndex, light)
+            val theme = WidgetTheme(context, storage)
+            val colors = theme.current
             val snap = PowerSnapshot.load(storage, strings)
             val now = nowKyiv()
 
             val place = snap.placeLabel?.let { "$it · ${snap.queue}" } ?: "${strings.queueTitle} ${snap.queue}"
-            val stateColor = when (snap.state) {
-                SlotState.ON -> colors.ok
-                SlotState.OUT -> colors.danger
-                SlotState.MAYBE -> colors.warning
-                null -> colors.textSecondary
+            fun stateColorOf(c: RitmThemeColors) = when (snap.state) {
+                SlotState.ON -> c.ok
+                SlotState.OUT -> c.danger
+                SlotState.MAYBE -> c.warning
+                null -> c.textSecondary
             }
             val statusText = snap.state?.let { "● " + strings.stateLabel(it) } ?: strings.scheduleMissingToday
             val lang = strings.lang
@@ -110,13 +108,8 @@ class RitmWidgetProvider : AppWidgetProvider() {
                 if (s == null) "" else lang.tr("\n⚠ данные от $s", "\n⚠ дані від $s", "\n⚠ data from $s", "\n⚠ Daten von $s", "\n⚠ $s 時点のデータ", "\n⚠ بيانات من $s", "\n⚠ נתונים מ‑$s")
             }
 
-            val timeline = renderTimeline(
-                slots = snap.todaySlots ?: List(SLOTS_PER_DAY) { SlotState.MAYBE },
-                nowFraction = now.toSecondOfDay() / 86_400f,
-                colors = colors,
-                inkColor = if (light) Color(0xFF0B1B2E) else Color.White,
-                labelColor = colors.textSecondary
-            )
+            val timelineSlots = snap.todaySlots ?: List(SLOTS_PER_DAY) { SlotState.MAYBE }
+            val nowFraction = now.toSecondOfDay() / 86_400f
 
             // «Далі»: два следующих отрезка — цветная точка, время начала и длительность.
             val upcoming = snap.todaySlots?.let { upcomingRuns(it, snap.tomorrowSlots, currentSlotIndex(now), count = 2) }.orEmpty()
@@ -130,7 +123,8 @@ class RitmWidgetProvider : AppWidgetProvider() {
                 return SpannableStringBuilder().apply {
                     append("● ", ForegroundColorSpan(dotColor.toArgb()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     append(run.startText, StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
-                    append(tail, ForegroundColorSpan(colors.textSecondary.toArgb()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    // Серый средней яркости читается и на светлом, и на тёмном фоне (смена темы — без перерисовки).
+                    append(tail, ForegroundColorSpan(0xFF8A94A6.toInt()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
 
@@ -151,49 +145,55 @@ class RitmWidgetProvider : AppWidgetProvider() {
 
             for (appWidgetId in appWidgetIds) {
                 val views = RemoteViews(context.packageName, R.layout.widget_ritm).apply {
-                    setInt(R.id.widget_root, "setBackgroundResource", if (light) R.drawable.widget_bg_light else R.drawable.widget_bg)
-                    setInt(R.id.widget_refresh, "setBackgroundResource", if (light) R.drawable.widget_pill_bg_light else R.drawable.widget_pill_bg)
-                    setInt(R.id.widget_refresh, "setColorFilter", colors.textPrimary.toArgb())
+                    // Цвета и фоны — через WidgetTheme: при теме «как в системе» лаунчер сам сменит их вместе с темой.
+                    theme.cardBackground(this, R.id.widget_root)
+                    theme.pillBackground(this, R.id.widget_refresh)
+                    theme.color(this, R.id.widget_refresh, "setColorFilter") { it.textPrimary }
 
                     setTextViewText(R.id.widget_status, statusText)
-                    setTextColor(R.id.widget_status, stateColor.toArgb())
+                    theme.textColor(this, R.id.widget_status) { stateColorOf(it) }
                     // «Таблетка» статуса — в цвет состояния (подкраска фона доступна с Android 12).
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        setColorStateList(R.id.widget_status, "setBackgroundTintList",
-                            ColorStateList.valueOf(stateColor.copy(alpha = if (light) 0.14f else 0.2f).toArgb()))
-                    }
-                    setInt(R.id.widget_next, "setBackgroundResource", if (light) R.drawable.widget_pill_bg_light else R.drawable.widget_pill_bg)
+                    theme.backgroundTint(this, R.id.widget_status) { c, isLight -> stateColorOf(c).copy(alpha = if (isLight) 0.14f else 0.2f) }
+                    theme.pillBackground(this, R.id.widget_next)
                     if (upcoming.isEmpty()) {
                         setViewVisibility(R.id.widget_next, View.GONE)
                     } else {
                         setViewVisibility(R.id.widget_next, View.VISIBLE)
                         setTextViewText(R.id.widget_next_title, lang.tr("Дальше", "Далі"))
-                        setTextColor(R.id.widget_next_title, colors.textSecondary.toArgb())
+                        theme.textColor(this, R.id.widget_next_title) { it.textSecondary }
                         setTextViewText(R.id.widget_next1, nextLine(upcoming[0]))
-                        setTextColor(R.id.widget_next1, colors.textPrimary.toArgb())
+                        theme.textColor(this, R.id.widget_next1) { it.textPrimary }
                         if (upcoming.size > 1) {
                             setViewVisibility(R.id.widget_next2, View.VISIBLE)
                             setTextViewText(R.id.widget_next2, nextLine(upcoming[1]))
-                            setTextColor(R.id.widget_next2, colors.textPrimary.toArgb())
+                            theme.textColor(this, R.id.widget_next2) { it.textPrimary }
                         } else {
                             setViewVisibility(R.id.widget_next2, View.GONE)
                         }
                     }
                     setTextViewText(R.id.widget_queue, place)
-                    setTextColor(R.id.widget_queue, colors.textSecondary.toArgb())
+                    theme.textColor(this, R.id.widget_queue) { it.textSecondary }
 
                     if (snap.hasSchedule && snap.msToChange > 0) {
                         setViewVisibility(R.id.widget_countdown, View.VISIBLE)
                         setChronometer(R.id.widget_countdown, SystemClock.elapsedRealtime() + snap.msToChange, null, true)
                         setChronometerCountDown(R.id.widget_countdown, true)
-                        setTextColor(R.id.widget_countdown, colors.textPrimary.toArgb())
+                        theme.textColor(this, R.id.widget_countdown) { it.textPrimary }
                     } else {
                         setViewVisibility(R.id.widget_countdown, View.GONE)
                     }
                     setTextViewText(R.id.widget_subtitle, subtitle)
-                    setTextColor(R.id.widget_subtitle, colors.textSecondary.toArgb())
+                    theme.textColor(this, R.id.widget_subtitle) { it.textSecondary }
 
-                    setImageViewBitmap(R.id.widget_timeline, timeline)
+                    theme.image(this, R.id.widget_timeline) { c, isLight ->
+                        renderTimeline(
+                            slots = timelineSlots,
+                            nowFraction = nowFraction,
+                            colors = c,
+                            inkColor = if (isLight) Color(0xFF0B1B2E) else Color.White,
+                            labelColor = c.textSecondary
+                        )
+                    }
                     setOnClickPendingIntent(R.id.widget_root, openPi)
                     setOnClickPendingIntent(R.id.widget_refresh, refreshPi)
                 }
