@@ -226,7 +226,7 @@ fun BugReportOverlay(onClose: () -> Unit) {
                 title = lang.tr("Написать в Telegram", "Написати в Telegram"),
                 subtitle = "@${BugReport.TELEGRAM} · " + lang.tr("заготовка скопируется", "заготовку буде скопійовано"),
                 color = Color(0xFF229ED9),
-                letter = "✈"
+                letter = "tg"
             ) { BugReport.openTelegram(context, lang) }
 
             Text(
@@ -275,7 +275,8 @@ private fun ContactButton(title: String, subtitle: String, color: Color, letter:
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
-            Text(letter, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            if (letter == "tg") TelegramGlyph(Modifier.size(24.dp))
+            else Text(letter, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
@@ -286,3 +287,24 @@ private fun ContactButton(title: String, subtitle: String, color: Color, letter:
     }
 }
 
+
+/** Бумажный самолётик Telegram: белый силуэт со складкой, координаты в сетке 24×24. */
+@Composable
+private fun TelegramGlyph(modifier: Modifier) {
+    androidx.compose.foundation.Canvas(modifier) {
+        val k = size.minDimension / 24f
+        fun p(x: Float, y: Float) = androidx.compose.ui.geometry.Offset(x * k, y * k)
+        val plane = androidx.compose.ui.graphics.Path().apply {
+            moveTo(p(3.6f, 11.4f).x, p(3.6f, 11.4f).y)
+            lineTo(p(19.6f, 5.2f).x, p(19.6f, 5.2f).y)
+            lineTo(p(16.9f, 18.6f).x, p(16.9f, 18.6f).y)
+            lineTo(p(12.3f, 15.2f).x, p(12.3f, 15.2f).y)
+            lineTo(p(10.0f, 17.4f).x, p(10.0f, 17.4f).y)
+            lineTo(p(9.6f, 13.9f).x, p(9.6f, 13.9f).y)
+            close()
+        }
+        drawPath(plane, Color.White)
+        drawLine(Color(0xFFB9DDF2), p(9.6f, 13.9f), p(17.2f, 7.6f), strokeWidth = 1.3f * k,
+            cap = androidx.compose.ui.graphics.StrokeCap.Round)
+    }
+}
