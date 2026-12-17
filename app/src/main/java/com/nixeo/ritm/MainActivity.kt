@@ -39,6 +39,7 @@ import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -756,17 +757,22 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
-                    contentAlignment = Alignment.Center
+                // Заметная кнопка «‹ Назад»: пилюля с фоном, живой отклик на палец.
+                Row(
+                    Modifier.heightIn(min = 40.dp)
+                        .livePress(CircleShape, onBack, glow = c.accent, glowAlpha = 0.2f)
+                        .background(ritmTint(0.12f))
+                        .border(1.dp, ritmTint(0.2f), CircleShape)
+                        .padding(start = 8.dp, end = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RitmIconView(
-                        RitmIcon.CHEVRON_DOWN, c.textPrimary, Modifier.size(22.dp).rotate(90f),
-                        contentDescription = LocalRitmStrings.current.lang.tr("Назад", "Назад")
-                    )
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(20.dp).rotate(90f))
+                    Spacer(Modifier.width(2.dp))
+                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад"), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(Modifier.width(6.dp))
-                Text(title, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+                Spacer(Modifier.width(12.dp))
+                Text(title, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
+                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
             }
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }

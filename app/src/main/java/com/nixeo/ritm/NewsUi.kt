@@ -215,11 +215,10 @@ fun CircleCloseButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
     Box(
         modifier
             .size(40.dp)
-            .clip(CircleShape)
+            .livePress(CircleShape, onClick, glow = c.accent, glowAlpha = 0.2f, rim = false)
             .background(ritmTint(0.14f))
             .border(1.dp, ritmTint(0.24f), CircleShape)
-            .semantics { contentDescription = lang.tr("Закрыть", "Закрити", "Close", "Schließen", "閉じる", "إغلاق", "סגירה") }
-            .clickable(role = Role.Button, onClick = onClick),
+            .semantics { contentDescription = lang.tr("Закрыть", "Закрити", "Close", "Schließen", "閉じる", "إغلاق", "סגירה") },
         contentAlignment = Alignment.Center
     ) {
         Canvas(Modifier.size(16.dp)) {
