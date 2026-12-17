@@ -109,6 +109,9 @@ fun StatusScreen(
     onReport: (SlotState) -> Unit = {},
     /** Показывать «Как у вас сейчас?» — только если включена сверка графика с реальностью. */
     showReports: Boolean = false,
+    /** Свет дома по датчику (если подключён) и подключён ли датчик вообще. */
+    homeSensor: SensorState? = null,
+    sensorWatching: Boolean = false,
     news: List<NewsItem> = emptyList(),
     newsLoading: Boolean = false,
     onOpenArticle: (NewsItem) -> Unit = {},
@@ -439,6 +442,12 @@ fun StatusScreen(
                             )
                         }
 
+                        // Реальный свет дома — по датчику (второй телефон на зарядке).
+                        if (sensorWatching) {
+                            Spacer(Modifier.height(10.dp))
+                            HomeSensorRow(homeSensor)
+                        }
+
                         // 5. Сверка с реальностью (если включена): «как у вас сейчас?» — одна отметка в касание.
                         if (showReports) {
                             Spacer(Modifier.height(12.dp))
@@ -683,6 +692,39 @@ private fun FitCountdownText(text: String, color: Color) {
             s
         }
         Text(text = text, color = color, maxLines = 1, softWrap = false, style = style(size))
+    }
+}
+
+/** «🏠 Вдома за датчиком: світло є · з 18:02» — реальный свет дома, а не только по графику. */
+@Composable
+private fun HomeSensorRow(state: SensorState?) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    fun hm(ms: Long) = java.time.Instant.ofEpochMilli(ms).atZone(KYIV_ZONE).let { "%02d:%02d".format(it.hour, it.minute) }
+    val stale = state?.isStale() == true
+    val color = when {
+        state == null || stale -> c.textSecondary
+        state.powerOn -> c.ok
+        else -> c.danger
+    }
+    val text = when {
+        state == null -> lang.tr("Дома по датчику: проверяем…", "Вдома за датчиком: перевіряємо…")
+        stale -> lang.tr("Датчик дома не на связи с ${hm(state.lastSeenMs)}", "Датчик удома не на зв'язку з ${hm(state.lastSeenMs)}")
+        state.powerOn -> lang.tr("Дома по датчику: свет есть · с ${hm(state.sinceMs)}", "Вдома за датчиком: світло є · з ${hm(state.sinceMs)}")
+        else -> lang.tr("Дома по датчику: света нет · с ${hm(state.sinceMs)}", "Вдома за датчиком: світла немає · з ${hm(state.sinceMs)}")
+    }
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.10f))
+            .padding(horizontal = 12.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RitmIconView(RitmIcon.HOUSE, color, Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(text, color = if (state == null || stale) c.textSecondary else c.textPrimary, fontSize = 13.sp,
+            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+        state?.battery?.takeIf { !state.powerOn && !stale }?.let {
+            Text("🔋$it%", color = c.textSecondary, fontSize = 12.sp)
+        }
     }
 }
 

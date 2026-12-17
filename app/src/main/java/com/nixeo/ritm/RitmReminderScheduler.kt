@@ -211,6 +211,8 @@ class RitmReminderReceiver : BroadcastReceiver() {
             strings = strings
         )
         RitmWidgetProvider.refreshAll(context)
+        // Телефон-датчик после перезагрузки снова начинает следить за светом.
+        if (HomeSensor.isSensor(storage)) PowerSensorService.start(context)
     }
 }
 

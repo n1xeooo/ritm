@@ -67,7 +67,8 @@ fun SettingsScreen(
     onFindByAddress: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenBugReport: () -> Unit = {},
-    onOpenTelegram: () -> Unit = {}
+    onOpenTelegram: () -> Unit = {},
+    onOpenSensor: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -327,6 +328,16 @@ fun SettingsScreen(
                     if (on && !CalendarExport.hasPermission(context)) calendarPermission.launch(CalendarExport.permissions)
                     else vm.updateCalendarExport(on)
                 }
+                SettingNavRow(
+                    RitmIcon.HOUSE,
+                    lang.tr("Датчик света дома", "Датчик світла вдома"),
+                    when {
+                        vm.sensorMode -> lang.tr("Этот телефон — датчик", "Цей телефон — датчик")
+                        vm.watchTopic != null -> lang.tr("Подключён — свет дома на главной", "Підключено — світло вдома на головній")
+                        else -> lang.tr("Есть ли свет дома на самом деле — по второму телефону", "Чи є світло вдома насправді — за другим телефоном")
+                    },
+                    onOpenSensor
+                )
                 SettingNavRow(
                     RitmIcon.SHARE,
                     lang.tr("Дублировать в Telegram", "Дублювати в Telegram"),

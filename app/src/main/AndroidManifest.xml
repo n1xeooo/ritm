@@ -15,6 +15,9 @@
     <!-- Отключения в свой календарь «Ритм · відключення» — только если пользователь включит. -->
     <uses-permission android:name="android.permission.READ_CALENDAR" />
     <uses-permission android:name="android.permission.WRITE_CALENDAR" />
+    <!-- Режим «датчик света»: телефон дома на зарядке следит за светом в постоянной службе. -->
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />
 
     <application
         android:allowBackup="false"
@@ -85,6 +88,16 @@
                 android:name="android.appwidget.provider"
                 android:resource="@xml/ritm_widget_strip_info" />
         </receiver>
+
+        <!-- Датчик света: следит за зарядкой и сообщает о свете дома (включается вручную в настройках). -->
+        <service
+            android:name=".PowerSensorService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Home power sensor: detects mains power loss by charger state and notifies the owner" />
+        </service>
 
         <!-- Отдаёт скачанный APK обновления системному установщику. -->
         <provider

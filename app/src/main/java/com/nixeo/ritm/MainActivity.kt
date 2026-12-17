@@ -122,6 +122,7 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     vm.pollAlerts()
+                    vm.refreshSensor() // сам не чаще раза в минуту
                     delay(ALERTS_FOREGROUND_POLL_MS)
                 }
             }
@@ -153,6 +154,7 @@ class MainActivity : ComponentActivity() {
             var showAbout by remember { mutableStateOf(false) }
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
+            var showSensor by remember { mutableStateOf(false) }
             var showAddPlace by remember { mutableStateOf(false) }
             // true — поиск по адресу ищет очередь для нового места, основную очередь не трогает.
             var finderForPlace by remember { mutableStateOf(false) }
@@ -284,6 +286,8 @@ class MainActivity : ComponentActivity() {
                                     recentReport = vm.recentReport,
                                     onReport = vm::reportPower,
                                     showReports = vm.powerReportsEnabled,
+                                    homeSensor = vm.sensorState,
+                                    sensorWatching = vm.watchTopic != null,
                                     cityNow = {
                                         CityNowCard(
                                             weather = vm.weather,
@@ -384,7 +388,8 @@ class MainActivity : ComponentActivity() {
                             },
                             onOpenAbout = { showAbout = true },
                             onOpenBugReport = { showBugReport = true },
-                            onOpenTelegram = { showTelegram = true }
+                            onOpenTelegram = { showTelegram = true },
+                            onOpenSensor = { showSensor = true }
                         )
                     }
 
@@ -423,6 +428,10 @@ class MainActivity : ComponentActivity() {
 
                     if (showBugReport) {
                         BugReportOverlay(onClose = { showBugReport = false })
+                    }
+
+                    if (showSensor) {
+                        SensorSetupOverlay(vm = vm, onClose = { showSensor = false })
                     }
 
                     if (showTelegram) {
@@ -581,7 +590,8 @@ private fun SettingsPanel(
     onFindByAddress: () -> Unit,
     onOpenAbout: () -> Unit,
     onOpenBugReport: () -> Unit = {},
-    onOpenTelegram: () -> Unit = {}
+    onOpenTelegram: () -> Unit = {},
+    onOpenSensor: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -611,7 +621,8 @@ private fun SettingsPanel(
                 onFindByAddress = onFindByAddress,
                 onOpenAbout = onOpenAbout,
                 onOpenBugReport = onOpenBugReport,
-                onOpenTelegram = onOpenTelegram
+                onOpenTelegram = onOpenTelegram,
+                onOpenSensor = onOpenSensor
             )
         }
     }

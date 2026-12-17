@@ -149,6 +149,8 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         // APK уже установленных версий больше не нужны.
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO + crashGuard) { UpdateInstaller.cleanup(application) }
         RitmSyncWorker.configure(application, autoSyncEnabled)
+        // Телефон-датчик: при каждом открытии убеждаемся, что служба датчика работает.
+        if (HomeSensor.isSensor(storage)) PowerSensorService.start(application)
         AlertsWorker.configure(application, notifyAlerts && backgroundAlerts)
         rescheduleRemindersIfNeeded()
         if (onboardingDone) {
@@ -722,6 +724,62 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         availableUpdate = null
         updateReady = false
         updateError = null
+    }
+
+    // ---------- Датчик света дома ----------
+
+    /** Этот телефон — датчик (лежит дома на зарядке). */
+    var sensorMode by mutableStateOf(HomeSensor.isSensor(storage))
+        private set
+    /** Код (тема ntfy), за которым следим; null — не следим. */
+    var watchTopic by mutableStateOf(HomeSensor.watchTopic(storage))
+        private set
+    var watchNotify by mutableStateOf(HomeSensor.watchNotify(storage))
+        private set
+    /** Свет дома по датчику; null — ещё не знаем. */
+    var sensorState by mutableStateOf<SensorState?>(null)
+        private set
+    private var sensorCheckedAt = 0L
+
+    fun sensorCode(): String = HomeSensor.sensorTopic(storage)
+
+    fun updateSensorMode(enabled: Boolean) {
+        sensorMode = enabled
+        HomeSensor.setSensor(storage, enabled)
+        val app = getApplication<Application>()
+        if (enabled) PowerSensorService.start(app) else PowerSensorService.stop(app)
+    }
+
+    /** Подключиться к датчику по коду; false — код не похож на код «Ритма». */
+    fun connectSensor(code: String): Boolean {
+        val topic = HomeSensor.normalizeTopic(code) ?: return false
+        HomeSensor.setWatchTopic(storage, topic)
+        watchTopic = topic
+        sensorState = null
+        refreshSensor(force = true)
+        return true
+    }
+
+    fun disconnectSensor() {
+        HomeSensor.setWatchTopic(storage, null)
+        watchTopic = null
+        sensorState = null
+    }
+
+    fun updateWatchNotify(enabled: Boolean) {
+        watchNotify = enabled
+        HomeSensor.setWatchNotify(storage, enabled)
+    }
+
+    /** Опрос датчика, пока приложение открыто: не чаще раза в минуту. */
+    fun refreshSensor(force: Boolean = false) {
+        if (watchTopic == null) return
+        val now = System.currentTimeMillis()
+        if (!force && now - sensorCheckedAt < 60_000L) return
+        sensorCheckedAt = now
+        viewModelScope.launch(crashGuard) {
+            HomeSensor.checkAndNotify(getApplication(), storage)?.let { sensorState = it }
+        }
     }
 
     // ---------- Энергосистема (Укренерго) ----------

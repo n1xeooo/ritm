@@ -1,0 +1,341 @@
+package com.nixeo.ritm
+
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.app.Service
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.content.pm.ServiceInfo
+import android.os.BatteryManager
+import android.os.Build
+import android.os.IBinder
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.CoroutineWorker
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+import java.net.HttpURLConnection
+import java.net.URL
+import java.util.concurrent.TimeUnit
+
+/** Что известно о свете дома по датчику. */
+data class SensorState(
+    /** true — свет есть, false — нет. */
+    val powerOn: Boolean,
+    /** С какого момента такое состояние (мс). */
+    val sinceMs: Long,
+    /** Когда датчик последний раз выходил на связь (мс). */
+    val lastSeenMs: Long,
+    /** Заряд батареи датчика, % (если известен). */
+    val battery: Int?
+) {
+    /** Датчик молчит дольше 75 минут (он отмечается раз в 30) — возможно, сел или без интернета. */
+    fun isStale(nowMs: Long = System.currentTimeMillis()) = nowMs - lastSeenMs > 75 * 60 * 1000L
+}
+
+/**
+ * Датчик света дома: старый телефон лежит дома на зарядке с «Ритмом» в режиме датчика.
+ * Пропал свет — пропала зарядка; появился — снова заряжается. Датчик публикует это в свою
+ * тему на ntfy.sh (бесплатный открытый сервис уведомлений, без регистрации), основной телефон
+ * читает её. Тема — длинный случайный код: знает только тот, кому вы его дали.
+ */
+object HomeSensor {
+    private const val SERVER = "https://ntfy.sh"
+    private const val TAG_ON = "ritm-on"
+    private const val TAG_OFF = "ritm-off"
+    const val HEARTBEAT_MS = 30 * 60 * 1000L
+
+    private const val K_SENSOR = "sensor_mode"
+    private const val K_SENSOR_TOPIC = "sensor_topic"
+    private const val K_WATCH_TOPIC = "watch_topic"
+    private const val K_WATCH_NOTIFY = "watch_notify"
+    private const val K_WATCH_LAST = "watch_last_state"
+    private const val K_PUB_ON = "sensor_last_pub_on"
+    private const val K_PUB_AT = "sensor_last_pub_at"
+
+    fun newTopic(): String {
+        val alphabet = "abcdefghijkmnpqrstuvwxyz23456789"
+        val rnd = java.security.SecureRandom()
+        return "ritm-" + (1..20).map { alphabet[rnd.nextInt(alphabet.length)] }.joinToString("")
+    }
+
+    /** Код — это тема: «ritm-» и 20 символов. Принимаем и полную ссылку ntfy.sh/…. */
+    fun normalizeTopic(input: String): String? {
+        val t = input.trim().substringAfterLast('/').lowercase()
+        return t.takeIf { Regex("^ritm-[a-z0-9]{12,40}$").matches(it) }
+    }
+
+    fun webUrl(topic: String) = "$SERVER/$topic"
+
+    // --- настройки ---
+    fun isSensor(s: RitmStorage) = s.prefs.getBoolean(K_SENSOR, false)
+    fun sensorTopic(s: RitmStorage): String = s.prefs.getString(K_SENSOR_TOPIC, null)
+        ?: newTopic().also { s.prefs.edit().putString(K_SENSOR_TOPIC, it).apply() }
+    fun setSensor(s: RitmStorage, on: Boolean) = s.prefs.edit().putBoolean(K_SENSOR, on).apply()
+    fun watchTopic(s: RitmStorage): String? = s.prefs.getString(K_WATCH_TOPIC, null)
+    fun setWatchTopic(s: RitmStorage, topic: String?) = s.prefs.edit().putString(K_WATCH_TOPIC, topic).remove(K_WATCH_LAST).apply()
+    fun watchNotify(s: RitmStorage) = s.prefs.getBoolean(K_WATCH_NOTIFY, true)
+    fun setWatchNotify(s: RitmStorage, on: Boolean) = s.prefs.edit().putBoolean(K_WATCH_NOTIFY, on).apply()
+
+    // --- датчик ---
+    /** Подключена ли сейчас зарядка (= есть ли свет). */
+    fun isPlugged(context: Context): Boolean {
+        val i = context.registerReceiver(null, IntentFilter(Intent.ACTION_BATTERY_CHANGED))
+        return (i?.getIntExtra(BatteryManager.EXTRA_PLUGGED, 0) ?: 0) != 0
+    }
+
+    fun batteryPercent(context: Context): Int? =
+        (context.getSystemService(Context.BATTERY_SERVICE) as? BatteryManager)
+            ?.getIntProperty(BatteryManager.BATTERY_PROPERTY_CAPACITY)?.takeIf { it in 0..100 }
+
+    /** Поставить публикацию в очередь: уйдёт, как только будет связь (после отключения — по мобильному интернету). */
+    fun enqueuePublish(context: Context, powerOn: Boolean, changed: Boolean) {
+        val storage = RitmStorage(context)
+        storage.prefs.edit().putBoolean(K_PUB_ON, powerOn).putLong(K_PUB_AT, System.currentTimeMillis()).apply()
+        val request = OneTimeWorkRequestBuilder<SensorPublishWorker>()
+            .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
+            .setBackoffCriteria(BackoffPolicy.LINEAR, 30, TimeUnit.SECONDS)
+            .setInputData(workDataOf(
+                "topic" to sensorTopic(storage), "on" to powerOn, "changed" to changed,
+                "at" to System.currentTimeMillis(), "battery" to (batteryPercent(context) ?: -1),
+                "lang" to storage.language.code
+            ))
+            .build()
+        WorkManager.getInstance(context.applicationContext).enqueue(request)
+    }
+
+    /** Публикация в ntfy: человекочитаемый текст (для приложения ntfy) и метка ritm-on/off для «Ритма». */
+    suspend fun publish(topic: String, powerOn: Boolean, changed: Boolean, atMs: Long, battery: Int, lang: AppLanguage): Boolean =
+        withContext(Dispatchers.IO) {
+            runCatching {
+                val time = java.time.Instant.ofEpochMilli(atMs).atZone(KYIV_ZONE).let { "%02d:%02d".format(it.hour, it.minute) }
+                val title = if (powerOn) lang.tr("💡 Дома есть свет", "💡 Вдома є світло") else lang.tr("🕯 Дома нет света", "🕯 Вдома немає світла")
+                val body = (if (changed) lang.tr("С $time", "З $time") else lang.tr("Датчик на связи · $time", "Датчик на зв'язку · $time")) +
+                    if (battery >= 0) lang.tr(" · заряд датчика $battery%", " · заряд датчика $battery%") else ""
+                val conn = (URL("$SERVER/$topic").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000; readTimeout = 15_000; requestMethod = "POST"; doOutput = true
+                    setRequestProperty("Title", java.util.Base64.getEncoder().encodeToString(title.toByteArray()).let { "=?UTF-8?B?$it?=" })
+                    setRequestProperty("Tags", (if (powerOn) TAG_ON else TAG_OFF) + ",at-$atMs" + (if (battery >= 0) ",bat-$battery" else "") + if (changed) ",changed" else "")
+                    // Плановые отметки «на связи» — без звука в приложении ntfy, смена состояния — громко.
+                    setRequestProperty("Priority", if (changed) "high" else "min")
+                }
+                try {
+                    conn.outputStream.use { it.write(body.toByteArray()) }
+                    conn.responseCode in 200..299
+                } finally {
+                    conn.disconnect()
+                }
+            }.getOrDefault(false)
+        }
+
+    /**
+     * Подстраховка из фоновой синхронизации (раз в ~15 мин): если служба датчика убита системой,
+     * всё равно сообщаем о смене света и отмечаемся «на связи».
+     */
+    fun backupCheck(context: Context, storage: RitmStorage = RitmStorage(context)) {
+        if (!isSensor(storage)) return
+        val on = isPlugged(context)
+        val p = storage.prefs
+        val lastOn = if (p.contains(K_PUB_ON)) p.getBoolean(K_PUB_ON, true) else null
+        val lastAt = p.getLong(K_PUB_AT, 0L)
+        when {
+            lastOn != on -> enqueuePublish(context, on, changed = true)
+            System.currentTimeMillis() - lastAt > HEARTBEAT_MS -> enqueuePublish(context, on, changed = false)
+        }
+    }
+
+    // --- наблюдатель ---
+    /** Последнее состояние по теме за 12 часов; null — сообщений нет или нет связи. */
+    suspend fun poll(topic: String): SensorState? = withContext(Dispatchers.IO) {
+        runCatching {
+            val text = httpRequest("$SERVER/$topic/json?poll=1&since=12h", accept = "application/x-ndjson") ?: return@runCatching null
+            parse(text)
+        }.getOrNull()
+    }
+
+    /** Разбор ответа ntfy (по JSON на строку): последнее состояние и с какого момента оно держится. */
+    fun parse(ndjson: String): SensorState? {
+        data class Msg(val on: Boolean, val at: Long, val battery: Int?)
+        val msgs = ndjson.lineSequence().filter { it.isNotBlank() }.mapNotNull { line ->
+            runCatching {
+                val o = JSONObject(line)
+                if (o.optString("event") != "message") return@runCatching null
+                val tags = o.optJSONArray("tags")?.let { a -> List(a.length()) { a.getString(it) } }.orEmpty()
+                val on = when {
+                    TAG_ON in tags -> true
+                    TAG_OFF in tags -> false
+                    else -> return@runCatching null
+                }
+                val at = tags.firstOrNull { it.startsWith("at-") }?.removePrefix("at-")?.toLongOrNull() ?: (o.optLong("time") * 1000)
+                val bat = tags.firstOrNull { it.startsWith("bat-") }?.removePrefix("bat-")?.toIntOrNull()
+                Msg(on, at, bat)
+            }.getOrNull()
+        }.sortedBy { it.at }.toList()
+        val last = msgs.lastOrNull() ?: return null
+        // С какого момента: первое сообщение подряд с тем же состоянием.
+        var since = last.at
+        for (m in msgs.asReversed()) { if (m.on == last.on) since = m.at else break }
+        return SensorState(last.on, since, last.at, last.battery)
+    }
+
+    /**
+     * Проверка из фона и из приложения: если состояние дома сменилось с прошлой проверки —
+     * уведомление «Вдома дали світло» (и в Telegram, если подключён).
+     */
+    suspend fun checkAndNotify(context: Context, storage: RitmStorage = RitmStorage(context)): SensorState? {
+        val topic = watchTopic(storage) ?: return null
+        val state = poll(topic) ?: return null
+        val prev = storage.prefs.getString(K_WATCH_LAST, null)
+        val now = if (state.powerOn) "on" else "off"
+        storage.prefs.edit().putString(K_WATCH_LAST, now).apply()
+        if (prev != null && prev != now && watchNotify(storage)) {
+            val l = storage.language
+            val time = java.time.Instant.ofEpochMilli(state.sinceMs).atZone(KYIV_ZONE).let { "%02d:%02d".format(it.hour, it.minute) }
+            RitmNotifications.showChange(
+                context, 4501,
+                if (state.powerOn) l.tr("💡 Дома дали свет", "💡 Вдома дали світло") else l.tr("🕯 Дома пропал свет", "🕯 Вдома зникло світло"),
+                l.tr("По датчику, с $time", "За датчиком, з $time"),
+                stringsFor(l)
+            )
+        }
+        return state
+    }
+}
+
+/** Отправка одного сообщения датчика с повторами — до 10 попыток, пока не появится связь. */
+class SensorPublishWorker(context: Context, params: WorkerParameters) : CoroutineWorker(context, params) {
+    override suspend fun doWork(): Result {
+        val ok = HomeSensor.publish(
+            topic = inputData.getString("topic") ?: return Result.success(),
+            powerOn = inputData.getBoolean("on", true),
+            changed = inputData.getBoolean("changed", false),
+            atMs = inputData.getLong("at", System.currentTimeMillis()),
+            battery = inputData.getInt("battery", -1),
+            lang = AppLanguage.fromCode(inputData.getString("lang"))
+        )
+        return if (ok) Result.success() else if (runAttemptCount < 10) Result.retry() else Result.failure()
+    }
+}
+
+/**
+ * Режим датчика: постоянное уведомление (Android требует его для работы в фоне), слежение за
+ * зарядкой и отметка «на связи» раз в 30 минут — чтобы основной телефон видел, что датчик жив.
+ */
+class PowerSensorService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var lastOn: Boolean? = null
+
+    private val receiver = object : BroadcastReceiver() {
+        override fun onReceive(context: Context, intent: Intent) {
+            val on = intent.action == Intent.ACTION_POWER_CONNECTED
+            if (on != lastOn) {
+                lastOn = on
+                HomeSensor.enqueuePublish(this@PowerSensorService, on, changed = true)
+                updateNotification()
+            }
+        }
+    }
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        startForegroundCompat()
+        registerReceiver(receiver, IntentFilter().apply {
+            addAction(Intent.ACTION_POWER_CONNECTED)
+            addAction(Intent.ACTION_POWER_DISCONNECTED)
+        })
+        lastOn = HomeSensor.isPlugged(this)
+        // При перезапуске службы — только реальная смена или плановая отметка, без ложной «смены».
+        HomeSensor.backupCheck(this)
+        updateNotification()
+        scope.launch {
+            while (isActive) {
+                delay(HomeSensor.HEARTBEAT_MS)
+                val on = HomeSensor.isPlugged(this@PowerSensorService)
+                val changed = on != lastOn
+                lastOn = on
+                HomeSensor.enqueuePublish(this@PowerSensorService, on, changed)
+                if (changed) updateNotification()
+            }
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int = START_STICKY
+
+    override fun onDestroy() {
+        runCatching { unregisterReceiver(receiver) }
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun startForegroundCompat() {
+        val n = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, n)
+        }
+    }
+
+    private fun updateNotification() {
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification())
+    }
+
+    private fun buildNotification(): Notification {
+        val lang = RitmStorage(this).language
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, lang.tr("Датчик света", "Датчик світла"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = lang.tr("Этот телефон следит за светом дома", "Цей телефон стежить за світлом удома")
+                setShowBadge(false)
+            }
+        )
+        val open = PendingIntent.getActivity(
+            this, NOTIFICATION_ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val state = when (lastOn) {
+            true -> lang.tr("свет есть", "світло є")
+            false -> lang.tr("света нет", "світла немає")
+            null -> "…"
+        }
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_ritm)
+            .setContentTitle(lang.tr("Датчик света работает", "Датчик світла працює"))
+            .setContentText(lang.tr("Сейчас: $state. Не отключайте телефон от зарядки.", "Зараз: $state. Не від'єднуйте телефон від зарядки."))
+            .setContentIntent(open)
+            .setOngoing(true)
+            .build()
+    }
+
+    companion object {
+        private const val CHANNEL = "ritm_sensor"
+        private const val NOTIFICATION_ID = 4601
+
+        fun start(context: Context) {
+            val i = Intent(context, PowerSensorService::class.java)
+            runCatching { context.startForegroundService(i) }
+        }
+
+        fun stop(context: Context) {
+            context.stopService(Intent(context, PowerSensorService::class.java))
+        }
+    }
+}

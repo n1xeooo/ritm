@@ -38,6 +38,8 @@ class RitmSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
         TomorrowSummary.maybeNotify(applicationContext, storage)
         MorningSummary.maybeNotify(applicationContext, storage)
         CalendarExport.syncIfEnabled(applicationContext, storage)
+        runCatching { HomeSensor.checkAndNotify(applicationContext, storage) }
+        runCatching { HomeSensor.backupCheck(applicationContext, storage) }
         // Новая версия приложения — сам не чаще раза в 6 часов; сбой проверки не мешает графику.
         runCatching { UpdateChecker.checkInBackground(applicationContext, storage) }
         return Result.success()

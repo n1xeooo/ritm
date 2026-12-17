@@ -126,7 +126,7 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
                             message = if (found == null) lang.tr("Боту ещё никто не писал — напишите ему и нажмите снова.", "Боту ще ніхто не писав — напишіть йому й натисніть знову.") to true
                             else lang.tr("Найден чат: ${found.second}", "Знайдено чат: ${found.second}") to false
                         }.onFailure {
-                            val why = if (it.message.orEmpty().contains("Unauthorized", true)) lang.tr("неверный токен — скопируйте его из  ещё раз", "невірний токен — скопіюйте його з @BotFather ще раз")
+                            val why = if (it.message.orEmpty().contains("Unauthorized", true)) lang.tr("неверный токен — скопируйте его из @BotFather ещё раз", "невірний токен — скопіюйте його з @BotFather ще раз")
                                 else it.message.orEmpty()
                             message = lang.tr("Не получилось: ", "Не вийшло: ") + why to true
                         }
