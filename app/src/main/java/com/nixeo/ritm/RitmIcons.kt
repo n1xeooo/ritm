@@ -66,7 +66,8 @@ enum class RitmIcon {
     CHEVRON_DOWN,
     CROSSHAIR,
     CHART,
-    KEY
+    KEY,
+    GRID
 }
 
 private class IconPaths(
@@ -637,6 +638,14 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
             drawCircle(color, radius = 4.2f, center = Offset(8.0f, 11.8f), style = st)
             drawCircle(color, radius = 1.1f, center = Offset(7.4f, 11.8f))
             paths.primary?.let { drawPath(it, color, style = st) }
+        }
+
+        // Четыре плитки 2×2 — «порядок плиток».
+        RitmIcon.GRID -> {
+            listOf(Offset(4f, 4f), Offset(13f, 4f), Offset(4f, 13f), Offset(13f, 13f)).forEachIndexed { i, o ->
+                if (i == 0) drawRoundRect(softTint, o, Size(7f, 7f), CornerRadius(2f, 2f))
+                drawRoundRect(color, o, Size(7f, 7f), CornerRadius(2f, 2f), style = st)
+            }
         }
     }
 }

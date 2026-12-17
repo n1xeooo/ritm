@@ -164,7 +164,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTab(index: Int) {
-        tab = index.coerceIn(0, 2)
+        tab = index.coerceIn(0, 3)
     }
 
     fun selectDayOffset(offset: Int) {
@@ -794,6 +794,14 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         val updated = CardOrder.move(cardOrder(area), id, delta)
         cardOrders = cardOrders + (area to updated)
         CardOrder.save(storage, area, updated)
+    }
+
+    /** Новый порядок после перетаскивания. */
+    fun setCardOrder(area: OrderArea, order: List<String>) {
+        val normalized = CardOrder.normalize(area, order)
+        if (normalized == cardOrder(area)) return
+        cardOrders = cardOrders + (area to normalized)
+        CardOrder.save(storage, area, normalized)
     }
 
     fun resetCardOrder(area: OrderArea) {

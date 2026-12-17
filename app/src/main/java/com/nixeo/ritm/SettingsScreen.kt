@@ -68,8 +68,7 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenBugReport: () -> Unit = {},
     onOpenTelegram: () -> Unit = {},
-    onOpenSensor: () -> Unit = {},
-    onOpenCardOrder: () -> Unit = {}
+    onOpenSensor: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -534,12 +533,6 @@ fun SettingsScreen(
                     ),
                     vm.powerReportsEnabled,
                     vm::updatePowerReports
-                )
-                SettingNavRow(
-                    RitmIcon.SLIDERS,
-                    lang.tr("Порядок плиток", "Порядок плиток"),
-                    lang.tr("Что выше на главной, в «Городе» и в «Полтава сейчас»", "Що вище на головній, у «Місті» та в «Полтава зараз»"),
-                    onOpenCardOrder
                 )
                 if (SmallWidgets.canPin(context)) {
                     CardDivider()

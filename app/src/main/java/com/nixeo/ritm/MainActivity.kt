@@ -38,6 +38,7 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -146,7 +147,8 @@ class MainActivity : ComponentActivity() {
                 buildRitmColors(vm.amoled, vm.accent, light)
             }
             var showQueueSheet by remember { mutableStateOf(false) }
-            var showSettings by remember { mutableStateOf(false) }
+            // Режим «Порядок плиток»: карточки текущей вкладки свёрнуты в плашки, их можно перетаскивать.
+            var editingOrder by remember { mutableStateOf(false) }
             var openArticle by remember { mutableStateOf<NewsItem?>(null) }
             // null — карта укрытий закрыта; true — открыть и сразу найти ближайшие; false — просто карта.
             var shelterMap by remember { mutableStateOf<Boolean?>(null) }
@@ -157,7 +159,6 @@ class MainActivity : ComponentActivity() {
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
             var showSensor by remember { mutableStateOf(false) }
-            var showCardOrder by remember { mutableStateOf(false) }
             var showAddPlace by remember { mutableStateOf(false) }
             // true — поиск по адресу ищет очередь для нового места, основную очередь не трогает.
             var finderForPlace by remember { mutableStateOf(false) }
@@ -175,13 +176,15 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            BackHandler(enabled = showSettings) { showSettings = false }
+            BackHandler(enabled = editingOrder) { editingOrder = false }
+            // На «Світлі» и в настройках переставлять нечего — режим выключается.
+            LaunchedEffect(vm.tab) { if (vm.tab == 1 || vm.tab == 3) editingOrder = false }
 
             // Быстрые действия с иконки приложения.
             LaunchedEffect(vm.pendingShortcut, vm.onboardingDone) {
                 val id = vm.pendingShortcut ?: return@LaunchedEffect
                 if (!vm.onboardingDone) return@LaunchedEffect
-                showSettings = false
+                editingOrder = false
                 when (id) {
                     AppShortcuts.SHELTER -> shelterMap = true
                     AppShortcuts.TRANSPORT -> showTransport = true
@@ -243,7 +246,9 @@ class MainActivity : ComponentActivity() {
                             onSelectQueue = vm::selectQueue,
                             onOtherQueue = { showQueueSheet = true },
                             onAddPlace = { showAddPlace = true },
-                            onSettingsClick = { showSettings = true },
+                            editing = editingOrder,
+                            canEdit = vm.tab == 0 || vm.tab == 2,
+                            onEditClick = { editingOrder = !editingOrder },
                             onNeedSchedules = vm::syncAllPlaces
                         )
 
@@ -259,7 +264,15 @@ class MainActivity : ComponentActivity() {
                             },
                             label = "tabs"
                         ) { t ->
-                            when (t) {
+                            // В режиме правки вместо вкладки — её карточки плашками, которые можно перетаскивать.
+                            androidx.compose.animation.Crossfade(
+                                targetState = editingOrder && (t == 0 || t == 2),
+                                animationSpec = tween(220),
+                                label = "orderEdit"
+                            ) { editing ->
+                            if (editing) {
+                                CardOrderEditor(vm = vm, area = if (t == 0) OrderArea.HOME else OrderArea.CITY)
+                            } else when (t) {
                                 0 -> StatusScreen(
                                     versions = vm.versions,
                                     queue = vm.queue,
@@ -327,12 +340,25 @@ class MainActivity : ComponentActivity() {
                                         shareScheduleText(context, shareTitle, text)
                                     }
                                 )
+                                3 -> SettingsScreen(
+                                    vm = vm,
+                                    onOpenQueuePicker = { showAddPlace = true },
+                                    onFindByAddress = {
+                                        finderForPlace = false
+                                        showAddressFinder = true
+                                    },
+                                    onOpenAbout = { showAbout = true },
+                                    onOpenBugReport = { showBugReport = true },
+                                    onOpenTelegram = { showTelegram = true },
+                                    onOpenSensor = { showSensor = true }
+                                )
                                 else -> CityScreen(
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
                                     onOpenCinema = { showCinema = true },
                                     onOpenTransport = { showTransport = true }
                                 )
+                            }
                             }
                         }
 
@@ -379,28 +405,6 @@ class MainActivity : ComponentActivity() {
                         )
                     }
 
-                    AnimatedVisibility(
-                        visible = showSettings,
-                        modifier = Modifier.fillMaxSize(),
-                        enter = fadeIn(tween(220)) + slideInVertically(tween(280)) { it / 8 },
-                        exit = fadeOut(tween(180)) + slideOutVertically(tween(200)) { it / 8 }
-                    ) {
-                        SettingsPanel(
-                            vm = vm,
-                            onClose = { showSettings = false },
-                            onOpenQueuePicker = { showAddPlace = true },
-                            onFindByAddress = {
-                                finderForPlace = false
-                                showAddressFinder = true
-                            },
-                            onOpenAbout = { showAbout = true },
-                            onOpenBugReport = { showBugReport = true },
-                            onOpenTelegram = { showTelegram = true },
-                            onOpenSensor = { showSensor = true },
-                            onOpenCardOrder = { showCardOrder = true }
-                        )
-                    }
-
                     // Эти окна открываются и из настроек, поэтому рисуются поверх них.
                     if (showAddressFinder) {
                         AddressQueueFinder(
@@ -438,10 +442,6 @@ class MainActivity : ComponentActivity() {
                         BugReportOverlay(onClose = { showBugReport = false })
                     }
 
-                    if (showCardOrder) {
-                        CardOrderOverlay(vm = vm, onClose = { showCardOrder = false })
-                    }
-
                     if (showSensor) {
                         SensorSetupOverlay(vm = vm, onClose = { showSensor = false })
                     }
@@ -467,7 +467,9 @@ private fun Header(
     onSelectQueue: (String) -> Unit,
     onOtherQueue: () -> Unit,
     onAddPlace: () -> Unit,
-    onSettingsClick: () -> Unit,
+    editing: Boolean,
+    canEdit: Boolean,
+    onEditClick: () -> Unit,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
     onNeedSchedules: () -> Unit = {}
 ) {
@@ -493,7 +495,8 @@ private fun Header(
     // Коротко: название места, а если его нет — «Черга 3.1».
     val queueText = placeLabel ?: "${strings.queueTitle} $queue"
 
-    Row(verticalAlignment = Alignment.CenterVertically) {
+    // Высота как у кнопки справа — шапка не «прыгает» на вкладках, где кнопки нет.
+    Row(Modifier.heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
         OrbitArcLogo(accent = c.accent, modifier = Modifier.size(34.dp))
         Spacer(Modifier.width(8.dp))
         Text(strings.appName, color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
@@ -576,14 +579,16 @@ private fun Header(
             }
         }
 
-        // Обновление — жестом «потянуть вниз» на экранах, тема — в настройках: в шапке только очередь и настройки.
-        Spacer(Modifier.width(8.dp))
-        IconChip(
-            icon = RitmIcon.SLIDERS,
-            selected = false,
-            onClick = onSettingsClick,
-            contentDescription = strings.tabSettings
-        )
+        // Справа — «Порядок плиток» (настройки теперь вкладкой внизу). В режиме правки — «✓ Готово».
+        if (canEdit || editing) {
+            Spacer(Modifier.width(8.dp))
+            IconChip(
+                icon = if (editing) RitmIcon.CHECK else RitmIcon.GRID,
+                selected = editing,
+                onClick = onEditClick,
+                contentDescription = if (editing) strings.lang.tr("Готово", "Готово") else strings.lang.tr("Порядок плиток", "Порядок плиток")
+            )
+        }
     }
 }
 
@@ -595,7 +600,8 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     val items = listOf(
         RitmIcon.HOUSE to (lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי")),
         RitmIcon.BULB to (lang.tr("Свет", "Світло", "Power", "Strom", "電気", "الكهرباء", "חשמל")),
-        RitmIcon.PIN to (lang.tr("Город", "Місто", "City", "Stadt", "街", "المدينة", "העיר"))
+        RitmIcon.PIN to (lang.tr("Город", "Місто", "City", "Stadt", "街", "المدينة", "העיר")),
+        RitmIcon.SLIDERS to LocalRitmStrings.current.tabSettings
     )
     val gap = 4.dp
     BoxWithConstraints(
@@ -668,51 +674,3 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     }
 }
 
-/** Экран настроек поверх приложения: закрывается круглой кнопкой или системным «назад». */
-@Composable
-private fun SettingsPanel(
-    vm: RitmViewModel,
-    onClose: () -> Unit,
-    onOpenQueuePicker: () -> Unit,
-    onFindByAddress: () -> Unit,
-    onOpenAbout: () -> Unit,
-    onOpenBugReport: () -> Unit = {},
-    onOpenTelegram: () -> Unit = {},
-    onOpenSensor: () -> Unit = {},
-    onOpenCardOrder: () -> Unit = {}
-) {
-    val c = LocalRitmColors.current
-    val strings = LocalRitmStrings.current
-    Column(
-        Modifier
-            .fillMaxSize()
-            .background(c.bgBrush)
-            .statusBarsPadding()
-            .navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                text = strings.tabSettings,
-                color = c.textPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
-                modifier = Modifier.weight(1f)
-            )
-            CircleCloseButton(onClick = onClose)
-        }
-        Box(Modifier.weight(1f).fillMaxWidth()) {
-            SettingsScreen(
-                vm = vm,
-                onOpenQueuePicker = onOpenQueuePicker,
-                onFindByAddress = onFindByAddress,
-                onOpenAbout = onOpenAbout,
-                onOpenBugReport = onOpenBugReport,
-                onOpenTelegram = onOpenTelegram,
-                onOpenSensor = onOpenSensor,
-                onOpenCardOrder = onOpenCardOrder
-            )
-        }
-    }
-}

@@ -1,35 +1,56 @@
 package com.nixeo.ritm
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.Spring
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
+import kotlin.math.roundToInt
 
 /** Где переставляются плитки: карточки главной, карточки «Міста» и квадраты «Полтава зараз». */
 enum class OrderArea(val prefKey: String, val defaults: List<String>) {
@@ -65,6 +86,21 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
             else -> lang.tr("Транспорт", "Транспорт")
         }
     }
+
+    fun icon(id: String): RitmIcon = when (id) {
+        "hero" -> RitmIcon.CLOCK
+        "city_now", "places" -> RitmIcon.PIN
+        "currency" -> RitmIcon.CHART
+        "news" -> RitmIcon.EYE
+        "alert" -> RitmIcon.WARNING
+        "grid" -> RitmIcon.BULB
+        "transport" -> RitmIcon.BUS
+        "shelters" -> RitmIcon.HOUSE
+        "cinema" -> RitmIcon.CALENDAR
+        "weather" -> RitmIcon.MOON
+        "air" -> RitmIcon.DROP
+        else -> RitmIcon.STAR
+    }
 }
 
 object CardOrder {
@@ -90,75 +126,174 @@ object CardOrder {
     }
 }
 
-/** «Порядок плиток»: три списка, каждую плитку можно поднять или опустить. */
+/**
+ * Режим «Порядок плиток» прямо на вкладке: карточки сворачиваются в компактные плашки,
+ * их можно взять пальцем и перетащить. На главной — ещё и плитки «Полтава зараз» сеткой 2×2.
+ */
 @Composable
-fun CardOrderOverlay(vm: RitmViewModel, onClose: () -> Unit) {
+fun CardOrderEditor(vm: RitmViewModel, area: OrderArea, modifier: Modifier = Modifier) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
-    BackHandler(onBack = onClose)
     Column(
-        Modifier.fillMaxSize().background(c.bgBrush).statusBarsPadding().navigationBarsPadding()
-            .padding(horizontal = 16.dp, vertical = 10.dp),
-        verticalArrangement = Arrangement.spacedBy(10.dp)
+        modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(bottom = 12.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
+        Text(
+            lang.tr("Перетащите плитку, чтобы поменять порядок. Затем нажмите ✓ вверху.",
+                "Перетягніть плитку, щоб змінити порядок. Потім натисніть ✓ угорі."),
+            color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp
+        )
+        OrderSection(vm, area, columns = 1, itemHeight = 54.dp)
+        if (area == OrderArea.HOME) OrderSection(vm, OrderArea.NOW, columns = 2, itemHeight = 64.dp)
+    }
+}
+
+@Composable
+private fun OrderSection(vm: RitmViewModel, area: OrderArea, columns: Int, itemHeight: Dp) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    val order = vm.cardOrder(area)
+    Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(lang.tr("Порядок плиток", "Порядок плиток"), color = c.textPrimary, fontSize = 22.sp,
-                fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-            CircleCloseButton(onClick = onClose)
+            Text(area.title(lang), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
+                modifier = Modifier.weight(1f))
+            if (order != area.defaults) {
+                Text(
+                    lang.tr("Сбросить", "Скинути"), color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { vm.resetCardOrder(area) }
+                        .padding(horizontal = 6.dp, vertical = 4.dp)
+                )
+            }
         }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text(
-                lang.tr("Стрелками поднимите выше то, что смотрите чаще.", "Стрілками підніміть вище те, що дивитеся частіше."),
-                color = c.textSecondary, fontSize = 13.sp
-            )
-            OrderArea.entries.forEach { area ->
-                val order = vm.cardOrder(area)
-                GlassCard(Modifier.fillMaxWidth()) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(area.title(lang), color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold,
-                            modifier = Modifier.weight(1f))
-                        if (order != area.defaults) {
-                            Text(
-                                lang.tr("Сбросить", "Скинути"), color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { vm.resetCardOrder(area) }
-                                    .padding(horizontal = 6.dp, vertical = 4.dp)
+        Spacer(Modifier.height(8.dp))
+        ReorderGrid(
+            items = order,
+            columns = columns,
+            itemHeight = itemHeight,
+            onOrderChange = { vm.setCardOrder(area, it) }
+        ) { id, lifted ->
+            CompactTile(area.icon(id), area.label(id, lang), lifted, compact = columns > 1)
+        }
+    }
+}
+
+/**
+ * Сетка, которую можно переставлять пальцем: плашка следует за пальцем, остальные плавно
+ * разъезжаются, лёгкая вибрация при подъёме и при каждом обмене местами.
+ */
+@Composable
+private fun ReorderGrid(
+    items: List<String>,
+    columns: Int,
+    itemHeight: Dp,
+    onOrderChange: (List<String>) -> Unit,
+    content: @Composable (id: String, lifted: Boolean) -> Unit
+) {
+    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
+    val gap = 8.dp
+    // Пока тянем — порядок живёт здесь; после отпускания уходит в настройки.
+    var order by remember { mutableStateOf(items) }
+    var dragging by remember { mutableStateOf<String?>(null) }
+    var dragPos by remember { mutableStateOf(Offset.Zero) }
+    if (dragging == null && order != items) order = items
+
+    val rows = (items.size + columns - 1) / columns
+    BoxWithConstraints(Modifier.fillMaxWidth().height(itemHeight * rows + gap * (rows - 1).coerceAtLeast(0))) {
+        val cellW = (maxWidth - gap * (columns - 1)) / columns
+        val cellWPx = with(density) { cellW.toPx() }
+        val cellHPx = with(density) { itemHeight.toPx() }
+        val gapPx = with(density) { gap.toPx() }
+        fun slot(i: Int) = Offset((i % columns) * (cellWPx + gapPx), (i / columns) * (cellHPx + gapPx))
+        fun indexAt(center: Offset): Int {
+            val col = (center.x / (cellWPx + gapPx)).toInt().coerceIn(0, columns - 1)
+            val row = (center.y / (cellHPx + gapPx)).toInt().coerceIn(0, rows - 1)
+            return (row * columns + col).coerceIn(0, order.lastIndex)
+        }
+
+        order.forEach { id ->
+            key(id) {
+                val isDragged = dragging == id
+                val target = slot(order.indexOf(id))
+                val x by animateFloatAsState(target.x, spring(stiffness = Spring.StiffnessMediumLow), label = "tileX")
+                val y by animateFloatAsState(target.y, spring(stiffness = Spring.StiffnessMediumLow), label = "tileY")
+                val lift by animateFloatAsState(if (isDragged) 1f else 0f, label = "tileLift")
+                Box(
+                    Modifier
+                        .offset {
+                            if (isDragged) IntOffset(dragPos.x.roundToInt(), dragPos.y.roundToInt())
+                            else IntOffset(x.roundToInt(), y.roundToInt())
+                        }
+                        .size(cellW, itemHeight)
+                        .zIndex(if (isDragged) 1f else 0f)
+                        .graphicsLayer { scaleX = 1f + 0.04f * lift; scaleY = 1f + 0.04f * lift }
+                        .pointerInput(id) {
+                            detectDragGestures(
+                                onDragStart = {
+                                    dragging = id
+                                    dragPos = slot(order.indexOf(id))
+                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                },
+                                onDrag = { change, amount ->
+                                    change.consume()
+                                    dragPos += amount
+                                    val to = indexAt(dragPos + Offset(cellWPx / 2, cellHPx / 2))
+                                    val from = order.indexOf(id)
+                                    if (to != from) {
+                                        order = order.toMutableList().apply { add(to, removeAt(from)) }
+                                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                                    }
+                                },
+                                onDragEnd = {
+                                    dragging = null
+                                    onOrderChange(order)
+                                },
+                                onDragCancel = {
+                                    dragging = null
+                                    onOrderChange(order)
+                                }
                             )
                         }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                        order.forEachIndexed { i, id ->
-                            Row(
-                                Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(ritmTint(0.05f))
-                                    .padding(start = 12.dp, end = 4.dp, top = 4.dp, bottom = 4.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                Text("${i + 1}", color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.width(22.dp))
-                                Text(area.label(id, lang), color = c.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
-                                MoveButton(up = true, enabled = i > 0, lang = lang) { vm.moveCard(area, id, -1) }
-                                MoveButton(up = false, enabled = i < order.lastIndex, lang = lang) { vm.moveCard(area, id, +1) }
-                            }
-                        }
-                    }
+                ) {
+                    content(id, isDragged)
                 }
             }
         }
     }
 }
 
+/** Компактная плашка карточки: значок, название и «ручка» ≡ — видно, что её можно тянуть. */
 @Composable
-private fun MoveButton(up: Boolean, enabled: Boolean, lang: AppLanguage, onClick: () -> Unit) {
+private fun CompactTile(icon: RitmIcon, label: String, lifted: Boolean, compact: Boolean) {
     val c = LocalRitmColors.current
-    Box(
-        Modifier.size(40.dp).clip(CircleShape)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center
+    val shape = RoundedCornerShape(16.dp)
+    Row(
+        Modifier
+            .fillMaxSize()
+            .shadow(if (lifted) 10.dp else 0.dp, shape)
+            .clip(shape)
+            .background(if (lifted) c.accent.copy(alpha = 0.16f) else ritmTint(0.07f))
+            .border(1.dp, if (lifted) c.accent.copy(alpha = 0.7f) else ritmTint(0.10f), shape)
+            .padding(horizontal = 12.dp),
+        verticalAlignment = Alignment.CenterVertically
     ) {
-        RitmIconView(
-            RitmIcon.CHEVRON_DOWN,
-            if (enabled) c.accent else c.textSecondary.copy(alpha = 0.3f),
-            Modifier.size(20.dp).rotate(if (up) 180f else 0f),
-            contentDescription = if (up) lang.tr("Выше", "Вище") else lang.tr("Ниже", "Нижче")
+        RitmIconView(icon, if (lifted) c.accent else c.textSecondary, Modifier.size(18.dp))
+        Spacer(Modifier.width(10.dp))
+        Text(
+            label, color = c.textPrimary, fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Medium,
+            maxLines = if (compact) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
         )
+        DragHandle(if (lifted) c.accent else c.textSecondary.copy(alpha = 0.6f))
+    }
+}
+
+@Composable
+private fun DragHandle(color: androidx.compose.ui.graphics.Color) {
+    Canvas(Modifier.size(width = 16.dp, height = 12.dp)) {
+        val w = size.width
+        listOf(0.1f, 0.5f, 0.9f).forEach { f ->
+            val y = size.height * f
+            drawLine(color, Offset(0f, y), Offset(w, y), strokeWidth = 2.dp.toPx(), cap = StrokeCap.Round)
+        }
     }
 }
