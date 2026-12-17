@@ -385,7 +385,7 @@ class MainActivity : ComponentActivity() {
                         exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
                     ) {
                         FullScreenPage(
-                            title = strings.lang.tr("График", "Графік"),
+                            title = strings.lang.tr("Свет", "Світло"),
                             onBack = { showSchedule = false }
                         ) {
                             ScheduleScreen(
@@ -404,7 +404,8 @@ class MainActivity : ComponentActivity() {
                                 onShare = { dateLabel, slots, isEmergency ->
                                     val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
                                     shareScheduleText(context, shareTitle, text)
-                                }
+                                },
+                                placesCard = { PlacesCard(vm = vm) }
                             )
                         }
                     }

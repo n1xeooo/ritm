@@ -160,7 +160,6 @@ fun CityScreen(
                         shelters = vm.shelters, onOpenShelterMap = { onOpenShelterMap(false) }
                     )
                     "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
-                    "places" -> PlacesCard(vm = vm)
                     "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
                     "cinema" -> CinemaSummaryCard(days = vm.cinema, failed = vm.cinemaFailed, onOpen = onOpenCinema, lang = lang)
                 }
@@ -363,7 +362,7 @@ private fun AlertCard(
             )
         }
         // Укрытия — прямо здесь, отдельная карточка больше не нужна: сколько их, ближайшее и карта.
-        ShelterStrip(shelters, alertActive = state.active, lang = lang, onNearest = onFindShelter, onMap = onOpenShelterMap)
+        ShelterStrip(shelters, alertActive = state.active, lang = lang, onMap = onOpenShelterMap)
     }
 }
 
@@ -511,7 +510,6 @@ private fun ShelterStrip(
     shelters: List<Shelter>,
     alertActive: Boolean,
     lang: AppLanguage,
-    onNearest: () -> Unit,
     onMap: () -> Unit
 ) {
     val c = LocalRitmColors.current
@@ -531,10 +529,6 @@ private fun ShelterStrip(
         )
     }
     Spacer(Modifier.height(8.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        if (!alertActive) {
-            Chip(lang.tr("Ближайшее укрытие", "Найближче укриття"), true, onNearest, Modifier.weight(1f))
-        }
-        Chip(lang.tr("Карта укрытий", "Мапа укриттів"), false, onMap, Modifier.weight(1f))
-    }
+    // Одна кнопка: на карте есть «Де я? Найближчі укриття».
+    Chip(lang.tr("Укрытия на карте", "Укриття на мапі"), !alertActive, onMap, Modifier.fillMaxWidth())
 }

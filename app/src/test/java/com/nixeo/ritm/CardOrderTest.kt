@@ -9,7 +9,7 @@ class CardOrderTest {
         // «cinema» и неизвестная «old» не сохранены/лишние: неизвестное выкидывается, недостающее — в конец.
         val saved = listOf("transport", "old", "alert", "transport")
         assertEquals(
-            listOf("transport", "alert", "grid", "places", "cinema"),
+            listOf("transport", "alert", "grid", "cinema"),
             CardOrder.normalize(OrderArea.CITY, saved)
         )
         assertEquals(OrderArea.NOW.defaults, CardOrder.normalize(OrderArea.NOW, emptyList()))

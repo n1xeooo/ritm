@@ -66,7 +66,9 @@ fun ScheduleScreen(
     favorites: List<FavoritePlace> = emptyList(),
     /** Очередь, график которой догружается для сравнения. */
     compareLoading: String? = null,
-    onLoadCompare: (String, LocalDate) -> Unit = { _, _ -> }
+    onLoadCompare: (String, LocalDate) -> Unit = { _, _ -> },
+    /** «Світло в моїх місцях» — показывается после графика (на экране «Світло»). */
+    placesCard: (@Composable () -> Unit)? = null
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -241,6 +243,10 @@ fun ScheduleScreen(
                             }
                         }
                     }
+                }
+
+                if (placesCard != null) {
+                    item(key = "places") { placesCard() }
                 }
 
                 item(key = "compare") {

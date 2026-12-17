@@ -21,7 +21,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -91,13 +91,12 @@ fun RitmIconView(
         modifier
     }
     Box(
-        semanticsMod.drawWithCache {
-            val paths = buildIconPaths(icon)
+        // Контуры строятся при каждой отрисовке (это дёшево): закэшированные Path рендер иногда
+        // «терял» после сворачивания — оставалась одна заливка без линий.
+        semanticsMod.drawBehind {
             val k = size.width / 24f
-            onDrawBehind {
-                scale(k, pivot = Offset.Zero) {
-                    drawRitmIcon(icon, color, paths)
-                }
+            scale(k, pivot = Offset.Zero) {
+                drawRitmIcon(icon, color, buildIconPaths(icon))
             }
         }
     )

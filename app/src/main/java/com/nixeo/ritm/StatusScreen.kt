@@ -451,7 +451,7 @@ fun StatusScreen(
                             RitmIconView(RitmIcon.CALENDAR, c.accent, Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(
-                                lang.tr("Полный график · сегодня и завтра", "Повний графік · сьогодні й завтра"),
+                                lang.tr("График, места и сравнение", "Графік, місця й порівняння"),
                                 color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)
                             )
                             RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(16.dp).rotate(-90f))
