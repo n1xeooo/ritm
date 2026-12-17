@@ -786,9 +786,9 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Пришло сообщение от датчика (живая подписка) — сразу обновить состояние на экране. */
-    suspend fun onSensorEvent() {
+    suspend fun onSensorEvent(message: String? = null) {
         sensorCheckedAt = System.currentTimeMillis()
-        HomeSensor.checkAndNotify(getApplication(), storage)?.let { sensorState = it }
+        HomeSensor.checkAndNotify(getApplication(), storage, message)?.let { sensorState = it }
     }
 
     /** Опрос датчика, пока приложение открыто: не чаще раза в 30 секунд. */

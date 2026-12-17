@@ -138,7 +138,7 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 androidx.compose.runtime.snapshotFlow { vm.watchTopic }.collectLatest { topic ->
-                    if (topic != null) HomeSensor.stream(topic) { vm.onSensorEvent() }
+                    if (topic != null) HomeSensor.stream(topic) { message -> vm.onSensorEvent(message) }
                 }
             }
         }

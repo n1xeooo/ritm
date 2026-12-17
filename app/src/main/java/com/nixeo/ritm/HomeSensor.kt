@@ -77,6 +77,8 @@ object HomeSensor {
     private const val K_PUB_ON = "sensor_last_pub_on"
     private const val K_PUB_AT = "sensor_last_pub_at"
     private const val K_WATCH_LIVE = "watch_live"
+    /** Последнее сообщение, пришедшее по живой подписке (сырой JSON): история ntfy догоняет его с задержкой. */
+    private const val K_WATCH_LATEST = "watch_latest_msg"
 
     /** Отправки датчика живут дольше экрана и службы: своя область корутин. */
     private val publishScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -103,7 +105,7 @@ object HomeSensor {
         ?: newTopic().also { s.prefs.edit().putString(K_SENSOR_TOPIC, it).apply() }
     fun setSensor(s: RitmStorage, on: Boolean) = s.prefs.edit().putBoolean(K_SENSOR, on).apply()
     fun watchTopic(s: RitmStorage): String? = s.prefs.getString(K_WATCH_TOPIC, null)
-    fun setWatchTopic(s: RitmStorage, topic: String?) = s.prefs.edit().putString(K_WATCH_TOPIC, topic).remove(K_WATCH_LAST).apply()
+    fun setWatchTopic(s: RitmStorage, topic: String?) = s.prefs.edit().putString(K_WATCH_TOPIC, topic).remove(K_WATCH_LAST).remove(K_WATCH_LATEST).apply()
     fun watchNotify(s: RitmStorage) = s.prefs.getBoolean(K_WATCH_NOTIFY, true)
     fun setWatchNotify(s: RitmStorage, on: Boolean) = s.prefs.edit().putBoolean(K_WATCH_NOTIFY, on).apply()
     /** Следить за датчиком мгновенно и в фоне (служба с тихим уведомлением держит соединение с ntfy). */
@@ -164,7 +166,7 @@ object HomeSensor {
      * секунду. [onEvent] — при каждом подключении (догнать пропущенное) и на каждое сообщение.
      * Обрывы связи — переподключение с паузой 2…30 секунд. Работает, пока корутину не отменят.
      */
-    suspend fun stream(topic: String, onEvent: suspend () -> Unit) = withContext(Dispatchers.IO) {
+    suspend fun stream(topic: String, onEvent: suspend (message: String?) -> Unit) = withContext(Dispatchers.IO) {
         var backoff = 2_000L
         while (isActive) {
             try {
@@ -177,11 +179,11 @@ object HomeSensor {
                 val cancelHook = coroutineContext[kotlinx.coroutines.Job]?.invokeOnCompletion { runCatching { conn.disconnect() } }
                 try {
                     conn.inputStream.bufferedReader().use { reader ->
-                        onEvent()
+                        onEvent(null)
                         backoff = 2_000L
                         while (isActive) {
                             val line = reader.readLine() ?: break
-                            if ("\"event\":\"message\"" in line) onEvent()
+                            if ("\"event\":\"message\"" in line) onEvent(line)
                         }
                     }
                 } finally {
@@ -240,10 +242,11 @@ object HomeSensor {
 
     // --- наблюдатель ---
     /** Последнее состояние по теме за 12 часов; null — сообщений нет или нет связи. */
-    suspend fun poll(topic: String): SensorState? = withContext(Dispatchers.IO) {
+    suspend fun poll(topic: String, extra: String? = null): SensorState? = withContext(Dispatchers.IO) {
         runCatching {
             val text = httpRequest("$SERVER/$topic/json?poll=1&since=12h", accept = "application/x-ndjson") ?: return@runCatching null
-            parse(text)
+            // История ntfy.sh пополняется с задержкой в пару секунд — добавляем сообщение, пришедшее вживую.
+            parse(if (extra != null) text + "\n" + extra else text)
         }.getOrNull()
     }
 
@@ -276,13 +279,21 @@ object HomeSensor {
      * Проверка из фона и из приложения: если состояние дома сменилось с прошлой проверки —
      * уведомление «Вдома дали світло» (и в Telegram, если подключён).
      */
-    suspend fun checkAndNotify(context: Context, storage: RitmStorage = RitmStorage(context)): SensorState? = notifyLock.withLock {
-        checkAndNotifyLocked(context, storage)
-    }
+    suspend fun checkAndNotify(context: Context, storage: RitmStorage = RitmStorage(context), fresh: String? = null): SensorState? =
+        notifyLock.withLock {
+            // Запоминаем самое свежее живое сообщение — пока история его не догнала, оно главнее.
+            if (fresh != null) {
+                val saved = storage.prefs.getString(K_WATCH_LATEST, null)
+                val freshAt = parse(fresh)?.lastSeenMs ?: 0L
+                val savedAt = saved?.let { parse(it)?.lastSeenMs } ?: 0L
+                if (freshAt >= savedAt) storage.prefs.edit().putString(K_WATCH_LATEST, fresh).apply()
+            }
+            checkAndNotifyLocked(context, storage)
+        }
 
     private suspend fun checkAndNotifyLocked(context: Context, storage: RitmStorage): SensorState? {
         val topic = watchTopic(storage) ?: return null
-        val state = poll(topic) ?: return null
+        val state = poll(topic, storage.prefs.getString(K_WATCH_LATEST, null)) ?: return null
         val prev = storage.prefs.getString(K_WATCH_LAST, null)
         val now = if (state.powerOn) "on" else "off"
         storage.prefs.edit().putString(K_WATCH_LAST, now).apply()
@@ -454,8 +465,8 @@ class SensorWatchService : Service() {
         }
         if (job == null) {
             job = scope.launch {
-                HomeSensor.stream(topic) {
-                    HomeSensor.checkAndNotify(this@SensorWatchService, storage)?.let {
+                HomeSensor.stream(topic) { message ->
+                    HomeSensor.checkAndNotify(this@SensorWatchService, storage, message)?.let {
                         last = it
                         (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification())
                     }

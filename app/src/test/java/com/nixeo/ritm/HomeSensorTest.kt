@@ -58,4 +58,18 @@ class HomeSensorTest {
         assertNull(HomeSensor.normalizeTopic("hello"))
         assertNotNull(HomeSensor.normalizeTopic("ritm-abcdefghjkmn"))
     }
+
+    @Test
+    fun liveMessageWinsOverLaggingHistory() {
+        // История ntfy ещё не получила свежее «света нет», а живая подписка уже принесла его.
+        val history = """{"event":"message","time":100,"tags":["ritm-on","at-100000"]}"""
+        val live = """{"event":"message","time":200,"tags":["ritm-off","at-200000","changed"]}"""
+        val s = HomeSensor.parse(history + "\n" + live)!!
+        assertFalse(s.powerOn)
+        assertEquals(200_000L, s.sinceMs)
+        // Когда история догонит — то же сообщение дважды не ломает итог.
+        val caughtUp = HomeSensor.parse(history + "\n" + live + "\n" + live)!!
+        assertFalse(caughtUp.powerOn)
+        assertEquals(200_000L, caughtUp.sinceMs)
+    }
 }
