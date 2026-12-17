@@ -1,0 +1,34 @@
+name: Помилка
+description: Щось працює не так, як має
+labels: [помилка]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: Що сталося
+      description: Що ви робили і що пішло не так. Скриншот дуже допоможе — його можна просто вставити сюди.
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Що мало статися
+  - type: input
+    id: version
+    attributes:
+      label: Версія «Ритму»
+      description: Налаштування → «Про застосунок», внизу.
+      placeholder: 1.2.2
+    validations:
+      required: true
+  - type: input
+    id: phone
+    attributes:
+      label: Телефон і версія Android
+      placeholder: Realme 12, Android 14
+  - type: input
+    id: queue
+    attributes:
+      label: Черга
+      description: Якщо помилка в графіку.
+      placeholder: "3.1"

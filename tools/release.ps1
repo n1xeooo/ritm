@@ -4,7 +4,7 @@
 # Что делает:
 #   1. Проверяет: чистое рабочее дерево, ветка main, есть ключ подписи, gh вошёл в GitHub, версия новее текущей.
 #   2. Ставит версию в app/build.gradle.kts, гоняет тесты и собирает подписанный APK.
-#   3. Коммитит «Версия X.Y.Z», ставит тег vX.Y.Z, отправляет main и тег на GitHub.
+#   3. Коммитит «Версія X.Y.Z», ставит тег vX.Y.Z, отправляет main и тег на GitHub.
 #   4. Создаёт релиз на GitHub с APK и описанием — приложения у людей увидят его сами.
 #
 # Нужно один раз: .\tools\create-release-key.ps1 и gh auth login.
@@ -112,7 +112,7 @@ Step "APK: $named ($sizeMb МБ)"
 
 # --- Git и релиз ---
 Step 'Коммит, тег и отправка на GitHub'
-git commit -q -am "Версия $Version"
+git commit -q -am "Версія $Version"
 git tag -a "v$Version" -m "Ритм $Version"
 git push -q origin main
 if ($LASTEXITCODE -ne 0) { Fail 'Не удалось отправить main. Коммит и тег созданы локально — повторите git push origin main --follow-tags.' }

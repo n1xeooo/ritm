@@ -1,6 +1,6 @@
-# Юнит-тесты и проверочная сборка на каждый push и pull request.
-# Ключ API и ключ подписи здесь не нужны: собирается debug-версия без них.
-name: Тесты
+# Юніт-тести й перевірочна збірка на кожен push і pull request.
+# Ключ API та ключ підпису тут не потрібні: збирається debug-версія без них.
+name: Тести
 
 on:
   push:
@@ -25,10 +25,10 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Тесты и сборка
+      - name: Тести та збірка
         run: ./gradlew testDebugUnitTest assembleDebug --console=plain
 
-      - name: Отчёт о тестах
+      - name: Звіт про тести
         if: failure()
         uses: actions/upload-artifact@v4
         with:

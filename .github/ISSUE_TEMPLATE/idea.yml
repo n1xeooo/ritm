@@ -1,0 +1,11 @@
+name: Ідея
+description: Запропонувати нову можливість чи покращення
+labels: [ідея]
+body:
+  - type: textarea
+    id: idea
+    attributes:
+      label: Що хотілося б
+      description: Опишіть, що саме має з'явитися і в якій ситуації це допоможе.
+    validations:
+      required: true
