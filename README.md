@@ -5,6 +5,7 @@
 [![Остання версія](https://img.shields.io/github/v/release/n1xeooo/ritm?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=38bdf8)](https://github.com/n1xeooo/ritm/releases/latest)
 [![Тести](https://github.com/n1xeooo/ritm/actions/workflows/tests.yml/badge.svg)](https://github.com/n1xeooo/ritm/actions/workflows/tests.yml)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3ddc84?logo=android&logoColor=white)
+[![Ліцензія MIT](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-MIT-informational)](LICENSE)
 
 ### [⬇ Завантажити останню версію (APK)](https://github.com/n1xeooo/ritm/releases/latest)
 
@@ -90,3 +91,7 @@ Kotlin, Jetpack Compose, WorkManager; minSdk 28.
 ```
 
 Вони ж запускаються на GitHub під час кожного push і pull request. Як випустити нову версію — у [docs/RELEASING.md](docs/RELEASING.md).
+
+## Ліцензія
+
+Код розповсюджується за ліцензією [MIT](LICENSE): його можна вільно використовувати, змінювати й поширювати, зберігаючи повідомлення про авторство. Ліцензія стосується лише коду застосунку — дані з джерел вище належать їхнім власникам і використовуються за їхніми умовами.
