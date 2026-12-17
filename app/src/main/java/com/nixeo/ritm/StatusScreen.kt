@@ -157,21 +157,6 @@ fun StatusScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 8.dp)
         ) {
-            if (favorites.isNotEmpty()) {
-                item(key = "favorites_strip") {
-                    FavoritePlacesStrip(
-                        favorites = favorites,
-                        activeQueue = queue,
-                        versions = versions,
-                        today = todayDate,
-                        now = now,
-                        onSelect = onSelectQueue,
-                        onManage = onAddPlace,
-                        onSyncAll = onSyncAllPlaces
-                    )
-                }
-            }
-
             if (update != null) {
                 item(key = "app_update") {
                     UpdateCard(update, updateState, onUpdate = onUpdate, onCancel = onCancelUpdate, onDismiss = onDismissUpdate)
@@ -472,76 +457,6 @@ fun StatusScreen(
                 NewsBlock(items = news, loading = newsLoading, nowMs = nowMinuteMs, onOpen = onOpenArticle)
             }
 
-        }
-    }
-}
-
-@Composable
-private fun FavoritePlacesStrip(
-    favorites: List<FavoritePlace>,
-    activeQueue: String,
-    versions: List<ScheduleVersion>,
-    today: LocalDate,
-    now: LocalTime,
-    onSelect: (String) -> Unit,
-    onManage: () -> Unit,
-    onSyncAll: () -> Unit
-) {
-    val c = LocalRitmColors.current
-    val strings = LocalRitmStrings.current
-    val nowSlot = currentSlotIndex(now)
-
-    LazyRow(
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        items(favorites, key = { it.queue }) { place ->
-            val v = latestFor(versions, place.queue, today)
-            val st = v?.queues?.get(place.queue)?.let { normalizeSlots(it)[nowSlot] }
-            val dotColor = when (st) {
-                SlotState.ON -> c.ok
-                SlotState.OUT -> c.danger
-                SlotState.MAYBE -> c.warning
-                null -> c.textSecondary
-            }
-            val selected = place.queue == activeQueue
-            // Название места — главное; номер очереди только у выбранного и приглушённо.
-            val name = place.label.ifBlank { "${strings.queueTitle} ${place.queue}" }
-            val spoken = "$name, ${strings.queueTitle.lowercase()} ${place.queue}"
-            Row(
-                modifier = Modifier
-                    .semantics(mergeDescendants = true) { contentDescription = spoken }
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(if (selected) c.accent.copy(alpha = 0.2f) else ritmTint(0.06f))
-                    .border(
-                        width = if (selected) 1.dp else 0.dp,
-                        color = if (selected) c.accent.copy(alpha = 0.6f) else Color.Transparent,
-                        shape = RoundedCornerShape(14.dp)
-                    )
-                    .clickable { onSelect(place.queue) }
-                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(dotColor))
-                Text(
-                    text = name,
-                    color = if (selected) c.accent else c.textPrimary,
-                    fontSize = 13.sp,
-                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal
-                )
-                if (selected && place.label.isNotBlank()) {
-                    Text(place.queue, color = c.accent.copy(alpha = 0.6f), fontSize = 12.sp)
-                }
-            }
-        }
-        item(key = "manage_places") {
-            IconChip(
-                icon = RitmIcon.PLUS,
-                selected = false,
-                onClick = onManage,
-                contentDescription = strings.addPlace
-            )
         }
     }
 }

@@ -37,6 +37,8 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -155,7 +157,6 @@ class MainActivity : ComponentActivity() {
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
             var showSensor by remember { mutableStateOf(false) }
-            var showPlacesMap by remember { mutableStateOf(false) }
             var showAddPlace by remember { mutableStateOf(false) }
             // true — поиск по адресу ищет очередь для нового места, основную очередь не трогает.
             var finderForPlace by remember { mutableStateOf(false) }
@@ -236,11 +237,13 @@ class MainActivity : ComponentActivity() {
 
                         Header(
                             queue = vm.queue,
-                            placeLabel = currentPlaceLabel,
-                            // На главной текущее место уже видно в полосе мест — не дублируем его в шапке.
-                            showQueue = !(vm.tab == 0 && vm.favorites.isNotEmpty()),
-                            onQueueClick = { showQueueSheet = true },
-                            onSettingsClick = { showSettings = true }
+                            favorites = vm.favorites,
+                            versions = vm.versions,
+                            onSelectQueue = vm::selectQueue,
+                            onOtherQueue = { showQueueSheet = true },
+                            onAddPlace = { showAddPlace = true },
+                            onSettingsClick = { showSettings = true },
+                            onNeedSchedules = vm::syncAllPlaces
                         )
 
                         AnimatedContent(
@@ -325,8 +328,7 @@ class MainActivity : ComponentActivity() {
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
                                     onOpenCinema = { showCinema = true },
-                                    onOpenTransport = { showTransport = true },
-                                    onOpenPlacesMap = { showPlacesMap = true }
+                                    onOpenTransport = { showTransport = true }
                                 )
                             }
                         }
@@ -432,10 +434,6 @@ class MainActivity : ComponentActivity() {
                         BugReportOverlay(onClose = { showBugReport = false })
                     }
 
-                    if (showPlacesMap) {
-                        PlacesMapOverlay(vm = vm, onClose = { showPlacesMap = false })
-                    }
-
                     if (showSensor) {
                         SensorSetupOverlay(vm = vm, onClose = { showSensor = false })
                     }
@@ -456,15 +454,36 @@ class MainActivity : ComponentActivity() {
 @Composable
 private fun Header(
     queue: String,
-    placeLabel: String?,
-    showQueue: Boolean,
-    onQueueClick: () -> Unit,
-    onSettingsClick: () -> Unit
+    favorites: List<FavoritePlace>,
+    versions: List<ScheduleVersion>,
+    onSelectQueue: (String) -> Unit,
+    onOtherQueue: () -> Unit,
+    onAddPlace: () -> Unit,
+    onSettingsClick: () -> Unit,
+    /** Открыли список, а у части мест ещё нет графика — догрузить. */
+    onNeedSchedules: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
-    // Коротко: название места, а если его нет — «Очередь 3.1».
-    val queueText = placeLabel?.takeIf { it.isNotBlank() } ?: "${strings.queueTitle} $queue"
+    val lang = strings.lang
+    var menuOpen by remember { mutableStateOf(false) }
+    // Точки состояния пересчитываются раз в минуту и при открытии списка.
+    var minute by remember { mutableStateOf(System.currentTimeMillis() / 60_000L) }
+    LaunchedEffect(Unit) {
+        while (true) {
+            kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
+            minute = System.currentTimeMillis() / 60_000L
+        }
+    }
+    val placeLabel = favorites.firstOrNull { it.queue == queue }?.label?.takeIf { it.isNotBlank() }
+    // Текущая очередь всегда первая; если она не среди мест — показываем её отдельно.
+    val entries = remember(queue, favorites, versions, minute, menuOpen) {
+        val list = if (favorites.any { it.queue == queue }) favorites else listOf(FavoritePlace(queue)) + favorites
+        placeStatuses(list, versions)
+    }
+    val currentState = entries.firstOrNull { it.place.queue == queue }?.state
+    // Коротко: название места, а если его нет — «Черга 3.1».
+    val queueText = placeLabel ?: "${strings.queueTitle} $queue"
 
     Row(verticalAlignment = Alignment.CenterVertically) {
         OrbitArcLogo(accent = c.accent, modifier = Modifier.size(34.dp))
@@ -472,27 +491,81 @@ private fun Header(
         Text(strings.appName, color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
         Spacer(Modifier.width(10.dp))
 
-        // Очередь занимает свободное место слева, кнопка настроек всегда у правого края.
+        // Глобальный выпадающий список очередей и мест: один на всех вкладках.
         Box(Modifier.weight(1f)) {
-        if (showQueue) Row(
-            modifier = Modifier
-                .clip(RoundedCornerShape(14.dp))
-                .background(c.accent.copy(alpha = 0.14f))
-                .clickable(role = Role.Button, onClick = onQueueClick)
-                .padding(horizontal = 10.dp, vertical = 6.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(4.dp)
-        ) {
-            Text(
-                text = queueText,
-                color = c.accent,
-                fontSize = 13.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(14.dp))
-        }
+            Row(
+                modifier = Modifier
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(c.accent.copy(alpha = 0.14f))
+                    .clickable(role = Role.Button) {
+                        menuOpen = true
+                        if (entries.any { it.state == null }) onNeedSchedules()
+                    }
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(currentState, c)))
+                Text(
+                    text = queueText,
+                    color = c.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f, fill = false)
+                )
+                if (placeLabel != null) Text(queue, color = c.accent.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1)
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(14.dp))
+            }
+            androidx.compose.material3.DropdownMenu(
+                expanded = menuOpen,
+                onDismissRequest = { menuOpen = false },
+                shape = RoundedCornerShape(16.dp),
+                containerColor = if (c.light) Color(0xFFF7F9FC) else if (c.amoled) Color(0xFF0B0F17) else Color(0xFF172231),
+                modifier = Modifier.widthIn(min = 230.dp)
+            ) {
+                entries.forEach { s ->
+                    val selected = s.place.queue == queue
+                    androidx.compose.material3.DropdownMenuItem(
+                        leadingIcon = { Box(Modifier.size(10.dp).clip(CircleShape).background(stateColor(s.state, c))) },
+                        text = {
+                            Column {
+                                Text(
+                                    s.place.label.ifBlank { "${strings.queueTitle} ${s.place.queue}" },
+                                    color = if (selected) c.accent else c.textPrimary, fontSize = 14.sp,
+                                    fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1
+                                )
+                                val sub = listOfNotNull(
+                                    s.place.queue.takeIf { s.place.label.isNotBlank() },
+                                    s.state?.let { strings.stateLabel(it) + (s.nextChangeTime?.let { t -> " до $t" } ?: "") }
+                                ).joinToString(" · ")
+                                if (sub.isNotEmpty()) Text(sub, color = c.textSecondary, fontSize = 12.sp, maxLines = 1)
+                            }
+                        },
+                        trailingIcon = if (selected) {
+                            { RitmIconView(RitmIcon.CHECK, c.accent, Modifier.size(16.dp)) }
+                        } else null,
+                        onClick = {
+                            menuOpen = false
+                            if (!selected) onSelectQueue(s.place.queue)
+                        }
+                    )
+                }
+                androidx.compose.material3.HorizontalDivider(
+                    Modifier.padding(vertical = 4.dp), color = c.textSecondary.copy(alpha = 0.2f)
+                )
+                androidx.compose.material3.DropdownMenuItem(
+                    leadingIcon = { RitmIconView(RitmIcon.HOUSE, c.textSecondary, Modifier.size(16.dp)) },
+                    text = { Text(lang.tr("Другая очередь…", "Інша черга…"), color = c.textPrimary, fontSize = 14.sp) },
+                    onClick = { menuOpen = false; onOtherQueue() }
+                )
+                androidx.compose.material3.DropdownMenuItem(
+                    leadingIcon = { RitmIconView(RitmIcon.PLUS, c.textSecondary, Modifier.size(16.dp)) },
+                    text = { Text(strings.addPlace, color = c.textPrimary, fontSize = 14.sp) },
+                    onClick = { menuOpen = false; onAddPlace() }
+                )
+            }
         }
 
         // Обновление — жестом «потянуть вниз» на экранах, тема — в настройках: в шапке только очередь и настройки.

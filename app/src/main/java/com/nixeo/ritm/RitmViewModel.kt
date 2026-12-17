@@ -192,12 +192,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         refreshOutsideViews()
     }
 
-    /** Отметить место на карте (или убрать отметку — null). */
-    fun setPlaceLocation(targetQueue: String, lat: Double?, lon: Double?) {
-        favorites = favorites.map { if (it.queue == targetQueue) it.copy(lat = lat, lon = lon) else it }
-        storage.saveFavorites(favorites)
-    }
-
     fun removeFavorite(targetQueue: String) {
         favorites = favorites.filterNot { it.queue == targetQueue }
         storage.saveFavorites(favorites)

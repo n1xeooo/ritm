@@ -86,7 +86,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
             Text(
                 when {
                     loading -> lang.tr("Загружаем сообщения…", "Завантажуємо повідомлення…")
-                    checked -> lang.tr("За последние 32 часа Укренерго ничего не писало о Полтавщине.", "За останні 32 години Укренерго нічого не писало про Полтавщину.")
+                    checked -> lang.tr("Свежих сообщений о Полтавщине нет.", "Свіжих повідомлень про Полтавщину немає.")
                     else -> lang.tr("Не удалось загрузить — нет связи.", "Не вдалося завантажити — немає зв'язку.")
                 },
                 color = c.textSecondary, fontSize = 13.sp
@@ -98,11 +98,6 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
             Spacer(Modifier.width(8.dp))
             Text(levelText, color = if (level == GridLevel.UNKNOWN) c.textPrimary else levelColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
-        Spacer(Modifier.height(2.dp))
-        Text(
-            lang.tr("О Полтавщине и всей стране · за 32 часа", "Про Полтавщину й усю країну · за 32 години"),
-            color = c.textSecondary, fontSize = 12.sp
-        )
         if (posts.take(3).any { GridStatus.mentionsPoltava(it.text) }) {
             Spacer(Modifier.height(4.dp))
             Text(
