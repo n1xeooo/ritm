@@ -209,27 +209,16 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
                     modifier = Modifier.weight(1f).fillMaxWidth()
                 )
             } else {
-                Row(
-                    Modifier.padding(horizontal = 18.dp, vertical = 2.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    LegendDot(Color(0xFF16A34A))
-                    Spacer(Modifier.width(4.dp))
-                    Text(lang.tr("прямое направление", "прямий напрямок", "outbound", "Hinfahrt", "往路", "الاتجاه الذهاب", "כיוון הלוך"), color = c.textSecondary, fontSize = 11.sp)
-                    Spacer(Modifier.width(12.dp))
-                    LegendDot(Color(0xFF0284C7))
-                    Spacer(Modifier.width(4.dp))
-                    Text(lang.tr("обратное", "зворотний", "inbound", "Rückfahrt", "復路", "الإياب", "חזור"), color = c.textSecondary, fontSize = 11.sp)
-                }
+                // Легенда, кнопки и статус — внутри карты, чтобы она занимала всё окно.
                 Box(
                     Modifier
                         .weight(1f)
                         .fillMaxWidth()
-                        .padding(10.dp)
-                        .clip(RoundedCornerShape(20.dp))
-                        .border(1.dp, ritmTint(0.18f), RoundedCornerShape(20.dp))
+                        .padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = 4.dp)
+                        .clip(RoundedCornerShape(22.dp))
+                        .border(1.dp, ritmTint(0.14f), RoundedCornerShape(22.dp))
                 ) {
-                    TransportMap(selectedId = route.id, lang = lang)
+                    TransportMap(selectedId = route.id, lang = lang, dark = !c.light)
                 }
             }
         }
@@ -323,17 +312,12 @@ private fun RouteRow(line: TransportLine, lang: AppLanguage, onClick: () -> Unit
     }
 }
 
-@Composable
-private fun LegendDot(color: Color) {
-    Box(Modifier.size(10.dp).clip(CircleShape).background(color))
-}
-
 /** WebView с картой; при смене маршрута вызывает в странице ritmSelect(id) без перезагрузки карты. */
 @Composable
-private fun TransportMap(selectedId: String?, lang: AppLanguage) {
+private fun TransportMap(selectedId: String?, lang: AppLanguage, dark: Boolean) {
     val holder = remember { MapHolder() }
     val lifecycleOwner = LocalLifecycleOwner.current
-    val html = remember(lang) { transportMapHtml(lang) }
+    val html = remember(lang, dark) { transportMapHtml(lang, dark) }
 
     // Свёрнутое приложение не опрашивает сайт: таймеры страницы на паузе.
     DisposableEffect(lifecycleOwner) {
@@ -365,6 +349,8 @@ private fun TransportMap(selectedId: String?, lang: AppLanguage) {
             WebView(ctx).apply {
                 settings.javaScriptEnabled = true
                 settings.domStorageEnabled = true
+                // Пока страница грузится — цвет фона карты, а не белая вспышка.
+                setBackgroundColor(if (dark) 0xFF0E1626.toInt() else 0xFFE9EEF4.toInt())
                 webViewClient = object : WebViewClient() {
                     override fun onPageFinished(view: WebView, url: String?) {
                         holder.ready = true
@@ -373,12 +359,16 @@ private fun TransportMap(selectedId: String?, lang: AppLanguage) {
                 }
                 holder.webView = this
                 holder.selected = selectedId
-                // Базовый адрес — сайт gps.poltava.ua: скрипт карты обращается к его данным напрямую.
-                loadDataWithBaseURL("https://gps.poltava.ua/", html, "text/html", "utf-8", null)
+                holder.load(this, html)
             }
         },
         update = { view ->
-            if (holder.selected != selectedId || !holder.applied) {
+            if (holder.html != html) {
+                // Сменилась тема или язык — перезагружаем страницу, выбранный маршрут восстановится.
+                view.setBackgroundColor(if (dark) 0xFF0E1626.toInt() else 0xFFE9EEF4.toInt())
+                holder.selected = selectedId
+                holder.load(view, html)
+            } else if (holder.selected != selectedId || !holder.applied) {
                 holder.selected = selectedId
                 holder.apply(view)
             }
@@ -391,6 +381,15 @@ private class MapHolder {
     var ready = false
     var applied = false
     var selected: String? = null
+    var html: String? = null
+
+    /** Базовый адрес — сайт gps.poltava.ua: скрипт карты обращается к его данным напрямую. */
+    fun load(view: WebView, page: String) {
+        html = page
+        ready = false
+        applied = false
+        view.loadDataWithBaseURL("https://gps.poltava.ua/", page, "text/html", "utf-8", null)
+    }
 
     fun apply(view: WebView) {
         if (!ready) return
@@ -400,19 +399,23 @@ private class MapHolder {
     }
 }
 
-/** Страница карты: OpenStreetMap + Leaflet, данные — с gps.poltava.ua. */
-private fun transportMapHtml(lang: AppLanguage): String {
+/** Страница карты: OpenStreetMap + Leaflet в стиле приложения, данные — с gps.poltava.ua. */
+private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
     val t = JSONObject().apply {
-        put("trol", lang.tr("Троллейбус", "Тролейбус", "Trolleybus", "Oberleitungsbus", "トロリーバス", "ترولي باص", "טרוליבוס"))
-        put("bus", lang.tr("Автобус", "Автобус", "Bus", "Bus", "バス", "حافلة", "אוטובוס"))
-        put("board", lang.tr("борт", "борт", "vehicle", "Fahrzeug", "車両", "مركبة", "רכב"))
-        put("speed", lang.tr("км/ч", "км/год", "km/h", "km/h", "km/h", "كم/س", "קמ״ש"))
-        put("updated", lang.tr("Обновлено", "Оновлено", "Updated", "Aktualisiert", "更新", "تم التحديث", "עודכן"))
-        put("signal", lang.tr("сигнал", "сигнал", "signal", "Signal", "信号", "الإشارة", "אות"))
-        put("offline", lang.tr("Нет связи с gps.poltava.ua, повторяю…", "Немає зв'язку з gps.poltava.ua, повторюю…", "No connection to gps.poltava.ua, retrying…", "Keine Verbindung zu gps.poltava.ua, neuer Versuch…", "gps.poltava.ua に接続できません。再試行中…", "لا اتصال بـ gps.poltava.ua، جارٍ إعادة المحاولة…", "אין חיבור ל‑gps.poltava.ua, מנסה שוב…"))
-        put("noCars", lang.tr("Машин с координатами сейчас нет", "Машин з координатами зараз немає", "No vehicles with coordinates right now", "Derzeit keine Fahrzeuge mit Koordinaten", "現在、位置情報のある車両はありません", "لا مركبات بإحداثيات حاليًا", "אין כרגע כלי רכב עם מיקום"))
-        put("loading", lang.tr("Загружаю…", "Завантажую…", "Loading…", "Lädt…", "読み込み中…", "جارٍ التحميل…", "טוען…"))
-        put("tiles", lang.tr("Плитки карты не загружаются — проверьте интернет", "Плитки карти не завантажуються — перевірте інтернет", "Map tiles aren't loading — check your connection", "Kartenkacheln laden nicht — Verbindung prüfen", "地図タイルを読み込めません。接続を確認してください", "لا تُحمَّل مربعات الخريطة — تحقق من الاتصال", "אריחי המפה לא נטענים — בדקו את החיבור"))
+        put("trol", lang.tr("Троллейбус", "Тролейбус"))
+        put("bus", lang.tr("Автобус", "Автобус"))
+        put("board", lang.tr("Борт", "Борт"))
+        put("speed", lang.tr("км/ч", "км/год"))
+        put("live", lang.tr("Онлайн", "Наживо"))
+        put("signal", lang.tr("Сигнал", "Сигнал"))
+        put("offline", lang.tr("Нет связи, повторяю…", "Немає зв'язку, повторюю…"))
+        put("noCars", lang.tr("Сейчас нет машин на линии", "Зараз немає машин на лінії"))
+        put("loading", lang.tr("Загружаю…", "Завантажую…"))
+        put("tiles", lang.tr("Карта не загружается — проверьте интернет", "Мапа не завантажується — перевірте інтернет"))
+        put("fwd", lang.tr("Прямое", "Прямий"))
+        put("back", lang.tr("Обратное", "Зворотний"))
+        put("fit", lang.tr("Показать весь маршрут", "Показати весь маршрут"))
+        put("stop", lang.tr("Остановка", "Зупинка"))
     }.toString()
     return """<!doctype html>
 <html><head>
@@ -421,45 +424,96 @@ private fun transportMapHtml(lang: AppLanguage): String {
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
 <style>
-  html, body { height: 100%; margin: 0; background: #e5e7eb; }
-  #map { position: absolute !important; top: 0; left: 0; right: 0; bottom: 0; background: #e5e7eb; }
-  #status { position: absolute; z-index: 1000; left: 8px; top: 8px; max-width: 70%;
-            padding: 4px 10px; border-radius: 10px; background: rgba(15,23,42,.78); color: #fff;
-            font: 12px/1.3 sans-serif; pointer-events: none; }
-  .veh { width: 26px; height: 26px; border-radius: 50%; border: 2px solid #fff; box-sizing: border-box;
-         color: #fff; font: 700 10px/22px sans-serif; text-align: center; box-shadow: 0 1px 4px rgba(0,0,0,.45);
-         position: relative; }
-  .veh .arr { position: absolute; left: 50%; top: 50%; width: 0; height: 0; margin: -19px 0 0 -5px;
-              border-left: 5px solid transparent; border-right: 5px solid transparent; border-bottom: 7px solid #111827;
-              transform-origin: 5px 19px; }
-  .p { font: 13px/1.35 sans-serif; }
-  .p b { font-size: 14px; }
+  :root { --bg:#0e1626; --glass:rgba(17,26,42,.78); --solid:#151f31; --fg:#eef2f7; --sub:#94a3b8; --line:rgba(255,255,255,.10);
+          --blue:#38bdf8; --green:#22c55e; --case:#0b1220; --stop:#0e1626; }
+  body.light { --bg:#e9eef4; --glass:rgba(255,255,255,.86); --solid:#ffffff; --fg:#0f172a; --sub:#64748b; --line:rgba(15,23,42,.08);
+          --blue:#0284c7; --green:#16a34a; --case:#ffffff; --stop:#ffffff; }
+  html, body { height:100%; margin:0; background:var(--bg); -webkit-tap-highlight-color:transparent;
+               font-family: system-ui, Roboto, 'Segoe UI', sans-serif; }
+  #map { position:absolute !important; top:0; left:0; right:0; bottom:0; background:var(--bg); }
+  /* Подписи и кнопки — fixed: WebView создаётся с нулевой высотой, и «bottom» от тела страницы уезжает за край. */
+  /* Тёмная тема: та же карта OSM, но перекрашенная под приложение; светлая — приглушённая, чтобы маршрут читался. */
+  body.dark .leaflet-tile-pane { filter: invert(1) hue-rotate(180deg) brightness(.95) contrast(.86) saturate(.45); }
+  body.light .leaflet-tile-pane { filter: saturate(.4) contrast(.94) brightness(1.04); }
+  .glass { background:var(--glass); color:var(--fg); border:1px solid var(--line);
+           -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px); box-shadow:0 6px 18px rgba(0,0,0,.22); }
+  #legend { position:fixed; z-index:1000; left:10px; top:10px; display:flex; gap:6px; pointer-events:none; }
+  .chip { display:flex; align-items:center; gap:6px; padding:6px 11px; border-radius:999px; font-size:12px; font-weight:500; }
+  .chip i { width:9px; height:9px; border-radius:50%; display:inline-block; }
+  #status { position:fixed; z-index:1000; left:10px; bottom:10px; max-width:62%; pointer-events:none; }
+  #status .dot { flex:none; width:8px; height:8px; border-radius:50%; background:var(--sub); }
+  #status.live .dot { background:#22c55e; animation:pulse 2s infinite; }
+  #status.err .dot { background:#ef4444; }
+  #status span { white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+  @keyframes pulse { 0% { box-shadow:0 0 0 0 rgba(34,197,94,.6); } 70% { box-shadow:0 0 0 7px rgba(34,197,94,0); } 100% { box-shadow:0 0 0 0 rgba(34,197,94,0); } }
+  #ctrls { position:fixed; z-index:1000; right:10px; bottom:26px; display:flex; flex-direction:column; border-radius:16px; overflow:hidden; }
+  #ctrls button { width:44px; height:44px; border:0; padding:0; background:transparent; color:var(--fg);
+                  display:flex; align-items:center; justify-content:center; }
+  #ctrls button:active { background:var(--line); }
+  #ctrls button + button { border-top:1px solid var(--line); }
+  #ctrls svg { width:20px; height:20px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  .leaflet-control-attribution { background:var(--glass) !important; color:var(--sub) !important; font-size:9px !important;
+                                 margin:0 16px 6px 0 !important; padding:1px 7px !important; border-radius:8px; }
+  .leaflet-control-attribution a { color:var(--sub) !important; }
+  .leaflet-popup-content-wrapper, .leaflet-popup-tip { background:var(--solid); color:var(--fg); box-shadow:0 8px 24px rgba(0,0,0,.28); }
+  .leaflet-popup-content-wrapper { border-radius:16px; }
+  .leaflet-popup-content { margin:12px 16px; }
+  .leaflet-container a.leaflet-popup-close-button { color:var(--sub); }
+  .p { font-size:13px; line-height:1.45; }
+  .p b { font-size:15px; display:block; margin-bottom:2px; }
+  .p span { color:var(--sub); }
+  /* Машина — «капля»: острый угол смотрит по ходу движения, номер всегда ровно. */
+  .veh { width:32px; height:32px; position:relative; }
+  .veh .tear { position:absolute; left:0; top:0; width:32px; height:32px; box-sizing:border-box;
+               border:2.5px solid #fff; border-radius:0 50% 50% 50%; box-shadow:0 3px 8px rgba(0,0,0,.35); }
+  .veh .tear.round { border-radius:50%; }
+  .veh .num { position:absolute; left:0; top:0; width:32px; height:32px; color:#fff; text-align:center;
+              font:700 12px/32px system-ui, Roboto, sans-serif; text-shadow:0 1px 1px rgba(0,0,0,.25); }
 </style>
-</head><body>
-<div id="map"></div><div id="status"></div>
+</head><body class="__THEME__">
+<div id="map"></div>
+<div id="legend">
+  <div class="chip glass"><i id="lf"></i><span id="lft"></span></div>
+  <div class="chip glass"><i id="lb"></i><span id="lbt"></span></div>
+</div>
+<div id="status" class="chip glass"><div class="dot"></div><span></span></div>
+<div id="ctrls" class="glass">
+  <button id="zin" aria-label="+"><svg viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></svg></button>
+  <button id="zout" aria-label="−"><svg viewBox="0 0 24 24"><path d="M5 12h14"/></svg></button>
+  <button id="fit"><svg viewBox="0 0 24 24"><path d="M4 9V5h4M20 9V5h-4M4 15v4h4M20 15v4h-4"/><circle cx="12" cy="12" r="2.5"/></svg></button>
+</div>
 <script>
 var T = __LABELS__;
-var map = L.map('map', { zoomControl: true }).setView([49.5883, 34.5514], 13);
+var css = getComputedStyle(document.body);
+var BLUE = css.getPropertyValue('--blue').trim(), GREEN = css.getPropertyValue('--green').trim();
+var CASE = css.getPropertyValue('--case').trim(), STOP = css.getPropertyValue('--stop').trim();
+document.getElementById('lf').style.background = GREEN; document.getElementById('lft').textContent = T.fwd;
+document.getElementById('lb').style.background = BLUE; document.getElementById('lbt').textContent = T.back;
+document.getElementById('fit').setAttribute('aria-label', T.fit);
+
+var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25 }).setView([49.5883, 34.5514], 13);
+map.attributionControl.setPrefix(false);
 L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
   maxZoom: 19, attribution: '&copy; OpenStreetMap'
-}).on('tileerror', function () { status(T.tiles); }).addTo(map);
+}).on('tileerror', function () { status(T.tiles, 'err'); }).addTo(map);
+document.getElementById('zin').onclick = function () { autoFit = false; map.zoomIn(); };
+document.getElementById('zout').onclick = function () { autoFit = false; map.zoomOut(); };
+document.getElementById('fit').onclick = function () { autoFit = true; fitAll(true); };
 
 /* WebView мог получить размер уже после создания карты — пересчитываем размер. */
 function fixSize() {
   try {
     var m = document.getElementById('map');
     if (m.clientHeight === 0 && innerHeight > 0) {
-      m.style.position = 'absolute';
-      m.style.top = '0'; m.style.left = '0';
       m.style.width = innerWidth + 'px'; m.style.height = innerHeight + 'px';
     }
     map.invalidateSize(false);
+    if (autoFit) fitAll(false);
   } catch (e) {}
 }
 window.addEventListener('resize', fixSize);
 if (window.ResizeObserver) { new ResizeObserver(fixSize).observe(document.getElementById('map')); }
 [100, 400, 1000, 2500].forEach(function (ms) { setTimeout(fixSize, ms); });
-window.onerror = function (msg) { status('JS: ' + msg); };
 
 var pathLayer = L.layerGroup().addTo(map);
 var stopLayer = L.layerGroup().addTo(map);
@@ -467,32 +521,23 @@ var carLayer = L.layerGroup().addTo(map);
 var current = undefined;   // выбранный маршрут (id) или null — все
 var timer = null;
 var generation = 0;        // защита от ответов для уже не выбранного маршрута
+var routeBounds = null;
+// Пока человек не двигал карту сам — держим весь маршрут в кадре (и после смены размера окна).
+var autoFit = true;
+map.on("dragstart", function () { autoFit = false; });
 
-var lastStatus = '';
-function diagText() {
-  try {
-    var m = document.getElementById('map'), cs = getComputedStyle(m);
-    return 'b5 L' + L.version + ' win ' + innerWidth + 'x' + innerHeight + ' map ' + m.clientWidth + 'x' + m.clientHeight +
-      ' css ' + (cs.overflow === 'hidden' ? 'ok' : 'NO') + ' tiles ' + document.querySelectorAll('.leaflet-tile-loaded').length + '/' +
-      document.querySelectorAll('.leaflet-tile').length + ' ctrl ' + document.querySelectorAll('.leaflet-control-zoom').length;
-  } catch (e) { return 'diag err ' + e; }
-}
-function status(text) {
-  if (text !== undefined) lastStatus = text || '';
+function status(text, kind) {
   var el = document.getElementById('status');
-  var m = document.getElementById('map');
-  var broken = m.clientHeight === 0 || document.querySelectorAll('.leaflet-tile-loaded').length === 0;
-  if (m.clientHeight === 0) fixSize();
-  el.textContent = lastStatus + (broken ? '\n' + diagText() : '');
-  el.style.whiteSpace = 'pre-line';
-  el.style.display = el.textContent ? 'block' : 'none';
+  el.className = 'chip glass ' + (kind || '');
+  el.querySelector('span').textContent = text || '';
+  el.style.display = text ? 'flex' : 'none';
 }
-setInterval(function () { status(); }, 1000);
 function esc(s) {
   return String(s).replace(/[&<>"]/g, function (ch) {
     return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[ch];
   });
 }
+function hhmm(d) { return d.toTimeString().slice(0, 5); }
 function hhmmss(d) { return d.toTimeString().slice(0, 8); }
 function getJson(url) {
   return fetch(url, { cache: 'no-store' }).then(function (r) {
@@ -503,9 +548,13 @@ function getJson(url) {
 function kindOf(id) { return id.indexOf('pt_trol') === 0 ? 'trol' : 'bus'; }
 function numberOf(id) { return id.replace(/^pt_(trol|bus)/, ''); }
 function colorOf(row) {
-  if (row.color === 'green') return '#16a34a';
-  if (row.color === 'blue') return '#0284c7';
-  return '#6b7280';
+  if (row.color === 'green') return GREEN;
+  if (row.color === 'blue') return BLUE;
+  return '#64748b';
+}
+function fitAll(animate) {
+  if (routeBounds) map.fitBounds(routeBounds, { padding: [40, 40], animate: animate });
+  else map.setView([49.5883, 34.5514], 13, { animate: animate });
 }
 
 /** Машины с действительными координатами: X — широта, Y — долгота; X=10000 — нет сигнала. */
@@ -523,23 +572,25 @@ function drawCars(list) {
   list.forEach(function (item) {
     var r = item.row, id = item.id;
     var num = numberOf(id);
-    var dir = (+r.Dir || 0);
+    var hasDir = r.Dir !== undefined && r.Dir !== null && r.Dir !== '';
+    var rot = ((+r.Dir || 0) + 45);
     var icon = L.divIcon({
       className: '',
-      iconSize: [26, 26],
-      iconAnchor: [13, 13],
-      html: '<div class="veh" style="background:' + colorOf(r) + '">' +
-            '<div class="arr" style="transform:rotate(' + dir + 'deg)"></div>' + esc(num) + '</div>'
+      iconSize: [32, 32],
+      iconAnchor: [16, 16],
+      popupAnchor: [0, -14],
+      html: '<div class="veh"><div class="tear' + (hasDir ? '' : ' round') + '" style="background:' + colorOf(r) +
+            (hasDir ? ';transform:rotate(' + rot + 'deg)' : '') + '"></div><div class="num">' + esc(num) + '</div></div>'
     });
     var board = String(r.CarName || '').split('_pt').join('');
     var when = r.Timestamp ? hhmmss(new Date(r.Timestamp * 1000)) : '';
     var popup = '<div class="p"><b>' + (kindOf(id) === 'trol' ? T.trol : T.bus) + ' ' + esc(num) + '</b>' +
-      (board ? '<br>' + T.board + ' ' + esc(board) : '') +
-      '<br>' + Math.round(+r.speed || 0) + ' ' + T.speed +
-      (when ? '<br>' + T.signal + ': ' + when : '') + '</div>';
+      (board ? '<span>' + T.board + '</span> ' + esc(board) + '<br>' : '') +
+      Math.round(+r.speed || 0) + ' ' + T.speed +
+      (when ? '<br><span>' + T.signal + '</span> ' + when : '') + '</div>';
     L.marker([+r.X, +r.Y], { icon: icon, zIndexOffset: 1000 }).addTo(carLayer).bindPopup(popup);
   });
-  status(list.length ? T.updated + ' ' + hhmmss(new Date()) : T.noCars);
+  if (list.length) status(T.live + ' · ' + hhmm(new Date()), 'live'); else status(T.noCars, '');
 }
 
 /** Один маршрут: машины раз в 5 секунд, как на сайте. */
@@ -548,7 +599,7 @@ function pollRoute(id, gen) {
     if (gen !== generation) return;
     drawCars(validCars(data.rows).map(function (row) { return { id: id, row: row }; }));
   }).catch(function () {
-    if (gen === generation) status(T.offline);
+    if (gen === generation) status(T.offline, 'err');
   });
 }
 
@@ -568,7 +619,7 @@ function pollAll(gen) {
     if (gen !== generation) return;
     drawCars([].concat.apply([], lists));
   }).catch(function () {
-    if (gen === generation) status(T.offline);
+    if (gen === generation) status(T.offline, 'err');
   });
 }
 
@@ -583,18 +634,23 @@ function drawPath(id, gen) {
       cur.pts.push([+p.lat, +p.lng]);
     });
     var all = [];
+    // Сначала подложка (обводка) под обоими направлениями, затем цветные линии сверху.
     runs.forEach(function (run) {
-      L.polyline(run.pts, { color: run.dir === 'f' ? '#0284c7' : '#16a34a', weight: 5, opacity: 0.85 }).addTo(pathLayer);
+      L.polyline(run.pts, { color: CASE, weight: 10, opacity: 0.9, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(pathLayer);
+    });
+    runs.forEach(function (run) {
+      L.polyline(run.pts, { color: run.dir === 'f' ? BLUE : GREEN, weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(pathLayer);
       all = all.concat(run.pts);
     });
-    if (all.length) map.fitBounds(all, { padding: [24, 24] });
+    routeBounds = all.length ? L.latLngBounds(all) : null;
+    fitAll(false);
   }).catch(function () {});
   getJson('stops.php?act=stops&id=' + encodeURIComponent(id)).then(function (stops) {
     if (gen !== generation) return;
     stopLayer.clearLayers();
     (stops || []).forEach(function (s) {
-      L.circleMarker([+s.lat, +s.lng], { radius: 5, color: '#111827', weight: 2, fillColor: '#ffffff', fillOpacity: 1 })
-        .addTo(stopLayer).bindPopup('<div class="p"><b>' + esc(s.name) + '</b></div>');
+      L.circleMarker([+s.lat, +s.lng], { radius: 4, color: '#64748b', weight: 2, fillColor: STOP, fillOpacity: 1 })
+        .addTo(stopLayer).bindPopup('<div class="p"><span>' + T.stop + '</span><b>' + esc(s.name) + '</b></div>');
     });
   }).catch(function () {});
 }
@@ -606,17 +662,19 @@ window.ritmSelect = function (id) {
   var gen = generation;
   if (timer) clearInterval(timer);
   pathLayer.clearLayers(); stopLayer.clearLayers(); carLayer.clearLayers();
-  status(T.loading);
+  routeBounds = null;
+  autoFit = true;
+  status(T.loading, '');
   if (id) {
     drawPath(id, gen);
     pollRoute(id, gen);
     timer = setInterval(function () { pollRoute(id, gen); }, 5000);
   } else {
-    map.setView([49.5883, 34.5514], 13);
+    fitAll(false);
     pollAll(gen);
     timer = setInterval(function () { pollAll(gen); }, 15000);
   }
 };
 </script>
-</body></html>""".replace("__LABELS__", t)
+</body></html>""".replace("__LABELS__", t).replace("__THEME__", if (dark) "dark" else "light")
 }
