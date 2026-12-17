@@ -152,6 +152,7 @@ class MainActivity : ComponentActivity() {
             var showAddressFinder by remember { mutableStateOf(false) }
             var showAbout by remember { mutableStateOf(false) }
             var showBugReport by remember { mutableStateOf(false) }
+            var showTelegram by remember { mutableStateOf(false) }
             var showAddPlace by remember { mutableStateOf(false) }
             // true — поиск по адресу ищет очередь для нового места, основную очередь не трогает.
             var finderForPlace by remember { mutableStateOf(false) }
@@ -382,7 +383,8 @@ class MainActivity : ComponentActivity() {
                                 showAddressFinder = true
                             },
                             onOpenAbout = { showAbout = true },
-                            onOpenBugReport = { showBugReport = true }
+                            onOpenBugReport = { showBugReport = true },
+                            onOpenTelegram = { showTelegram = true }
                         )
                     }
 
@@ -421,6 +423,13 @@ class MainActivity : ComponentActivity() {
 
                     if (showBugReport) {
                         BugReportOverlay(onClose = { showBugReport = false })
+                    }
+
+                    if (showTelegram) {
+                        TelegramSetupOverlay(onClose = {
+                            showTelegram = false
+                            vm.refreshTelegramStatus()
+                        })
                     }
                 }
             }
@@ -571,7 +580,8 @@ private fun SettingsPanel(
     onOpenQueuePicker: () -> Unit,
     onFindByAddress: () -> Unit,
     onOpenAbout: () -> Unit,
-    onOpenBugReport: () -> Unit = {}
+    onOpenBugReport: () -> Unit = {},
+    onOpenTelegram: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -600,7 +610,8 @@ private fun SettingsPanel(
                 onOpenQueuePicker = onOpenQueuePicker,
                 onFindByAddress = onFindByAddress,
                 onOpenAbout = onOpenAbout,
-                onOpenBugReport = onOpenBugReport
+                onOpenBugReport = onOpenBugReport,
+                onOpenTelegram = onOpenTelegram
             )
         }
     }

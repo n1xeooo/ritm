@@ -225,6 +225,11 @@ object RitmNotifications {
             .setAutoCancel(true)
             .build()
         nm.notify(id, notification)
+        // Важное о свете и тревогах — ещё и в Telegram, если пользователь подключил своего бота.
+        if (channelId in TELEGRAM_CHANNELS) TelegramRelay.enqueue(context, title, text)
     }
+
+    /** Какие уведомления дублировать в Telegram: о свете, графике, аварийных и тревогах (не новости). */
+    private val TELEGRAM_CHANNELS = setOf(CHANNEL_REMINDERS, CHANNEL_CHANGES, CHANNEL_EMERGENCY, CHANNEL_ALERTS)
 }
 

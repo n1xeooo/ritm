@@ -66,7 +66,8 @@ fun SettingsScreen(
     onOpenQueuePicker: () -> Unit,
     onFindByAddress: () -> Unit,
     onOpenAbout: () -> Unit,
-    onOpenBugReport: () -> Unit = {}
+    onOpenBugReport: () -> Unit = {},
+    onOpenTelegram: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -326,6 +327,13 @@ fun SettingsScreen(
                     if (on && !CalendarExport.hasPermission(context)) calendarPermission.launch(CalendarExport.permissions)
                     else vm.updateCalendarExport(on)
                 }
+                SettingNavRow(
+                    RitmIcon.SHARE,
+                    lang.tr("Дублировать в Telegram", "Дублювати в Telegram"),
+                    vm.telegramChat?.let { lang.tr("Подключено: $it", "Підключено: $it") }
+                        ?: lang.tr("Себе или в семейную группу — через своего бота", "Собі або в сімейну групу — через свого бота"),
+                    onOpenTelegram
+                )
 
                 SettingSwitch(
                     RitmIcon.MOON,

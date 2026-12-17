@@ -284,6 +284,17 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         refreshOutsideViews() // сразу показать или убрать
     }
 
+    /** «Підключено: Сім'я» — название чата, если Telegram включён; null — выключен. */
+    var telegramChat by mutableStateOf(telegramChatTitle())
+        private set
+
+    private fun telegramChatTitle(): String? =
+        if (TelegramRelay.isEnabled(storage)) TelegramRelay.config(storage)?.chatTitle.orEmpty() else null
+
+    fun refreshTelegramStatus() {
+        telegramChat = telegramChatTitle()
+    }
+
     var calendarExport by mutableStateOf(storage.calendarExport)
         private set
     /** «Додано в календар: 4 відключення» после включения. */
