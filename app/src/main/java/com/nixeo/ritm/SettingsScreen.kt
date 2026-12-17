@@ -311,6 +311,22 @@ fun SettingsScreen(
                     vm::updateStatusNotification
                 )
 
+                val calendarPermission = androidx.activity.compose.rememberLauncherForActivityResult(
+                    androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
+                ) { granted -> if (granted.values.all { it }) vm.updateCalendarExport(true) }
+                SettingSwitch(
+                    RitmIcon.CALENDAR,
+                    lang.tr("Отключения в календаре", "Відключення в календарі"),
+                    vm.calendarMessage ?: lang.tr(
+                        "Отдельный календарь «Ритм» на сегодня и завтра, с напоминанием",
+                        "Окремий календар «Ритм» на сьогодні й завтра, з нагадуванням"
+                    ),
+                    vm.calendarExport
+                ) { on ->
+                    if (on && !CalendarExport.hasPermission(context)) calendarPermission.launch(CalendarExport.permissions)
+                    else vm.updateCalendarExport(on)
+                }
+
                 SettingSwitch(
                     RitmIcon.MOON,
                     strings.settingsQuietHours,

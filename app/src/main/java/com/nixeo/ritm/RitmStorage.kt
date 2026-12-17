@@ -132,6 +132,11 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean("status_notification", false)
         set(v) = prefs.edit().putBoolean("status_notification", v).apply()
 
+    /** Отключения в отдельном календаре телефона «Ритм · відключення». */
+    var calendarExport: Boolean
+        get() = prefs.getBoolean("calendar_export", false)
+        set(v) = prefs.edit().putBoolean("calendar_export", v).apply()
+
     /** Утренняя сводка на сегодня (7:00–10:00): сколько отключений осталось и когда ближайшее. */
     var notifyMorningSummary: Boolean
         get() = prefs.getBoolean("notify_morning_summary", false)
