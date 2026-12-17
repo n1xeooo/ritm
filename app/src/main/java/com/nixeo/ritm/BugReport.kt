@@ -70,7 +70,7 @@ object BugReport {
     }
 
     /** Заготовка сообщения: что описать + данные о телефоне. */
-    fun template(context: Context, lang: AppLanguage): String = buildString {
+    fun template(context: Context, lang: AppLanguage, crash: String? = null): String = buildString {
         appendLine(lang.tr("Что случилось:", "Що сталося:"))
         appendLine()
         appendLine(lang.tr("Что я делал(а) перед этим:", "Що я робив(ла) перед цим:"))
@@ -79,6 +79,9 @@ object BugReport {
         appendLine()
         appendLine("—")
         append(deviceInfo(context))
+        if (crash != null) {
+            appendLine(); appendLine(); appendLine(lang.tr("Отчёт о сбое:", "Звіт про збій:")); append(crash)
+        }
     }
 
     fun copy(context: Context, text: String) {
@@ -87,9 +90,9 @@ object BugReport {
     }
 
     /** Письмо сразу в Gmail (если есть), иначе в любое почтовое приложение. */
-    fun openEmail(context: Context, lang: AppLanguage) {
-        val subject = "Ритм ${BuildConfig.VERSION_NAME} — " + lang.tr("ошибка", "помилка")
-        val uri = Uri.parse("mailto:$EMAIL?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(template(context, lang)))
+    fun openEmail(context: Context, lang: AppLanguage, crash: String? = null) {
+        val subject = "Ритм ${BuildConfig.VERSION_NAME} — " + lang.tr(if (crash != null) "сбой" else "ошибка", if (crash != null) "збій" else "помилка")
+        val uri = Uri.parse("mailto:$EMAIL?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(template(context, lang, crash)))
         val intent = Intent(Intent.ACTION_SENDTO, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val opened = tryStart(context, Intent(intent).setPackage("com.google.android.gm")) || tryStart(context, intent)
         if (!opened) {
@@ -102,8 +105,8 @@ object BugReport {
      * Сразу в чат Telegram. Текст в личный чат передать нельзя, поэтому заготовка с данными
      * о телефоне копируется — её остаётся вставить.
      */
-    fun openTelegram(context: Context, lang: AppLanguage) {
-        copy(context, template(context, lang))
+    fun openTelegram(context: Context, lang: AppLanguage, crash: String? = null) {
+        copy(context, template(context, lang, crash))
         val tg = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=$TELEGRAM")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         val opened = tryStart(context, Intent(tg).setPackage("org.telegram.messenger")) ||
             tryStart(context, tg) ||

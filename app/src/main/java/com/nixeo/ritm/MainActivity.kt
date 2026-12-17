@@ -168,6 +168,8 @@ class MainActivity : ComponentActivity() {
             var showQueueSheet by remember { mutableStateOf(false) }
             // Режим «Порядок плиток»: карточки текущей вкладки свёрнуты в плашки, их можно перетаскивать.
             var editingOrder by remember { mutableStateOf(false) }
+            // Отчёт о прошлом падении (если был) — предложим отправить после застереження.
+            var pendingCrash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
             // Полный график (бывшая вкладка «Світло») — отдельным экраном по кнопке на главной.
             var showSchedule by rememberSaveable { mutableStateOf(false) }
             // Открытый раздел настроек (null — меню разделов).
@@ -456,6 +458,8 @@ class MainActivity : ComponentActivity() {
 
                     if (!vm.disclaimerAccepted) {
                         DisclaimerDialog(onAccept = vm::acceptDisclaimer)
+                    } else if (pendingCrash != null) {
+                        CrashReportDialog(pendingCrash!!, onDone = { pendingCrash = null })
                     } else if (vm.whatsNew.isNotEmpty()) {
                         WhatsNewDialog(vm.whatsNew, onClose = vm::dismissWhatsNew)
                     }
