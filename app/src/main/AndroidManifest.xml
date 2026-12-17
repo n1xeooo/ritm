@@ -13,8 +13,6 @@
     <!-- Установка обновлений, скачанных из релизов GitHub (приложение распространяется не через Google Play). -->
     <uses-permission android:name="android.permission.REQUEST_INSTALL_PACKAGES" />
     <!-- Отключения в свой календарь «Ритм · відключення» — только если пользователь включит. -->
-    <uses-permission android:name="android.permission.READ_CALENDAR" />
-    <uses-permission android:name="android.permission.WRITE_CALENDAR" />
     <!-- Режим «датчик света»: телефон дома на зарядке следит за светом в постоянной службе. -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_SPECIAL_USE" />

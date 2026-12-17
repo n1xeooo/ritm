@@ -316,32 +316,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         telegramChat = telegramChatTitle()
     }
 
-    var calendarExport by mutableStateOf(storage.calendarExport)
-        private set
-    /** «Додано в календар: 4 відключення» после включения. */
-    var calendarMessage by mutableStateOf<String?>(null)
-        private set
-
-    /** Включить/выключить календарь «Ритм · відключення» (разрешение уже должно быть выдано). */
-    fun updateCalendarExport(enabled: Boolean) {
-        calendarExport = enabled
-        storage.calendarExport = enabled
-        val app = getApplication<Application>()
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO + crashGuard) {
-            if (enabled) {
-                val n = runCatching { CalendarExport.sync(app, storage) }.getOrNull()
-                calendarMessage = when (n) {
-                    null -> language.tr("Не удалось записать в календарь", "Не вдалося записати в календар")
-                    0 -> language.tr("Отключений по графику нет — календарь пуст", "Відключень за графіком немає — календар порожній")
-                    else -> language.tr("В календаре отключений: $n (сегодня и завтра)", "У календарі відключень: $n (сьогодні й завтра)")
-                }
-            } else {
-                CalendarExport.remove(app)
-                calendarMessage = null
-            }
-        }
-    }
-
     fun updateNotifyMorningSummary(enabled: Boolean) {
         notifyMorningSummary = enabled
         storage.notifyMorningSummary = enabled
@@ -583,7 +557,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
                     TomorrowSummary.maybeNotify(getApplication(), storage)
                     MorningSummary.maybeNotify(getApplication(), storage)
-                    CalendarExport.syncIfEnabled(getApplication(), storage)
                 }
             } catch (e: CancellationException) {
                 throw e

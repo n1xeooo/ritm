@@ -77,7 +77,12 @@ fun SettingsScreen(
     val strings = LocalRitmStrings.current
     val context = LocalContext.current
     // «О приложении» показывает и служебные разделы — они открываются оттуда пятью нажатиями на версию.
-    fun show(key: String) = if (section == "about") key in setOf("about", "developer", "debug_notifications") else section == key
+    fun show(key: String) = when (section) {
+        "about" -> key in setOf("about", "developer", "debug_notifications")
+        // Один экран «Уведомления»: свет сверху, тревоги и город ниже.
+        "notifications" -> key == "light_notifications" || key == "city_notifications"
+        else -> section == key
+    }
     val lang = strings.lang
     fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
 
@@ -212,7 +217,7 @@ fun SettingsScreen(
         // 2. Уведомления о свете — главная функция приложения.
         if (show("light_notifications")) item(key = "light_notifications") {
             GlassCard(Modifier.fillMaxWidth()) {
-
+                SectionHeader(RitmIcon.BULB, lang.tr("Свет", "Світло"))
                 if (!notifAllowed) {
                     WarningActionRow(
                         message = strings.settingsNotifBlockedHint,
@@ -317,22 +322,6 @@ fun SettingsScreen(
                     vm.statusNotification,
                     vm::updateStatusNotification
                 )
-
-                val calendarPermission = androidx.activity.compose.rememberLauncherForActivityResult(
-                    androidx.activity.result.contract.ActivityResultContracts.RequestMultiplePermissions()
-                ) { granted -> if (granted.values.all { it }) vm.updateCalendarExport(true) }
-                SettingSwitch(
-                    RitmIcon.CALENDAR,
-                    lang.tr("Отключения в календаре", "Відключення в календарі"),
-                    vm.calendarMessage ?: lang.tr(
-                        "Отдельный календарь «Ритм» на сегодня и завтра, с напоминанием",
-                        "Окремий календар «Ритм» на сьогодні й завтра, з нагадуванням"
-                    ),
-                    vm.calendarExport
-                ) { on ->
-                    if (on && !CalendarExport.hasPermission(context)) calendarPermission.launch(CalendarExport.permissions)
-                    else vm.updateCalendarExport(on)
-                }
                 SettingNavRow(
                     RitmIcon.HOUSE,
                     lang.tr("Датчик света дома", "Датчик світла вдома"),
@@ -401,6 +390,7 @@ fun SettingsScreen(
         // 3. Тревоги и город.
         if (show("city_notifications")) item(key = "city_notifications") {
             GlassCard(Modifier.fillMaxWidth()) {
+                SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги и город", "Тривоги та місто"))
                 // Честно: push-сервера нет — в открытом приложении проверка каждые 20 с, в фоне — раз в ~15 мин.
                 SettingSwitch(
                     RitmIcon.WARNING,
@@ -1039,8 +1029,7 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
 /** Название раздела настроек — для заголовка его экрана и строки меню. */
 fun settingsSectionTitle(id: String, lang: AppLanguage): String = when (id) {
     "queue_places" -> lang.tr("Очередь и места", "Черга та місця")
-    "light_notifications" -> lang.tr("Уведомления о свете", "Сповіщення про світло")
-    "city_notifications" -> lang.tr("Тревоги и город", "Тривоги та місто")
+    "notifications" -> lang.tr("Уведомления", "Сповіщення")
     "appearance" -> lang.tr("Язык и оформление", "Мова та оформлення")
     "data" -> lang.tr("Обновление графика", "Оновлення графіка")
     "about" -> lang.tr("О приложении", "Про застосунок")
@@ -1063,11 +1052,8 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
             MenuRow(RitmIcon.HOUSE, settingsSectionTitle("queue_places", lang),
                 "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places") else "") { onOpenSection("queue_places") }
             MenuDivider()
-            MenuRow(RitmIcon.BELL, settingsSectionTitle("light_notifications", lang),
-                lang.tr("Напоминания, тихая ночь, датчик, Telegram", "Нагадування, тиха ніч, датчик, Telegram")) { onOpenSection("light_notifications") }
-            MenuDivider()
-            MenuRow(RitmIcon.WARNING, settingsSectionTitle("city_notifications", lang),
-                lang.tr("Тревоги, новости, утренняя сводка", "Тривоги, новини, ранкове зведення")) { onOpenSection("city_notifications") }
+            MenuRow(RitmIcon.BELL, settingsSectionTitle("notifications", lang),
+                lang.tr("Свет, тревоги, датчик, Telegram, новости", "Світло, тривоги, датчик, Telegram, новини")) { onOpenSection("notifications") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),

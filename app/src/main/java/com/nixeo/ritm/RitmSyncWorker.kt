@@ -33,11 +33,10 @@ class RitmSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 quietEndHour = storage.quietEndHour
             )
         }
-        // Каждый шаг отдельно: сбой одного (календарь, сводка) не отменяет остальные.
+        // Каждый шаг отдельно: сбой одного (сводка, датчик) не отменяет остальные.
         runCatching { RitmWidgetProvider.refreshAll(applicationContext) }
         runCatching { TomorrowSummary.maybeNotify(applicationContext, storage) }
         runCatching { MorningSummary.maybeNotify(applicationContext, storage) }
-        runCatching { CalendarExport.syncIfEnabled(applicationContext, storage) }
         runCatching { HomeSensor.checkAndNotify(applicationContext, storage) }
         runCatching { HomeSensor.backupCheck(applicationContext, storage) }
         // Новая версия приложения — сам не чаще раза в 6 часов; сбой проверки не мешает графику.
