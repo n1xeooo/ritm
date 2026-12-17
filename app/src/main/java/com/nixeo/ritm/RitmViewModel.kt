@@ -183,12 +183,19 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     fun addOrUpdateFavorite(targetQueue: String, label: String) {
         if (targetQueue !in ALL_QUEUES) return
         val clean = label.trim()
-        // Переименование не сбрасывает флаг уведомлений у места.
-        val notify = favorites.firstOrNull { it.queue == targetQueue }?.notify ?: false
-        val updated = favorites.filterNot { it.queue == targetQueue } + FavoritePlace(targetQueue, clean, notify)
+        // Переименование не сбрасывает флаг уведомлений и отметку на карте у места.
+        val old = favorites.firstOrNull { it.queue == targetQueue }
+        val updated = favorites.filterNot { it.queue == targetQueue } +
+            (old?.copy(label = clean) ?: FavoritePlace(targetQueue, clean))
         favorites = updated.sortedBy { ALL_QUEUES.indexOf(it.queue) }
         storage.saveFavorites(favorites)
         refreshOutsideViews()
+    }
+
+    /** Отметить место на карте (или убрать отметку — null). */
+    fun setPlaceLocation(targetQueue: String, lat: Double?, lon: Double?) {
+        favorites = favorites.map { if (it.queue == targetQueue) it.copy(lat = lat, lon = lon) else it }
+        storage.saveFavorites(favorites)
     }
 
     fun removeFavorite(targetQueue: String) {

@@ -585,7 +585,7 @@ private class ShelterMapHolder {
     }
 }
 
-private fun hasLocationPermission(context: Context): Boolean =
+internal fun hasLocationPermission(context: Context): Boolean =
     ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_FINE_LOCATION) == PackageManager.PERMISSION_GRANTED ||
         ContextCompat.checkSelfPermission(context, Manifest.permission.ACCESS_COARSE_LOCATION) == PackageManager.PERMISSION_GRANTED
 
@@ -594,7 +594,7 @@ private fun hasLocationPermission(context: Context): Boolean =
  * Ответ приходит в главном потоке; null — геолокация выключена или не ответила за 15 секунд.
  */
 @SuppressLint("MissingPermission")
-private fun requestCurrentLocation(context: Context, onResult: (Location?) -> Unit) {
+internal fun requestCurrentLocation(context: Context, onResult: (Location?) -> Unit) {
     if (!hasLocationPermission(context)) { onResult(null); return }
     val lm = context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
     if (lm == null) { onResult(null); return }

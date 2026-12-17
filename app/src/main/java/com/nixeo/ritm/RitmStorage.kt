@@ -322,6 +322,7 @@ class RitmStorage(context: Context) {
                 put("q", p.queue)
                 put("l", p.label)
                 put("n", p.notify)
+                if (p.lat != null && p.lon != null) { put("la", p.lat); put("lo", p.lon) }
             })
         }
         return arr.toString()
@@ -335,7 +336,11 @@ class RitmStorage(context: Context) {
             val o = arr.optJSONObject(i) ?: continue
             val q = o.optString("q")
             if (q in ALL_QUEUES) {
-                out += FavoritePlace(queue = q, label = o.optString("l", "").trim(), notify = o.optBoolean("n", false))
+                out += FavoritePlace(
+                    queue = q, label = o.optString("l", "").trim(), notify = o.optBoolean("n", false),
+                    lat = o.optDouble("la").takeIf { o.has("la") && !it.isNaN() },
+                    lon = o.optDouble("lo").takeIf { o.has("lo") && !it.isNaN() }
+                )
             }
         }
         return out

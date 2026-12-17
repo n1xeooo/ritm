@@ -155,6 +155,7 @@ class MainActivity : ComponentActivity() {
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
             var showSensor by remember { mutableStateOf(false) }
+            var showPlacesMap by remember { mutableStateOf(false) }
             var showAddPlace by remember { mutableStateOf(false) }
             // true — поиск по адресу ищет очередь для нового места, основную очередь не трогает.
             var finderForPlace by remember { mutableStateOf(false) }
@@ -324,7 +325,8 @@ class MainActivity : ComponentActivity() {
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
                                     onOpenCinema = { showCinema = true },
-                                    onOpenTransport = { showTransport = true }
+                                    onOpenTransport = { showTransport = true },
+                                    onOpenPlacesMap = { showPlacesMap = true }
                                 )
                             }
                         }
@@ -428,6 +430,10 @@ class MainActivity : ComponentActivity() {
 
                     if (showBugReport) {
                         BugReportOverlay(onClose = { showBugReport = false })
+                    }
+
+                    if (showPlacesMap) {
+                        PlacesMapOverlay(vm = vm, onClose = { showPlacesMap = false })
                     }
 
                     if (showSensor) {

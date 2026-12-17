@@ -14,3 +14,8 @@
 
 # androidx.startup: инициализаторы WorkManager, Lifecycle и др. перечислены в манифесте.
 -keep class * implements androidx.startup.Initializer { <init>(); }
+
+# Мост из WebView-карты «Мої місця на мапі»: методы вызываются из JavaScript по имени.
+-keepclassmembers class * {
+    @android.webkit.JavascriptInterface <methods>;
+}

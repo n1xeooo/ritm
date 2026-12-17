@@ -82,7 +82,10 @@ data class FavoritePlace(
     val queue: String,
     val label: String = "",
     /** Присылать напоминания и изменения графика и для этого места, а не только для основной очереди. */
-    val notify: Boolean = false
+    val notify: Boolean = false,
+    /** Где это место на карте (для «Мої місця на мапі»); null — ещё не отмечено. */
+    val lat: Double? = null,
+    val lon: Double? = null
 )
 
 data class DailyPowerStat(

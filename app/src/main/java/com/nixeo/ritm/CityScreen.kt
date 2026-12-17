@@ -141,7 +141,8 @@ fun CityScreen(
     vm: RitmViewModel,
     onOpenShelterMap: (locate: Boolean) -> Unit,
     onOpenCinema: () -> Unit,
-    onOpenTransport: () -> Unit
+    onOpenTransport: () -> Unit,
+    onOpenPlacesMap: () -> Unit = {}
 ) {
     val lang = LocalRitmStrings.current.lang
     Column(
@@ -152,6 +153,7 @@ fun CityScreen(
         // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
         androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
         GridCard(posts = vm.gridPosts, loading = vm.gridLoading, lang = lang)
+        PlacesCard(vm = vm, onOpenMap = onOpenPlacesMap)
         TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
         ShelterCard(
             shelters = vm.shelters,
