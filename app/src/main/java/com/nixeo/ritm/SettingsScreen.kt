@@ -92,6 +92,7 @@ fun SettingsScreen(
     var keyError by remember { mutableStateOf<String?>(null) }
     // Служебный раздел открывается пятью нажатиями на номер версии.
     var versionTaps by rememberSaveable { mutableStateOf(0) }
+    var showDisclaimer by rememberSaveable { mutableStateOf(false) }
     val devUnlocked = versionTaps >= 5
 
     LazyColumn(
@@ -616,6 +617,12 @@ fun SettingsScreen(
                     t("Откуда данные и как связаться", "Звідки дані та як зв'язатися", "Where the data comes from and how to get in touch", "Woher die Daten kommen und Kontakt", "データの出典と連絡先", "مصدر البيانات وطريقة التواصل", "מאיפה הנתונים ואיך ליצור קשר"),
                     onOpenAbout
                 )
+                SettingNavRow(
+                    RitmIcon.WARNING,
+                    lang.tr("Застережение", "Застереження"),
+                    lang.tr("Неофициальное приложение: точность данных не гарантируется", "Неофіційний застосунок: точність даних не гарантовано")
+                ) { showDisclaimer = true }
+                if (showDisclaimer) DisclaimerDialog(onAccept = { showDisclaimer = false })
                 SettingNavRow(
                     RitmIcon.SHARE,
                     lang.tr("Поделиться приложением", "Поділитися застосунком"),

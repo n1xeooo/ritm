@@ -59,6 +59,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -758,10 +759,14 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
             Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
+            // Заголовок по центру экрана; слева и справа отступ на ширину кнопки «Назад», чтобы не наезжал.
+            var backWidth by remember { mutableStateOf(0) }
+            val sidePad = with(androidx.compose.ui.platform.LocalDensity.current) { backWidth.toDp() } + 8.dp
+            Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
                 // Заметная кнопка «‹ Назад»: пилюля с фоном, живой отклик на палец.
                 Row(
-                    Modifier.heightIn(min = 40.dp)
+                    Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp)
+                        .onSizeChanged { backWidth = it.width }
                         .livePress(CircleShape, onBack, glow = c.accent, glowAlpha = 0.2f)
                         .background(ritmTint(0.12f))
                         .border(1.dp, ritmTint(0.2f), CircleShape)
@@ -772,9 +777,17 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
                     Spacer(Modifier.width(2.dp))
                     Text(LocalRitmStrings.current.lang.tr("Назад", "Назад"), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
-                Spacer(Modifier.width(12.dp))
-                Text(title, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1,
-                    overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
+                // Одна строка: длинное название слегка уменьшается, а не переносится.
+                androidx.compose.foundation.text.BasicText(
+                    title,
+                    modifier = Modifier.padding(horizontal = sidePad),
+                    style = androidx.compose.ui.text.TextStyle(
+                        color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                        textAlign = androidx.compose.ui.text.style.TextAlign.Center
+                    ),
+                    maxLines = 1,
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp)
+                )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }
         }
