@@ -1,12 +1,16 @@
-# Add project specific R8 rules here.
-# AGP will combine all keep rule files in src/main/keepRules to pass to R8
+# Правила R8 для релизной сборки «Ритма».
+# AGP собирает все файлы из src/main/keepRules и передаёт их R8.
 #
-# For more details, see
-#   https://d.android.com/r/tools/r8/keep-rules
+# Без этих правил R8 вырезал конструкторы, которые библиотеки вызывают через рефлексию,
+# и релиз падал при запуске (NoSuchMethodException: WorkDatabase_Impl.<init>).
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Room (база WorkManager): сгенерированная реализация базы создаётся по имени класса.
+-keep class * extends androidx.room.RoomDatabase { <init>(); }
+
+# WorkManager создаёт фоновые задачи (RitmSyncWorker, CityDailyWorker, AlertsWorker) по имени класса.
+-keep class * extends androidx.work.ListenableWorker {
+    <init>(android.content.Context, androidx.work.WorkerParameters);
+}
+
+# androidx.startup: инициализаторы WorkManager, Lifecycle и др. перечислены в манифесте.
+-keep class * implements androidx.startup.Initializer { <init>(); }

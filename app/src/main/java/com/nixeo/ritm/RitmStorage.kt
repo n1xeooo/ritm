@@ -6,7 +6,15 @@ import org.json.JSONObject
 
 /** Все настройки и кэш графика в одном месте. */
 class RitmStorage(context: Context) {
-    val prefs = context.applicationContext.getSharedPreferences("ritm_prefs", Context.MODE_PRIVATE)
+    private val appContext = context.applicationContext
+    val prefs = appContext.getSharedPreferences("ritm_prefs", Context.MODE_PRIVATE)
+
+    /** Слабый телефон: Android помечает его как low-RAM или памяти меньше 4 ГБ. */
+    private fun isLowEndDevice(): Boolean = runCatching {
+        val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as android.app.ActivityManager
+        val mem = android.app.ActivityManager.MemoryInfo().also { am.getMemoryInfo(it) }
+        am.isLowRamDevice || mem.totalMem < 4L * 1024 * 1024 * 1024
+    }.getOrDefault(false)
 
     var selectedQueue: String
         get() = prefs.getString(K_QUEUE, "4.2")?.takeIf { it in ALL_QUEUES } ?: "4.2"
@@ -169,9 +177,12 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean("last_alert_active", false)
         set(v) = prefs.edit().putBoolean("last_alert_active", v).apply()
 
-    /** Эффект жидкого стекла (можно выключить на слабых телефонах). */
+    /**
+     * Эффект жидкого стекла. Пока пользователь не выбрал сам, включён только на телефонах
+     * с достаточной памятью: на слабых по умолчанию обычные карточки — интерфейс плавнее.
+     */
     var glassEffect: Boolean
-        get() = prefs.getBoolean(K_GLASS, true)
+        get() = prefs.getBoolean(K_GLASS, !isLowEndDevice())
         set(v) = prefs.edit().putBoolean(K_GLASS, v).apply()
 
     /** Светлая ли тема для мест без Compose (виджет): «как в системе» смотрит на ночной режим Android. */
@@ -211,7 +222,7 @@ class RitmStorage(context: Context) {
     }
 
     private fun systemLanguageCode(): String =
-        AppLanguage.fromSystem(java.util.Locale.getDefault().language).code // uk → UK, остальные → RU
+        AppLanguage.fromSystem(java.util.Locale.getDefault().language).code // ru → RU, любой другой → UK
 
     /** Сеансы, которые уже видели (ссылки на покупку): по ним определяются новые сеансы. */
     var lastCinemaKeys: Set<String>

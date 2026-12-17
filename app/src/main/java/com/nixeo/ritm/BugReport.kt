@@ -1,0 +1,288 @@
+package com.nixeo.ritm
+
+import android.content.ActivityNotFoundException
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import android.net.Uri
+import android.os.Build
+import android.widget.Toast
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+
+/** Куда присылать сообщения об ошибках. */
+object BugReport {
+    const val EMAIL = "nixeoj@gmail.com"
+    const val TELEGRAM = "n1xeooo"
+
+    /** Данные о телефоне и приложении — то, что обычно приходится переспрашивать. */
+    fun deviceInfo(context: Context, storage: RitmStorage = RitmStorage(context)): String {
+        val maker = Build.MANUFACTURER.replaceFirstChar { it.uppercase() }
+        val model = if (Build.MODEL.startsWith(Build.MANUFACTURER, ignoreCase = true)) Build.MODEL else "$maker ${Build.MODEL}"
+        val lastSync = storage.lastSyncAtMs.takeIf { it > 0 }?.let {
+            val t = java.time.Instant.ofEpochMilli(it).atZone(KYIV_ZONE)
+            "%02d.%02d %02d:%02d".format(t.dayOfMonth, t.monthValue, t.hour, t.minute)
+        } ?: "—"
+        val yes = "так"
+        val no = "ні"
+        return buildString {
+            appendLine("Телефон: $model")
+            appendLine("Android: ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+            appendLine("Ритм: ${BuildConfig.VERSION_NAME} (${BuildConfig.VERSION_CODE})")
+            appendLine("Черга: ${storage.selectedQueue} · мова: ${storage.language.code}")
+            appendLine("Сповіщення: ${if (RitmNotifications.areNotificationsEnabled(context)) yes else no} · точні будильники: ${if (RitmReminderScheduler.canScheduleExactAlarms(context)) yes else no} · обмеження батареї: ${if (BatteryOptimization.isRestricted(context)) yes else no}")
+            append("Останнє оновлення графіка: $lastSync")
+        }
+    }
+
+    /** Заготовка сообщения: что описать + данные о телефоне. */
+    fun template(context: Context, lang: AppLanguage): String = buildString {
+        appendLine(lang.tr("Что случилось:", "Що сталося:"))
+        appendLine()
+        appendLine(lang.tr("Что я делал(а) перед этим:", "Що я робив(ла) перед цим:"))
+        appendLine()
+        appendLine(lang.tr("Что должно было быть:", "Що мало бути:"))
+        appendLine()
+        appendLine("—")
+        append(deviceInfo(context))
+    }
+
+    fun copy(context: Context, text: String) {
+        val cm = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+        cm.setPrimaryClip(ClipData.newPlainText("Ритм", text))
+    }
+
+    /** Письмо сразу в Gmail (если есть), иначе в любое почтовое приложение. */
+    fun openEmail(context: Context, lang: AppLanguage) {
+        val subject = "Ритм ${BuildConfig.VERSION_NAME} — " + lang.tr("ошибка", "помилка")
+        val uri = Uri.parse("mailto:$EMAIL?subject=" + Uri.encode(subject) + "&body=" + Uri.encode(template(context, lang)))
+        val intent = Intent(Intent.ACTION_SENDTO, uri).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = tryStart(context, Intent(intent).setPackage("com.google.android.gm")) || tryStart(context, intent)
+        if (!opened) {
+            copy(context, EMAIL)
+            toast(context, lang.tr("Почтовое приложение не найдено — адрес $EMAIL скопирован", "Поштовий застосунок не знайдено — адресу $EMAIL скопійовано"))
+        }
+    }
+
+    /**
+     * Сразу в чат Telegram. Текст в личный чат передать нельзя, поэтому заготовка с данными
+     * о телефоне копируется — её остаётся вставить.
+     */
+    fun openTelegram(context: Context, lang: AppLanguage) {
+        copy(context, template(context, lang))
+        val tg = Intent(Intent.ACTION_VIEW, Uri.parse("tg://resolve?domain=$TELEGRAM")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val opened = tryStart(context, Intent(tg).setPackage("org.telegram.messenger")) ||
+            tryStart(context, tg) ||
+            tryStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$TELEGRAM")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        toast(
+            context,
+            if (opened) lang.tr("Заготовка скопирована — вставьте её в чат и приложите скриншот", "Заготовку скопійовано — вставте її в чат і додайте скриншот")
+            else lang.tr("Telegram не найден — заготовка скопирована", "Telegram не знайдено — заготовку скопійовано")
+        )
+    }
+
+    private fun tryStart(context: Context, intent: Intent): Boolean = try {
+        context.startActivity(intent)
+        true
+    } catch (_: ActivityNotFoundException) {
+        false
+    } catch (_: SecurityException) {
+        false
+    }
+
+    private fun toast(context: Context, text: String) = Toast.makeText(context, text, Toast.LENGTH_LONG).show()
+}
+
+/** Экран «Сообщить об ошибке»: что приложить, данные о телефоне и две кнопки — почта и Telegram. */
+@Composable
+fun BugReportOverlay(onClose: () -> Unit) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    val context = LocalContext.current
+    val info = remember { BugReport.deviceInfo(context) }
+    BackHandler(onBack = onClose)
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(c.bgBrush)
+            .statusBarsPadding()
+            .navigationBarsPadding()
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp)
+    ) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
+                color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.weight(1f)
+            )
+            CircleCloseButton(onClick = onClose)
+        }
+
+        Column(
+            Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            GlassCard(Modifier.fillMaxWidth()) {
+                Text(
+                    lang.tr("Что прислать, чтобы ошибку быстро исправили", "Що надіслати, щоб помилку швидко виправили"),
+                    color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+                )
+                Spacer(Modifier.height(12.dp))
+                RuleRow(
+                    1,
+                    lang.tr("Скриншот или запись экрана", "Скриншот або запис екрана"),
+                    lang.tr(
+                        "Скриншот — кнопки питания и «громкость вниз» одновременно. Запись экрана — в шторке, плитка «Запись экрана». Покажите, где ошибка.",
+                        "Скриншот — кнопки живлення і «гучність вниз» одночасно. Запис екрана — у шторці, плитка «Запис екрана». Покажіть, де помилка."
+                    )
+                )
+                Spacer(Modifier.height(10.dp))
+                RuleRow(
+                    2,
+                    lang.tr("Описание словами", "Опис словами"),
+                    lang.tr(
+                        "Что вы делали, что случилось и что должно было быть. Если ошибка в графике — какая очередь и время.",
+                        "Що ви робили, що сталося і що мало бути. Якщо помилка в графіку — яка черга і час."
+                    )
+                )
+                Spacer(Modifier.height(10.dp))
+                RuleRow(
+                    3,
+                    lang.tr("Модель телефона", "Модель телефона"),
+                    lang.tr(
+                        "Уже подставлена в письмо вместе с версией Android и «Ритма» — ничего искать не нужно.",
+                        "Вже підставлена в лист разом із версією Android і «Ритму» — нічого шукати не треба."
+                    )
+                )
+            }
+
+            GlassCard(Modifier.fillMaxWidth()) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    Text(
+                        lang.tr("Ваш телефон", "Ваш телефон"),
+                        color = c.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.weight(1f)
+                    )
+                    Text(
+                        lang.tr("Копировать", "Копіювати"),
+                        color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier
+                            .clip(RoundedCornerShape(8.dp))
+                            .clickable(role = Role.Button) {
+                                BugReport.copy(context, info)
+                                Toast.makeText(context, lang.tr("Скопировано", "Скопійовано"), Toast.LENGTH_SHORT).show()
+                            }
+                            .padding(horizontal = 6.dp, vertical = 4.dp)
+                    )
+                }
+                Spacer(Modifier.height(6.dp))
+                Text(info, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 17.sp)
+            }
+
+            ContactButton(
+                title = lang.tr("Написать на почту", "Написати на пошту"),
+                subtitle = BugReport.EMAIL,
+                color = Color(0xFFEA4335),
+                letter = "@"
+            ) { BugReport.openEmail(context, lang) }
+
+            ContactButton(
+                title = lang.tr("Написать в Telegram", "Написати в Telegram"),
+                subtitle = "@${BugReport.TELEGRAM} · " + lang.tr("заготовка скопируется", "заготовку буде скопійовано"),
+                color = Color(0xFF229ED9),
+                letter = "✈"
+            ) { BugReport.openTelegram(context, lang) }
+
+            Text(
+                lang.tr(
+                    "Скриншоты и запись экрана прикрепите уже в письме или чате. Спасибо — так «Ритм» становится лучше!",
+                    "Скриншоти й запис екрана прикріпіть уже в листі чи чаті. Дякуємо — так «Ритм» стає кращим!"
+                ),
+                color = c.textSecondary, fontSize = 12.sp, lineHeight = 17.sp,
+                modifier = Modifier.padding(horizontal = 4.dp)
+            )
+            Spacer(Modifier.height(8.dp))
+        }
+    }
+}
+
+@Composable
+private fun RuleRow(n: Int, title: String, text: String) {
+    val c = LocalRitmColors.current
+    Row(verticalAlignment = Alignment.Top) {
+        Box(
+            Modifier.size(24.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.18f)),
+            contentAlignment = Alignment.Center
+        ) { Text("$n", color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
+        Spacer(Modifier.width(10.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(text, color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
+        }
+    }
+}
+
+/** Большая кнопка-контакт: цветной значок, название и адрес. */
+@Composable
+private fun ContactButton(title: String, subtitle: String, color: Color, letter: String, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    val shape = RoundedCornerShape(18.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = 64.dp)
+            .clip(shape)
+            .background(color.copy(alpha = 0.14f))
+            .border(1.dp, color.copy(alpha = 0.45f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .padding(horizontal = 14.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(40.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
+            Text(letter, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+        }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = c.textSecondary, fontSize = 12.sp)
+        }
+        RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
+    }
+}
+

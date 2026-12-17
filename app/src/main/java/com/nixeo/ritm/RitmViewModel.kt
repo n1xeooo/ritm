@@ -24,6 +24,20 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
 
     private val storage = RitmStorage(application)
 
+    /**
+     * Страховка от вылетов: необработанная ошибка в фоновой операции экрана (сеть, разбор ответа,
+     * файл) пишется в лог, а приложение продолжает работать.
+     */
+    private val crashGuard = kotlinx.coroutines.CoroutineExceptionHandler { _, e ->
+        android.util.Log.w("Ritm", "Ошибка в фоновой операции", e)
+    }
+
+    /** Виджет, плитка, статус в шторке — пересчитываются в фоне, чтобы не тормозить экран. */
+    private fun refreshOutsideViews() {
+        val app = getApplication<Application>()
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default + crashGuard) { RitmWidgetProvider.refreshAll(app) }
+    }
+
     var queue by mutableStateOf(storage.selectedQueue)
         private set
     var favorites by mutableStateOf(storage.loadFavorites())
@@ -133,7 +147,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
 
     init {
         // APK уже установленных версий больше не нужны.
-        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) { UpdateInstaller.cleanup(application) }
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO + crashGuard) { UpdateInstaller.cleanup(application) }
         RitmSyncWorker.configure(application, autoSyncEnabled)
         AlertsWorker.configure(application, notifyAlerts && backgroundAlerts)
         rescheduleRemindersIfNeeded()
@@ -160,7 +174,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         queue = newQueue
         storage.selectedQueue = newQueue
         rescheduleRemindersIfNeeded()
-        RitmWidgetProvider.refreshAll(getApplication())
+        refreshOutsideViews()
         runSync()
     }
 
@@ -172,19 +186,19 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         val updated = favorites.filterNot { it.queue == targetQueue } + FavoritePlace(targetQueue, clean, notify)
         favorites = updated.sortedBy { ALL_QUEUES.indexOf(it.queue) }
         storage.saveFavorites(favorites)
-        RitmWidgetProvider.refreshAll(getApplication())
+        refreshOutsideViews()
     }
 
     fun removeFavorite(targetQueue: String) {
         favorites = favorites.filterNot { it.queue == targetQueue }
         storage.saveFavorites(favorites)
-        RitmWidgetProvider.refreshAll(getApplication())
+        refreshOutsideViews()
     }
 
     fun setAmoledMode(enabled: Boolean) {
         amoled = enabled
         storage.isAmoled = enabled
-        RitmWidgetProvider.refreshAll(getApplication())
+        refreshOutsideViews()
     }
 
     fun selectCinemaDay(day: String) {
@@ -199,14 +213,14 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     fun updateThemeMode(mode: ThemeMode) {
         themeMode = mode
         storage.themeMode = mode
-        RitmWidgetProvider.refreshAll(getApplication())
+        refreshOutsideViews()
     }
 
     fun setAccentIndex(index: Int) {
         val safe = index.coerceIn(0, AccentPreset.entries.lastIndex)
         accent = safe
         storage.accentIndex = safe
-        RitmWidgetProvider.refreshAll(getApplication())
+        refreshOutsideViews()
     }
 
     fun setDisplayFilter(mode: Int) {
@@ -267,7 +281,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     fun updateStatusNotification(enabled: Boolean) {
         statusNotification = enabled
         storage.statusNotification = enabled
-        RitmWidgetProvider.refreshAll(getApplication()) // сразу показать или убрать
+        refreshOutsideViews() // сразу показать или убрать
     }
 
     fun updateNotifyMorningSummary(enabled: Boolean) {
@@ -362,16 +376,35 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         RitmSyncWorker.configure(getApplication(), enabled)
     }
 
+    /**
+     * При запуске: на Android 13+ язык можно сменить и в настройках телефона («Язык приложения») —
+     * тогда берём его; иначе сообщаем системе язык, выбранный в «Ритме».
+     */
+    fun syncSystemLocale() {
+        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.TIRAMISU) {
+            val lm = getApplication<Application>().getSystemService(android.app.LocaleManager::class.java)
+            val fromSystem = lm?.applicationLocales?.takeIf { !it.isEmpty }?.get(0)?.language
+            val chosen = AppLanguage.available.firstOrNull { it.code == fromSystem }
+            if (chosen != null && chosen != language) {
+                setAppLanguage(chosen)
+                return
+            }
+        }
+        applySystemLocale(getApplication(), language)
+    }
+
     fun setAppLanguage(newLang: AppLanguage) {
         if (newLang == language) return
         language = newLang
         storage.language = newLang
-        RitmWidgetProvider.refreshAll(getApplication())
+        applySystemLocale(getApplication(), newLang)
+        refreshOutsideViews()
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default + crashGuard) { AppShortcuts.update(getApplication()) }
         // Расписание кино и тексты тревог — на новом языке.
         cinema = CinemaSync.cached(storage)
         cinemaDay = cinema.keys.firstOrNull()
         cinemaFailed = false
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             loadCinema()
             pollAlerts()
         }
@@ -406,7 +439,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         lastSyncAtMs = 0L
         syncMessage = null
         rescheduleRemindersIfNeeded(force = true)
-        RitmWidgetProvider.refreshAll(getApplication())
+        refreshOutsideViews()
     }
 
     fun replayOnboarding() {
@@ -451,7 +484,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
 
     fun refreshNews() {
         if (newsLoading) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             newsLoading = true
             try {
                 val items = NewsRepository.load(force = false)
@@ -483,14 +516,16 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     fun runSync() {
         if (syncing) return
         refreshNews()
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             syncing = true
             try {
                 val result = ScheduleRepository.sync(getApplication(), storage)
                 syncMessage = result.message
                 versions = result.versions
-                TomorrowSummary.maybeNotify(getApplication(), storage)
-                MorningSummary.maybeNotify(getApplication(), storage)
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                    TomorrowSummary.maybeNotify(getApplication(), storage)
+                    MorningSummary.maybeNotify(getApplication(), storage)
+                }
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
@@ -505,7 +540,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
 
     fun syncAllPlaces() {
         if (syncing) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             syncing = true
             try {
                 val result = ScheduleRepository.syncFavorites(getApplication(), storage)
@@ -560,7 +595,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             !UpdateChecker.isDue(lastForegroundCheckMs, now, UpdateChecker.FOREGROUND_INTERVAL_MS)
         ) return
         lastForegroundCheckMs = now
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             checkingUpdate = true
             if (manual) updateCheckMessage = null
             try {
@@ -599,7 +634,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             launchInstaller(file)
             return
         }
-        updateJob = viewModelScope.launch {
+        updateJob = viewModelScope.launch(crashGuard) {
             updateProgress = 0f
             try {
                 val file = UpdateInstaller.download(app, update) { p -> updateProgress = p }
@@ -662,7 +697,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     fun loadCompareQueue(other: String, date: java.time.LocalDate) {
         if (other !in ALL_QUEUES || compareLoading != null) return
         if (latestFor(versions, other, date) != null) return
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             compareLoading = other
             try {
                 versions = ScheduleRepository.sync(getApplication(), storage, other).versions
@@ -729,7 +764,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
 
     /** Фоновый опрос тревог и курсов каждые пару минут, пока открыто приложение. */
     private fun startCityPolling() {
-        viewModelScope.launch {
+        viewModelScope.launch(crashGuard) {
             while (true) {
                 refreshCity()
                 delay(ALERTS_POLL_MS)
@@ -811,6 +846,11 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         alertsBusy = true
         try {
             refreshAlerts()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Цикл опроса каждые 20 с не должен ронять приложение из-за одного неудачного ответа.
+            android.util.Log.w("Ritm", "Не удалось обновить тревоги", e)
         } finally {
             alertsBusy = false
         }

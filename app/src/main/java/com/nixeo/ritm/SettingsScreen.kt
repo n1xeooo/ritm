@@ -65,7 +65,8 @@ fun SettingsScreen(
     vm: RitmViewModel,
     onOpenQueuePicker: () -> Unit,
     onFindByAddress: () -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onOpenBugReport: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -685,6 +686,20 @@ fun SettingsScreen(
                         modifier = Modifier.fillMaxWidth()
                     )
                 }
+            }
+        }
+
+        // Обратная связь — внизу: сообщить об ошибке на почту или в Telegram.
+        item(key = "feedback") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingsCardTitle(RitmIcon.WARNING, lang.tr("Обратная связь", "Зворотний зв'язок"))
+                Spacer(Modifier.height(6.dp))
+                SettingNavRow(
+                    RitmIcon.BELL,
+                    lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
+                    lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом"),
+                    onOpenBugReport
+                )
             }
         }
 

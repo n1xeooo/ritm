@@ -104,12 +104,15 @@ class MainActivity : ComponentActivity() {
         if (savedInstanceState == null) {
             vm.checkForUpdates(force = true)
             vm.loadWhatsNew()
+            vm.syncSystemLocale()
             vm.openShortcut(intent?.getStringExtra(EXTRA_SHORTCUT))
         }
         // После возврата из системных настроек батареи — перепроверить, нужна ли ещё подсказка.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.RESUMED) {
                 vm.refreshBatteryHint()
+                // Меню ярлыка: язык приложения и свежий статус «Світло є · до 18:00».
+                launch(kotlinx.coroutines.Dispatchers.Default) { AppShortcuts.update(applicationContext) }
                 vm.onResumeUpdates() // проверка (не чаще раза в 15 мин) и продолжение установки после разрешения
             }
         }
@@ -148,6 +151,7 @@ class MainActivity : ComponentActivity() {
             var showTransport by remember { mutableStateOf(false) }
             var showAddressFinder by remember { mutableStateOf(false) }
             var showAbout by remember { mutableStateOf(false) }
+            var showBugReport by remember { mutableStateOf(false) }
             var showAddPlace by remember { mutableStateOf(false) }
             // true — поиск по адресу ищет очередь для нового места, основную очередь не трогает.
             var finderForPlace by remember { mutableStateOf(false) }
@@ -173,8 +177,16 @@ class MainActivity : ComponentActivity() {
                 if (!vm.onboardingDone) return@LaunchedEffect
                 showSettings = false
                 when (id) {
-                    "shelter" -> shelterMap = true
-                    "schedule" -> vm.selectTab(1)
+                    AppShortcuts.SHELTER -> shelterMap = true
+                    AppShortcuts.TRANSPORT -> showTransport = true
+                    AppShortcuts.STATUS -> {
+                        vm.selectTab(1)
+                        vm.selectDayOffset(0)
+                    }
+                    AppShortcuts.TOMORROW -> {
+                        vm.selectTab(1)
+                        vm.selectDayOffset(1)
+                    }
                     "refresh" -> {
                         vm.selectTab(0)
                         vm.runSync()
@@ -369,7 +381,8 @@ class MainActivity : ComponentActivity() {
                                 finderForPlace = false
                                 showAddressFinder = true
                             },
-                            onOpenAbout = { showAbout = true }
+                            onOpenAbout = { showAbout = true },
+                            onOpenBugReport = { showBugReport = true }
                         )
                     }
 
@@ -404,6 +417,10 @@ class MainActivity : ComponentActivity() {
 
                     if (showAbout) {
                         AboutOverlay(onClose = { showAbout = false })
+                    }
+
+                    if (showBugReport) {
+                        BugReportOverlay(onClose = { showBugReport = false })
                     }
                 }
             }
@@ -553,7 +570,8 @@ private fun SettingsPanel(
     onClose: () -> Unit,
     onOpenQueuePicker: () -> Unit,
     onFindByAddress: () -> Unit,
-    onOpenAbout: () -> Unit
+    onOpenAbout: () -> Unit,
+    onOpenBugReport: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -581,7 +599,8 @@ private fun SettingsPanel(
                 vm = vm,
                 onOpenQueuePicker = onOpenQueuePicker,
                 onFindByAddress = onFindByAddress,
-                onOpenAbout = onOpenAbout
+                onOpenAbout = onOpenAbout,
+                onOpenBugReport = onOpenBugReport
             )
         }
     }

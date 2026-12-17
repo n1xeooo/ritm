@@ -119,6 +119,9 @@ fun StatusScreen(
     val strings = LocalRitmStrings.current
     var now by remember { mutableStateOf(nowKyiv()) }
     var nowMs by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    // Для «15 хв тому» и «оновлено щойно» достаточно точности до минуты: эти блоки
+    // перерисовываются раз в минуту, а не каждую секунду вместе с таймером.
+    val nowMinuteMs = nowMs / 60_000L * 60_000L
     // Номер варианта подсказки: случайный при открытии, следующий — при каждом обновлении (жест «потянуть вниз»).
     var tipSeed by rememberSaveable { mutableIntStateOf(Random.nextInt(0, 1000)) }
     LaunchedEffect(syncing) {
@@ -275,7 +278,7 @@ fun StatusScreen(
                     append(" (${strings.tomorrowSuffix})")
                 }
             }
-            val freshness = formatRelativeUpdated(lastSyncAtMs, nowMs, todayVersion.updatedAt, strings)
+            val freshness = formatRelativeUpdated(lastSyncAtMs, nowMinuteMs, todayVersion.updatedAt, strings)
 
             item(key = "hero_ring") {
                 val lang = strings.lang
@@ -327,7 +330,7 @@ fun StatusScreen(
                         }
 
                         // Давно не обновлялись (нет сети?) — заметно предупреждаем: расчёт может быть неактуален.
-                        val staleSince = if (syncing) null else PowerSnapshot.staleLabel(lastSyncAtMs, nowMs)
+                        val staleSince = if (syncing) null else PowerSnapshot.staleLabel(lastSyncAtMs, nowMinuteMs)
                         if (staleSince != null) {
                             Spacer(Modifier.height(8.dp))
                             Row(
@@ -457,7 +460,7 @@ fun StatusScreen(
             }
 
             item(key = "news") {
-                NewsBlock(items = news, loading = newsLoading, nowMs = nowMs, onOpen = onOpenArticle)
+                NewsBlock(items = news, loading = newsLoading, nowMs = nowMinuteMs, onOpen = onOpenArticle)
             }
 
         }
@@ -695,20 +698,19 @@ private fun TipContent(tip: HeroTip) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             RitmIconView(RitmIcon.BULB, c.accent, Modifier.size(14.dp))
             Spacer(Modifier.width(5.dp))
-            // Заголовок всегда в одну строку: если не влезает — шрифт чуть уменьшается (до 10sp).
-            var titleSize by remember(tip.title) { mutableStateOf(12.sp) }
-            Text(
-                tip.title,
-                color = c.accent,
-                fontSize = titleSize,
-                fontWeight = FontWeight.Bold,
-                maxLines = 1,
-                softWrap = false,
-                overflow = TextOverflow.Ellipsis,
-                onTextLayout = { layout ->
-                    if (layout.hasVisualOverflow && titleSize.value > 10f) titleSize = (titleSize.value - 0.5f).sp
+            // Заголовок по возможности в одну строку: шрифт уменьшается до 9sp по реальной ширине.
+            // Если и так не влезает (узкий экран, крупный системный шрифт) — перенос по словам, без «…».
+            val measurer = androidx.compose.ui.text.rememberTextMeasurer()
+            androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
+                val maxPx = constraints.maxWidth
+                fun style(size: Float) = TextStyle(fontSize = size.sp, lineHeight = (size + 3f).sp, fontWeight = FontWeight.Bold)
+                val size = remember(tip.title, maxPx) {
+                    var s = 12f
+                    while (s > 9f && measurer.measure(tip.title, style(s)).size.width > maxPx) s -= 0.5f
+                    s
                 }
-            )
+                Text(tip.title, color = c.accent, maxLines = 2, style = style(size))
+            }
         }
         Text(tip.text, color = c.textPrimary.copy(alpha = 0.85f), fontSize = 12.sp, lineHeight = 15.sp)
     }

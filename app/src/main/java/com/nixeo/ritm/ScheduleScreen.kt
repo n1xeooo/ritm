@@ -423,31 +423,35 @@ private fun IntervalRow(
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        // Одна строка вместо двух: время, состояние, отметка «сейчас/далее», длительность.
-        Box(Modifier.width(4.dp).height(20.dp).clip(RoundedCornerShape(2.dp)).background(if (isPast) c.muted(color) else color))
+        // Слева время и под ним состояние; справа отметка «сейчас/далее» и длительность.
+        // Состояние под временем, а не в строку: с отметкой «Далі» на узком экране оно обрезалось.
+        Box(Modifier.width(4.dp).height(32.dp).clip(RoundedCornerShape(2.dp)).background(if (isPast) c.muted(color) else color))
         Spacer(Modifier.width(10.dp))
-        Text(
-            timeRange(interval.startText, interval.endText),
-            color = c.textPrimary,
-            style = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
-        )
-        Spacer(Modifier.width(10.dp))
-        Text(
-            strings.stateLabel(interval.state),
-            color = readableStateColor,
-            fontSize = 13.sp,
-            maxLines = 1,
-            overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
-            modifier = Modifier.weight(1f)
-        )
-        if (isCurrent) {
-            StatusPillBadge(strings.nowBadge, color)
-            Spacer(Modifier.width(8.dp))
-        } else if (isNext) {
-            StatusPillBadge(strings.nextBadge, c.accent)
-            Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f)) {
+            Text(
+                timeRange(interval.startText, interval.endText),
+                color = c.textPrimary,
+                maxLines = 1,
+                style = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+            )
+            Text(
+                strings.stateLabel(interval.state),
+                color = readableStateColor,
+                fontSize = 12.sp,
+                maxLines = 1
+            )
         }
-        Text(strings.formatDuration(interval.durationMinutes), color = c.textSecondary, fontSize = 13.sp)
+        Spacer(Modifier.width(8.dp))
+        // Справа длительность и под ней отметка «Зараз/Далі» — так время и состояние слева
+        // не обрезаются даже на узком экране с крупным шрифтом.
+        Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(3.dp)) {
+            Text(strings.formatDuration(interval.durationMinutes), color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
+            if (isCurrent) {
+                StatusPillBadge(strings.nowBadge, color)
+            } else if (isNext) {
+                StatusPillBadge(strings.nextBadge, c.accent)
+            }
+        }
     }
 }
 

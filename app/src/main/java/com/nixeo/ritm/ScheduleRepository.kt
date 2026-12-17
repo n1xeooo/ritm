@@ -33,10 +33,22 @@ object ScheduleRepository {
 
     fun hasBuiltInApiKey(): Boolean = BuildConfig.LAPKA_API_KEY.isNotBlank()
 
+    /**
+     * Синхронизация целиком в фоновом потоке: разбор и сохранение истории графиков (JSON до 250
+     * версий), сравнение версий и уведомления не должны тормозить интерфейс.
+     */
     suspend fun sync(
         context: Context,
         storage: RitmStorage,
         queueOverride: String? = null
+    ): SyncResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+        syncOnIo(context, storage, queueOverride)
+    }
+
+    private suspend fun syncOnIo(
+        context: Context,
+        storage: RitmStorage,
+        queueOverride: String?
     ): SyncResult {
         val current = storage.loadVersions()
         val queue = queueOverride?.takeIf { it in ALL_QUEUES } ?: storage.selectedQueue

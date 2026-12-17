@@ -1,13 +1,8 @@
 <resources>
+    <!-- Ресурсы по умолчанию — украинские: русские берутся из values-ru только при русском языке. -->
     <string name="app_name">Ритм</string>
-    <string name="widget_description">Текущий статус света, время до переключения и шкала дня</string>
-    <string name="widget_refresh">Обновить график</string>
-    <string name="widget_timeline">Шкала графика за сутки</string>
-    <string name="tile_label">Ритм · свет</string>
-    <string name="shortcut_shelter_short">Укрытие</string>
-    <string name="shortcut_shelter_long">Ближайшее укрытие</string>
-    <string name="shortcut_schedule_short">График</string>
-    <string name="shortcut_schedule_long">График света</string>
-    <string name="shortcut_refresh_short">Обновить</string>
-    <string name="shortcut_refresh_long">Обновить график</string>
+    <string name="widget_description">Поточний стан світла, час до перемикання та шкала дня</string>
+    <string name="widget_refresh">Оновити графік</string>
+    <string name="widget_timeline">Шкала графіка за добу</string>
+    <string name="tile_label">Ритм · світло</string>
 </resources>

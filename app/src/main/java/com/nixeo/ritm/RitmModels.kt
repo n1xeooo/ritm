@@ -101,6 +101,20 @@ data class WeeklyStats(
 )
 
 /**
+ * Android 13+: язык приложения для системы — плитка, описание виджета и «Язык приложения»
+ * в настройках телефона показываются на том же языке, что и сам «Ритм». Без лишних вызовов:
+ * смена языка пересоздаёт экран.
+ */
+fun applySystemLocale(context: android.content.Context, lang: AppLanguage) {
+    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.TIRAMISU) return
+    runCatching {
+        val lm = context.getSystemService(android.app.LocaleManager::class.java) ?: return
+        val wanted = android.os.LocaleList.forLanguageTags(lang.code)
+        if (lm.applicationLocales.toLanguageTags() != wanted.toLanguageTags()) lm.applicationLocales = wanted
+    }
+}
+
+/**
  * Языки интерфейса. Названия — на самом языке, чтобы человек нашёл свой, даже если сейчас включён чужой.
  * [isRtl] — письмо справа налево: интерфейс зеркалится (шкалы времени остаются слева направо).
  * [enabled] — язык доступен пользователю. Сейчас включены только русский и украинский; переводы
@@ -145,10 +159,13 @@ enum class AppLanguage(
         fun fromCode(code: String?): AppLanguage =
             available.firstOrNull { it.code == code } ?: fromSystem(java.util.Locale.getDefault().language)
 
-        /** Язык по системе: украинская система — украинский, любая другая — русский. */
+        /**
+         * Язык по системе: если основной язык телефона русский — русский, при любом другом —
+         * украинский (если включить другие языки, их система тоже выберет сама).
+         */
         fun fromSystem(systemCode: String): AppLanguage {
             val code = if (systemCode == "iw") "he" else systemCode // старый код иврита в Java
-            return available.firstOrNull { it.code == code } ?: RU
+            return available.firstOrNull { it.code == code } ?: if (UK.enabled) UK else RU
         }
     }
 }

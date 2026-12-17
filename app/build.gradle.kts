@@ -61,11 +61,12 @@ android {
     buildTypes {
         release {
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
-            // Оптимизация R8 выключена: в этой версии AGP она ломала релиз при запуске
-            // (IllegalAccessError в классах Kotlin, затем вырезанный конструктор базы WorkManager).
-            // Релиз собирается как проверенная debug-сборка, только подписан ключом и без отладки.
+            // Оптимизация R8 на весь код: APK в ~5 раз меньше и быстрее запускается.
+            // Без packageScope (он давал IllegalAccessError в классах Kotlin) и с правилами
+            // из src/main/keepRules/rules.keep для классов, которые библиотеки создают через рефлексию.
+            // tools/release.ps1 перед публикацией проверяет запуск релизного APK на эмуляторе.
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
