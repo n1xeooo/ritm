@@ -5,4 +5,6 @@
     <string name="widget_refresh">Оновити графік</string>
     <string name="widget_timeline">Шкала графіка за добу</string>
     <string name="tile_label">Ритм · світло</string>
+    <string name="widget_mini_description">Чи є світло і скільки до перемикання — у квадратику 1×1</string>
+    <string name="widget_strip_description">Стан світла й відлік до перемикання — вузька смужка</string>
 </resources>

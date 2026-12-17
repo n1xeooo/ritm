@@ -499,6 +499,24 @@ fun SettingsScreen(
                     vm.powerReportsEnabled,
                     vm::updatePowerReports
                 )
+                if (SmallWidgets.canPin(context)) {
+                    CardDivider()
+                    SectionHeader(RitmIcon.HOUSE, lang.tr("Виджет на рабочий стол", "Віджет на робочий стіл"))
+                    Spacer(Modifier.height(8.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        listOf(
+                            "1×1" to RitmMiniWidget::class.java,
+                            "4×1" to RitmStripWidget::class.java,
+                            "4×2" to RitmWidgetProvider::class.java
+                        ).forEach { (label, cls) ->
+                            Chip(label, false, { SmallWidgets.pin(context, cls) }, Modifier.weight(1f))
+                        }
+                    }
+                    SettingHint(lang.tr(
+                        "Квадратик, узкая полоска или большая карточка со шкалой дня — телефон предложит поставить его на экран.",
+                        "Квадратик, вузька смужка або велика картка зі шкалою дня — телефон запропонує поставити його на екран."
+                    ))
+                }
             }
         }
 

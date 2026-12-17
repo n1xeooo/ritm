@@ -58,6 +58,31 @@
                 android:resource="@xml/ritm_widget_info" />
         </receiver>
 
+        <!-- Маленькие виджеты: 1×1 и узкая полоска 4×1. -->
+        <receiver
+            android:name=".RitmMiniWidget"
+            android:exported="true"
+            android:label="Ритм 1×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ritm_widget_mini_info" />
+        </receiver>
+
+        <receiver
+            android:name=".RitmStripWidget"
+            android:exported="true"
+            android:label="Ритм 4×1">
+            <intent-filter>
+                <action android:name="android.appwidget.action.APPWIDGET_UPDATE" />
+            </intent-filter>
+            <meta-data
+                android:name="android.appwidget.provider"
+                android:resource="@xml/ritm_widget_strip_info" />
+        </receiver>
+
         <!-- Отдаёт скачанный APK обновления системному установщику. -->
         <provider
             android:name="androidx.core.content.FileProvider"

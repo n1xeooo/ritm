@@ -60,11 +60,16 @@ class RitmWidgetProvider : AppWidgetProvider() {
             val app = context.applicationContext
             RitmTileService.requestUpdate(app)
             val statusMs = runCatching { StatusNotification.update(app) }.getOrNull()
+            runCatching { SmallWidgets.update(app) }
             val manager = AppWidgetManager.getInstance(app)
             val ids = manager?.getAppWidgetIds(ComponentName(app, RitmWidgetProvider::class.java)) ?: IntArray(0)
             if (ids.isEmpty()) {
-                // Виджетов нет, но статус в шторке тоже должен смениться в момент переключения.
-                scheduleTick(app, statusMs ?: 0L)
+                // Большого виджета нет, но статус в шторке и маленькие виджеты тоже должны
+                // смениться в момент переключения.
+                val ms = statusMs ?: if (SmallWidgets.hasAny(app)) {
+                    runCatching { PowerSnapshot.load(RitmStorage(app), stringsFor(RitmStorage(app).language)).msToChange }.getOrDefault(0L)
+                } else 0L
+                scheduleTick(app, ms)
                 return
             }
             updateWidgets(app, manager!!, ids)

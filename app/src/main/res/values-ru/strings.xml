@@ -4,4 +4,6 @@
     <string name="widget_refresh">Обновить график</string>
     <string name="widget_timeline">Шкала графика за сутки</string>
     <string name="tile_label">Ритм · свет</string>
+    <string name="widget_mini_description">Есть ли свет и сколько до переключения — квадратик 1×1</string>
+    <string name="widget_strip_description">Статус света и отсчёт до переключения — узкая полоска</string>
 </resources>
