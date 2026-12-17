@@ -470,7 +470,7 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
-                        ThemeMode.SYSTEM to t("Как в системе", "Як у системі", "System", "System", "システム", "حسب النظام", "לפי המערכת"),
+                        ThemeMode.SYSTEM to t("Системная", "Системна", "System", "System", "システム", "حسب النظام", "לפי המערכת"),
                         ThemeMode.LIGHT to t("Светлая", "Світла", "Light", "Hell", "ライト", "فاتح", "בהיר"),
                         ThemeMode.DARK to t("Тёмная", "Темна", "Dark", "Dunkel", "ダーク", "داكن", "כהה")
                     ).forEach { (mode, title) ->
