@@ -5,7 +5,7 @@
 [![Остання версія](https://img.shields.io/github/v/release/n1xeooo/ritm?label=%D0%B2%D0%B5%D1%80%D1%81%D1%96%D1%8F&color=38bdf8)](https://github.com/n1xeooo/ritm/releases/latest)
 [![Тести](https://github.com/n1xeooo/ritm/actions/workflows/tests.yml/badge.svg)](https://github.com/n1xeooo/ritm/actions/workflows/tests.yml)
 ![Android 9+](https://img.shields.io/badge/Android-9%2B-3ddc84?logo=android&logoColor=white)
-[![Ліцензія MIT](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-MIT-informational)](LICENSE)
+[![Ліцензія: некомерційна](https://img.shields.io/badge/%D0%BB%D1%96%D1%86%D0%B5%D0%BD%D0%B7%D1%96%D1%8F-PolyForm%20Noncommercial-informational)](LICENSE)
 
 ### [⬇ Завантажити останню версію (APK)](https://github.com/n1xeooo/ritm/releases/latest)
 
@@ -108,4 +108,4 @@ Kotlin, Jetpack Compose, WorkManager; minSdk 28.
 
 ## Ліцензія
 
-Код розповсюджується за ліцензією [MIT](LICENSE): його можна вільно використовувати, змінювати й поширювати, зберігаючи повідомлення про авторство. Ліцензія стосується лише коду застосунку — дані з джерел вище належать їхнім власникам і використовуються за їхніми умовами.
+Код розповсюджується за ліцензією [PolyForm Noncommercial 1.0.0](LICENSE): будь-хто може безкоштовно використовувати, змінювати й поширювати його та свої версії для будь-яких **некомерційних** цілей — особисто, для навчання, у громадських і благодійних організаціях. **Комерційне використання заборонено** (продаж, платні версії, реклама, вбудовування в комерційні продукти тощо). Під час поширення зберігайте рядок «Required Notice» з файлу LICENSE. Версії до 1.3.0 включно були опубліковані за ліцензією MIT і для них вона й надалі діє. Ліцензія стосується лише коду застосунку — дані з джерел вище належать їхнім власникам і використовуються за їхніми умовами.
