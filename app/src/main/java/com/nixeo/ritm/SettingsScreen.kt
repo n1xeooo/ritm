@@ -80,7 +80,7 @@ fun SettingsScreen(
     fun show(key: String) = when (section) {
         "about" -> key in setOf("about", "developer", "debug_notifications")
         // Один экран «Уведомления»: свет сверху, тревоги и город ниже.
-        "notifications" -> key == "light_notifications" || key == "city_notifications"
+        "notifications" -> key.startsWith("n_")
         else -> section == key
     }
     val lang = strings.lang
@@ -214,10 +214,46 @@ fun SettingsScreen(
             }
         }
 
-        // 2. Уведомления о свете — главная функция приложения.
-        if (show("light_notifications")) item(key = "light_notifications") {
+        // Уведомления: сверху тревоги, ниже — свет по категориям.
+        if (show("n_alerts")) item(key = "n_alerts") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.BULB, lang.tr("Свет", "Світло"))
+                SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги", "Тривоги"))
+                // Честно: push-сервера нет — в открытом приложении проверка каждые 20 с, в фоне — раз в ~15 мин.
+                SettingSwitch(
+                    RitmIcon.WARNING,
+                    t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
+                    t("Мгновенно, пока «Ритм» открыт", "Миттєво, поки «Ритм» відкритий", "Instantly while Rytm is open", "Sofort, solange Rytm offen ist", "リトムを開いている間は即時", "فورًا ما دام ريتم مفتوحًا", "מיידי כל עוד ריתם פתוחה"),
+                    vm.notifyAlerts,
+                    vm::updateNotifyAlerts
+                )
+                if (vm.notifyAlerts) {
+                    SettingSwitch(
+                        RitmIcon.CLOCK,
+                        t("Проверять в фоне", "Перевіряти у фоні", "Check in background", "Im Hintergrund prüfen", "バックグラウンドで確認", "التحقق في الخلفية", "בדיקה ברקע"),
+                        t("Когда приложение закрыто — раз в ~15 минут, с задержкой", "Коли застосунок закритий — раз на ~15 хвилин, із затримкою", "When the app is closed — every ~15 minutes, with a delay", "Bei geschlossener App — etwa alle 15 Minuten, verzögert", "アプリを閉じている間は約15分ごと（遅延あり）", "عند إغلاق التطبيق — كل ~15 دقيقة مع تأخير", "כשהאפליקציה סגורה — כל ~15 דקות, באיחור"),
+                        vm.backgroundAlerts,
+                        vm::updateBackgroundAlerts
+                    )
+                }
+                SettingHint(t("Чтобы тревога приходила сразу и всегда, установите официальное приложение:", "Щоб тривога надходила одразу й завжди, встановіть офіційний застосунок:", "For instant, reliable alerts, install the official app:", "Für sofortige, zuverlässige Alarme die offizielle App installieren:", "即時で確実な警報には公式アプリを：", "لإنذارات فورية وموثوقة ثبّت التطبيق الرسمي:", "להתראות מיידיות ואמינות התקינו את האפליקציה הרשמית:"))
+                SettingAction(
+                    RitmIcon.WARNING,
+                    t("Установить «Повітряна тривога»", "Встановити «Повітряна тривога»", "Install «Povitriana Tryvoha»", "«Powitrjana Tryvoha» installieren", "「Povitriana Tryvoha」をインストール", "تثبيت «Povitriana Tryvoha»", "להתקין את «Povitriana Tryvoha»"),
+                    external = true
+                ) {
+                    runCatching {
+                        context.startActivity(
+                            Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/search?q=" + Uri.encode("Повітряна тривога") + "&c=apps"))
+                        )
+                    }
+                }
+            }
+        }
+        // Предупреждения: уведомления выключены, фон ограничен, нет точных будильников.
+        val notifWarnings = !notifAllowed || BatteryOptimization.isRestricted(context) ||
+            (vm.notifyEnabled && !exactAllowed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S)
+        if (show("n_warn") && notifWarnings) item(key = "n_warn") {
+            GlassCard(Modifier.fillMaxWidth()) {
                 if (!notifAllowed) {
                     WarningActionRow(
                         message = strings.settingsNotifBlockedHint,
@@ -256,6 +292,11 @@ fun SettingsScreen(
                     Spacer(Modifier.height(8.dp))
                 }
 
+            }
+        }
+        if (show("n_light")) item(key = "n_light") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionHeader(RitmIcon.BULB, lang.tr("Свет по графику", "Світло за графіком"))
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Напоминать о переключении", "Нагадувати про перемикання", "Switch reminders", "An Umschaltung erinnern", "切り替えを通知", "التذكير بالتبديل", "תזכורת מעבר"),
@@ -299,6 +340,11 @@ fun SettingsScreen(
                     vm::updateNotifyEmergency
                 )
 
+            }
+        }
+        if (show("n_summary")) item(key = "n_summary") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionHeader(RitmIcon.CLOCK, lang.tr("Сводки", "Зведення"))
                 SettingSwitch(
                     RitmIcon.CALENDAR,
                     t("Сводка на завтра", "Зведення на завтра", "Tomorrow summary", "Zusammenfassung für morgen", "明日のまとめ", "ملخص الغد", "סיכום למחר"),
@@ -322,23 +368,12 @@ fun SettingsScreen(
                     vm.statusNotification,
                     vm::updateStatusNotification
                 )
-                SettingNavRow(
-                    RitmIcon.HOUSE,
-                    lang.tr("Датчик света дома", "Датчик світла вдома"),
-                    when {
-                        vm.sensorMode -> lang.tr("Этот телефон — датчик", "Цей телефон — датчик")
-                        vm.watchTopic != null -> lang.tr("Подключён — свет дома на главной", "Підключено — світло вдома на головній")
-                        else -> lang.tr("Есть ли свет дома на самом деле — по второму телефону", "Чи є світло вдома насправді — за другим телефоном")
-                    },
-                    onOpenSensor
-                )
-                SettingNavRow(
-                    RitmIcon.SHARE,
-                    lang.tr("Дублировать в Telegram", "Дублювати в Telegram"),
-                    vm.telegramChat?.let { lang.tr("Подключено: $it", "Підключено: $it") }
-                        ?: lang.tr("Себе или в семейную группу — через своего бота", "Собі або в сімейну групу — через свого бота"),
-                    onOpenTelegram
-                )
+            }
+        }
+
+        if (show("n_quiet")) item(key = "n_quiet") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionHeader(RitmIcon.MOON, lang.tr("Ночью", "Уночі"))
 
                 SettingSwitch(
                     RitmIcon.MOON,
@@ -380,47 +415,34 @@ fun SettingsScreen(
                     }
                 }
 
-                Spacer(Modifier.height(4.dp))
-                SettingAction(RitmIcon.BELL, t("Отправить тестовое уведомление", "Надіслати тестове сповіщення", "Send a test notification", "Testbenachrichtigung senden", "テスト通知を送信", "إرسال إشعار تجريبي", "שליחת התראת בדיקה")) {
-                    RitmNotifications.showTest(context, strings)
-                }
             }
         }
-
-        // 3. Тревоги и город.
-        if (show("city_notifications")) item(key = "city_notifications") {
+        if (show("n_extra")) item(key = "n_extra") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги и город", "Тривоги та місто"))
-                // Честно: push-сервера нет — в открытом приложении проверка каждые 20 с, в фоне — раз в ~15 мин.
-                SettingSwitch(
-                    RitmIcon.WARNING,
-                    t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
-                    t("Мгновенно, пока «Ритм» открыт", "Миттєво, поки «Ритм» відкритий", "Instantly while Rytm is open", "Sofort, solange Rytm offen ist", "リトムを開いている間は即時", "فورًا ما دام ريتم مفتوحًا", "מיידי כל עוד ריתם פתוחה"),
-                    vm.notifyAlerts,
-                    vm::updateNotifyAlerts
+                SectionHeader(RitmIcon.HOUSE, lang.tr("Датчик и Telegram", "Датчик і Telegram"))
+                SettingNavRow(
+                    RitmIcon.HOUSE,
+                    lang.tr("Датчик света дома", "Датчик світла вдома"),
+                    when {
+                        vm.sensorMode -> lang.tr("Этот телефон — датчик", "Цей телефон — датчик")
+                        vm.watchTopic != null -> lang.tr("Подключён — свет дома на главной", "Підключено — світло вдома на головній")
+                        else -> lang.tr("Есть ли свет дома на самом деле — по второму телефону", "Чи є світло вдома насправді — за другим телефоном")
+                    },
+                    onOpenSensor
                 )
-                if (vm.notifyAlerts) {
-                    SettingSwitch(
-                        RitmIcon.CLOCK,
-                        t("Проверять в фоне", "Перевіряти у фоні", "Check in background", "Im Hintergrund prüfen", "バックグラウンドで確認", "التحقق في الخلفية", "בדיקה ברקע"),
-                        t("Когда приложение закрыто — раз в ~15 минут, с задержкой", "Коли застосунок закритий — раз на ~15 хвилин, із затримкою", "When the app is closed — every ~15 minutes, with a delay", "Bei geschlossener App — etwa alle 15 Minuten, verzögert", "アプリを閉じている間は約15分ごと（遅延あり）", "عند إغلاق التطبيق — كل ~15 دقيقة مع تأخير", "כשהאפליקציה סגורה — כל ~15 דקות, באיחור"),
-                        vm.backgroundAlerts,
-                        vm::updateBackgroundAlerts
-                    )
-                }
-                SettingHint(t("Чтобы тревога приходила сразу и всегда, установите официальное приложение:", "Щоб тривога надходила одразу й завжди, встановіть офіційний застосунок:", "For instant, reliable alerts, install the official app:", "Für sofortige, zuverlässige Alarme die offizielle App installieren:", "即時で確実な警報には公式アプリを：", "لإنذارات فورية وموثوقة ثبّت التطبيق الرسمي:", "להתראות מיידיות ואמינות התקינו את האפליקציה הרשמית:"))
-                SettingAction(
-                    RitmIcon.WARNING,
-                    t("Установить «Повітряна тривога»", "Встановити «Повітряна тривога»", "Install «Povitriana Tryvoha»", "«Powitrjana Tryvoha» installieren", "「Povitriana Tryvoha」をインストール", "تثبيت «Povitriana Tryvoha»", "להתקין את «Povitriana Tryvoha»"),
-                    external = true
-                ) {
-                    runCatching {
-                        context.startActivity(
-                            Intent(Intent.ACTION_VIEW, Uri.parse("https://play.google.com/store/search?q=" + Uri.encode("Повітряна тривога") + "&c=apps"))
-                        )
-                    }
-                }
-                CardDivider()
+                SettingNavRow(
+                    RitmIcon.SHARE,
+                    lang.tr("Дублировать в Telegram", "Дублювати в Telegram"),
+                    vm.telegramChat?.let { lang.tr("Подключено: $it", "Підключено: $it") }
+                        ?: lang.tr("Себе или в семейную группу — через своего бота", "Собі або в сімейну групу — через свого бота"),
+                    onOpenTelegram
+                )
+
+            }
+        }
+        if (show("n_city")) item(key = "n_city") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SectionHeader(RitmIcon.PIN, lang.tr("Город", "Місто"))
                 SettingSwitch(
                     RitmIcon.EYE,
                     t("Новости Полтавы", "Новини Полтави", "Poltava news", "Nachrichten aus Poltawa", "ポルタヴァのニュース", "أخبار بولتافا", "חדשות פולטבה"),
@@ -435,6 +457,13 @@ fun SettingsScreen(
                     vm.notifyCinema,
                     vm::updateNotifyCinema
                 )
+            }
+        }
+        if (show("n_test")) item(key = "n_test") {
+            GlassCard(Modifier.fillMaxWidth()) {
+                SettingAction(RitmIcon.BELL, t("Отправить тестовое уведомление", "Надіслати тестове сповіщення", "Send a test notification", "Testbenachrichtigung senden", "テスト通知を送信", "إرسال إشعار تجريبي", "שליחת התראת בדיקה")) {
+                    RitmNotifications.showTest(context, strings)
+                }
             }
         }
 
@@ -1053,7 +1082,7 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
                 "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places") else "") { onOpenSection("queue_places") }
             MenuDivider()
             MenuRow(RitmIcon.BELL, settingsSectionTitle("notifications", lang),
-                lang.tr("Свет, тревоги, датчик, Telegram, новости", "Світло, тривоги, датчик, Telegram, новини")) { onOpenSection("notifications") }
+                lang.tr("Тревоги, свет, сводки, датчик, Telegram, город", "Тривоги, світло, зведення, датчик, Telegram, місто")) { onOpenSection("notifications") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),
