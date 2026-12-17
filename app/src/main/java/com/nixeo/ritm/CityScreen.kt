@@ -28,8 +28,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Button
+import androidx.compose.ui.unit.em
 import androidx.compose.foundation.horizontalScroll
 import android.content.Context
 import android.content.Intent
@@ -345,13 +344,13 @@ private fun AlertCard(
                 Spacer(Modifier.height(4.dp))
                 Text(AlertTexts.advice(lang), color = c.textPrimary, fontSize = 15.sp)
                 Spacer(Modifier.height(10.dp))
-                Button(
-                    onClick = onFindShelter,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                    shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White)
+                Box(
+                    Modifier.fillMaxWidth().heightIn(min = 50.dp)
+                        .livePress(RoundedCornerShape(50), onFindShelter)
+                        .background(Color(0xFF16A34A)),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(lang.tr("Ближайшее укрытие", "Найближче укриття", "Nearest shelter", "Nächster Schutzraum", "最寄りの避難所", "أقرب ملجأ", "המקלט הקרוב"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                    Text(lang.tr("Ближайшее укрытие", "Найближче укриття", "Nearest shelter", "Nächster Schutzraum", "最寄りの避難所", "أقرب ملجأ", "המקלט הקרוב"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em)
                 }
             }
             else -> Text(

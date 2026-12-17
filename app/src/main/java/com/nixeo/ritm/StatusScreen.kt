@@ -442,9 +442,9 @@ fun StatusScreen(
                         // Полный график (бывшая вкладка «Світло»): интервалы, завтра, сравнение, история версий.
                         Spacer(Modifier.height(10.dp))
                         Row(
-                            Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp))
+                            Modifier.fillMaxWidth()
+                                .livePress(RoundedCornerShape(50), onOpenSchedule, glow = c.accent, glowAlpha = 0.22f)
                                 .background(c.accent.copy(alpha = 0.12f))
-                                .clickable(role = Role.Button, onClick = onOpenSchedule)
                                 .padding(horizontal = 14.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {

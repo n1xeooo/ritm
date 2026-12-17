@@ -177,8 +177,8 @@ fun BugReportOverlay(onClose: () -> Unit) {
                     2,
                     lang.tr("Описание словами", "Опис словами"),
                     lang.tr(
-                        "Что вы делали, что случилось и что должно было быть. Если ошибка в графике — какая очередь и время.",
-                        "Що ви робили, що сталося і що мало бути. Якщо помилка в графіку — яка черга і час."
+                        "Что вы делали, что случилось и что должно было быть.",
+                        "Що ви робили, що сталося і що мало бути."
                     )
                 )
                 Spacer(Modifier.height(10.dp))
@@ -267,10 +267,9 @@ private fun ContactButton(title: String, subtitle: String, color: Color, letter:
         Modifier
             .fillMaxWidth()
             .heightIn(min = 64.dp)
-            .clip(shape)
+            .livePress(shape, onClick, glow = color, glowAlpha = 0.3f, rim = false)
             .background(color.copy(alpha = 0.14f))
             .border(1.dp, color.copy(alpha = 0.45f), shape)
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -72,20 +72,15 @@ fun Chip(
     modifier: Modifier = Modifier
 ) {
     val c = LocalRitmColors.current
-    val haptic = LocalHapticFeedback.current
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .livePress(RoundedCornerShape(50), onClick, glow = if (selected) Color.White else c.accent, rim = selected)
             .background(if (selected) c.accent.copy(alpha = 0.22f) else ritmTint(0.06f))
             .border(
                 width = if (selected) 1.dp else 0.dp,
                 color = if (selected) c.accent.copy(alpha = 0.5f) else Color.Transparent,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(50)
             )
-            .clickable(role = Role.Button) {
-                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                onClick()
-            }
             .padding(horizontal = 10.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {

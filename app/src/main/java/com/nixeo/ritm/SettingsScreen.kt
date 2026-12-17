@@ -1090,8 +1090,9 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
 private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: () -> Unit) {
     val c = LocalRitmColors.current
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick)
-            .padding(vertical = 8.dp),
+        Modifier.fillMaxWidth()
+            .livePress(RoundedCornerShape(14.dp), onClick, glow = c.accent, glowAlpha = 0.16f, rim = false, growDp = 3f)
+            .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
