@@ -11,6 +11,7 @@ import androidx.lifecycle.viewModelScope
 import com.nixeo.ritm.gps.GpsLiveApi
 import com.nixeo.ritm.gps.GpsRealtimeRepository
 import com.nixeo.ritm.lapka.LapkaApiKeyStore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -23,6 +24,8 @@ import kotlinx.coroutines.launch
 class RitmViewModel(application: Application) : AndroidViewModel(application) {
 
     private val storage = RitmStorage(application)
+    /** Перепланирование будильников по очереди: два подряд не должны перемешать будильники. */
+    private val rescheduleMutex = kotlinx.coroutines.sync.Mutex()
 
     /**
      * Страховка от вылетов: необработанная ошибка в фоновой операции экрана (сеть, разбор ответа,
@@ -148,21 +151,34 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     init {
         // APK уже установленных версий больше не нужны.
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO + crashGuard) { UpdateInstaller.cleanup(application) }
-        RitmSyncWorker.configure(application, autoSyncEnabled)
-        // Телефон-датчик: при каждом открытии убеждаемся, что служба датчика работает.
-        if (HomeSensor.isSensor(storage)) PowerSensorService.start(application)
-        // Основной телефон: живая связь с датчиком в фоне (если подключён и не выключено).
-        SensorWatchService.sync(application)
-        AlertsWorker.configure(application, notifyAlerts && backgroundAlerts)
+        // Служебное (фоновые задачи, службы, будильники, кэши кино и укрытий) — не в главном потоке:
+        // первому кадру это не нужно, а запуск становится быстрее.
+        val bgAutoSync = autoSyncEnabled
+        val bgAlerts = notifyAlerts && backgroundAlerts
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default + crashGuard) {
+            RitmSyncWorker.configure(application, bgAutoSync)
+            // Телефон-датчик: при каждом открытии убеждаемся, что служба датчика работает.
+            if (HomeSensor.isSensor(storage)) PowerSensorService.start(application)
+            // Основной телефон: живая связь с датчиком в фоне (если подключён и не выключено).
+            SensorWatchService.sync(application)
+            AlertsWorker.configure(application, bgAlerts)
+            CityDailyWorker.schedule(application)
+        }
         rescheduleRemindersIfNeeded()
         if (onboardingDone) {
             runSync()
         }
-        CityDailyWorker.schedule(application)
-        cinema = CinemaSync.cached(storage)
-        cinemaDay = cinema.keys.firstOrNull()
-        shelters = SheltersSync.cached(storage)
-        startCityPolling()
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO + crashGuard) {
+            val cachedCinema = CinemaSync.cached(storage)
+            val cachedShelters = SheltersSync.cached(storage)
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                if (cinema.isEmpty()) {
+                    cinema = cachedCinema
+                    cinemaDay = cinema.keys.firstOrNull()
+                }
+                if (shelters.isEmpty()) shelters = cachedShelters
+            }
+        }
     }
 
     fun selectTab(index: Int) {
@@ -791,11 +807,14 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         HomeSensor.checkAndNotify(getApplication(), storage, message)?.let { sensorState = it }
     }
 
-    /** Опрос датчика, пока приложение открыто: не чаще раза в 30 секунд. */
+    /**
+     * Запасной опрос датчика, пока приложение открыто: основное — живая подписка ([onSensorEvent]),
+     * а это на случай, если она не смогла подключиться. Не чаще раза в 5 минут.
+     */
     fun refreshSensor(force: Boolean = false) {
         if (watchTopic == null) return
         val now = System.currentTimeMillis()
-        if (!force && now - sensorCheckedAt < 30_000L) return
+        if (!force && now - sensorCheckedAt < 5 * 60_000L) return
         sensorCheckedAt = now
         viewModelScope.launch(crashGuard) {
             HomeSensor.checkAndNotify(getApplication(), storage)?.let { sensorState = it }
@@ -936,12 +955,15 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     /** Фоновый опрос тревог и курсов каждые пару минут, пока открыто приложение. */
-    private fun startCityPolling() {
-        viewModelScope.launch(crashGuard) {
-            while (true) {
-                refreshCity()
-                delay(ALERTS_POLL_MS)
-            }
+    /**
+     * Городские данные (тревога, погода, курсы, кино, укрытия) — пока приложение на экране:
+     * MainActivity запускает это в repeatOnLifecycle(STARTED), свёрнули — опрос останавливается.
+     * Важно: процесс может жить и в фоне (служба датчика), и тогда опрос впустую тратил бы батарею.
+     */
+    suspend fun cityPollingLoop() {
+        while (true) {
+            runCatching { refreshCity() }.onFailure { if (it is CancellationException) throw it }
+            delay(ALERTS_POLL_MS)
         }
     }
 
@@ -1082,15 +1104,17 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
         if (!force && signature == lastRescheduleKey) return
         lastRescheduleKey = signature
-        RitmReminderScheduler.reschedule(
-            context = getApplication(),
-            versions = versions,
-            queue = queue,
-            enabled = notifyEnabled,
-            leadMinutes = leadMinutes,
-            quietHoursEnabled = quietHoursEnabled,
-            quietStartHour = quietStartHour,
-            quietEndHour = quietEndHour
-        )
+        // Значения берём сейчас, а будильники ставим в фоне — это десятки вызовов AlarmManager.
+        val app = getApplication<Application>()
+        val v = versions; val q = queue; val on = notifyEnabled; val lead = leadMinutes
+        val quiet = quietHoursEnabled; val qs = quietStartHour; val qe = quietEndHour
+        viewModelScope.launch(kotlinx.coroutines.Dispatchers.Default + crashGuard) {
+            rescheduleMutex.withLock {
+                RitmReminderScheduler.reschedule(
+                    context = app, versions = v, queue = q, enabled = on, leadMinutes = lead,
+                    quietHoursEnabled = quiet, quietStartHour = qs, quietEndHour = qe
+                )
+            }
+        }
     }
 }

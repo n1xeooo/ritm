@@ -135,18 +135,16 @@ fun StatusScreen(
         if (syncing) tipSeed++
     }
 
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(1_000L)
-            now = nowKyiv()
-            nowMs = System.currentTimeMillis()
-        }
+    TickWhileVisible(1_000L) {
+        now = nowKyiv()
+        nowMs = System.currentTimeMillis()
     }
 
     val todayDate = LocalDate.now(KYIV_ZONE)
     val tomorrowDate = todayDate.plusDays(1)
-    val todayVersion = latestFor(versions, queue, todayDate)
-    val tomorrowVersion = latestFor(versions, queue, tomorrowDate)
+    // Экран перерисовывается каждую секунду (таймер) — поиск версий графика только при смене данных или даты.
+    val todayVersion = remember(versions, queue, todayDate) { latestFor(versions, queue, todayDate) }
+    val tomorrowVersion = remember(versions, queue, tomorrowDate) { latestFor(versions, queue, tomorrowDate) }
     val slots = todayVersion?.queues?.get(queue)
     val tomorrowSlots = tomorrowVersion?.queues?.get(queue)
     val placeLabel = favorites.firstOrNull { it.queue == queue }?.label?.takeIf { it.isNotBlank() }
@@ -561,11 +559,6 @@ private fun BannerCard(icon: RitmIcon, color: Color, title: String, text: String
             Text(text, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp)
         }
     }
-}
-
-fun formatHms(totalSeconds: Int): String {
-    val s = totalSeconds.coerceAtLeast(0)
-    return "%02d:%02d:%02d".format(s / 3600, (s % 3600) / 60, s % 60)
 }
 
 

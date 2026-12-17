@@ -305,65 +305,6 @@ object SheltersSync {
     }
 }
 
-/** Карточка на вкладке «Город»: сколько укрытий, кнопки «Ближайшее укрытие» и «Карта». */
-@Composable
-fun ShelterCard(
-    shelters: List<Shelter>,
-    loading: Boolean,
-    failed: Boolean,
-    onOpenMap: (locate: Boolean) -> Unit,
-    lang: AppLanguage
-) {
-    val c = LocalRitmColors.current
-    val count = shelters.count { !it.point }
-    val open = shelters.count { !it.point && it.status == ShelterStatus.OPEN }
-    val points = shelters.count { it.point }
-    GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.PIN, lang.tr("Укрытия Полтавы", "Укриття Полтави", "Poltava shelters", "Schutzräume in Poltawa", "ポルタヴァの避難所", "ملاجئ بولتافا", "מקלטים בפולטבה"))
-        Spacer(Modifier.height(8.dp))
-        val status = when {
-            count > 0 -> lang.tr("Укрытий: $count · всегда открыты: $open", "Укриттів: $count · відкриті постійно: $open", "Shelters: $count · always open: $open", "Schutzräume: $count · immer offen: $open", "避難所: $count · 常時開放: $open", "الملاجئ: $count · مفتوحة دائمًا: $open", "מקלטים: $count · פתוחים תמיד: $open")
-            loading -> lang.tr("Загружаю укрытия…", "Завантажую укриття…", "Loading shelters…", "Schutzräume werden geladen…", "避難所を読み込み中…", "جارٍ تحميل الملاجئ…", "טוען מקלטים…")
-            failed -> lang.tr("Не удалось загрузить. Попробуем позже.", "Не вдалося завантажити. Спробуємо пізніше.", "Couldn't load. We'll try again later.", "Laden fehlgeschlagen. Wir versuchen es später erneut.", "読み込めませんでした。後で再試行します。", "تعذّر التحميل. سنحاول لاحقًا.", "הטעינה נכשלה. ננסה שוב מאוחר יותר.")
-            else -> lang.tr("Список укрытий пока пуст", "Список укриттів поки порожній", "The shelter list is empty for now", "Die Liste der Schutzräume ist noch leer", "避難所リストはまだ空です", "قائمة الملاجئ فارغة حاليًا", "רשימת המקלטים ריקה כרגע")
-        }
-        Text(status, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-        if (points > 0) {
-            Text(
-                lang.tr("Пунктов несокрушимости: $points", "Пунктів незламності: $points", "Invincibility Points: $points", "Unbezwingbarkeitspunkte: $points", "不屈の拠点: $points", "نقاط الصمود: $points", "נקודות חוסן: $points"),
-                color = c.textSecondary,
-                fontSize = 13.sp
-            )
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            lang.tr("Реестр ГСЧС, данные портала «Полтава Цифрова». Список хранится в телефоне и работает без интернета.", "Реєстр ДСНС, дані порталу «Полтава Цифрова». Список зберігається в телефоні й працює без інтернету.", "State Emergency Service registry, «Poltava Tsyfrova» portal data. The list is stored on the phone and works offline.", "Register des Katastrophenschutzes, Daten des Portals «Poltawa Zyfrowa». Die Liste ist auf dem Handy gespeichert und funktioniert offline.", "国家非常事態庁の登録、ポータル「ポルタヴァ・ツィフローヴァ」のデータ。リストは端末に保存され、オフラインでも使えます。", "سجل خدمة الطوارئ، بيانات بوابة «بولتافا الرقمية». القائمة محفوظة على الهاتف وتعمل دون إنترنت.", "מרשם שירות החירום, נתוני הפורטל «פולטבה דיגיטלית». הרשימה שמורה בטלפון ועובדת בלי אינטרנט."),
-            color = c.textSecondary,
-            fontSize = 12.sp,
-            lineHeight = 16.sp
-        )
-        if (count > 0) {
-            Spacer(Modifier.height(10.dp))
-            Button(
-                onClick = { onOpenMap(true) },
-                modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White)
-            ) {
-                Text(lang.tr("Ближайшее укрытие", "Найближче укриття", "Nearest shelter", "Nächster Schutzraum", "最寄りの避難所", "أقرب ملجأ", "המקלט הקרוב"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
-            }
-            Spacer(Modifier.height(6.dp))
-            OutlinedButton(
-                onClick = { onOpenMap(false) },
-                modifier = Modifier.fillMaxWidth().height(44.dp),
-                shape = RoundedCornerShape(14.dp)
-            ) {
-                Text(lang.tr("Все укрытия на карте", "Усі укриття на карті", "All shelters on the map", "Alle Schutzräume auf der Karte", "すべての避難所を地図で", "كل الملاجئ على الخريطة", "כל המקלטים במפה"), color = c.textPrimary, fontSize = 14.sp)
-            }
-        }
-    }
-}
-
 /** Фильтр меток на карте. */
 private enum class ShelterFilter { ALL, OPEN }
 

@@ -128,10 +128,15 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     vm.pollAlerts()
-                    vm.refreshSensor() // сам не чаще раза в 30 секунд
+                    vm.refreshSensor() // запасной опрос: сам не чаще раза в 5 минут, основное — живая подписка ниже
                     delay(ALERTS_FOREGROUND_POLL_MS)
                 }
             }
+        }
+
+        // Городские данные — только пока приложение на экране (в фоне процесс может жить ради датчика).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) { vm.cityPollingLoop() }
         }
 
         // Датчик света дома — живая подписка, пока приложение на экране: сообщение приходит в ту же секунду.
@@ -544,12 +549,7 @@ private fun Header(
     var menuOpen by remember { mutableStateOf(false) }
     // Точки состояния пересчитываются раз в минуту и при открытии списка.
     var minute by remember { mutableStateOf(System.currentTimeMillis() / 60_000L) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            kotlinx.coroutines.delay(60_000L - System.currentTimeMillis() % 60_000L)
-            minute = System.currentTimeMillis() / 60_000L
-        }
-    }
+    TickWhileVisible(60_000L, alignToPeriod = true) { minute = System.currentTimeMillis() / 60_000L }
     val placeLabel = favorites.firstOrNull { it.queue == queue }?.label?.takeIf { it.isNotBlank() }
     // Текущая очередь всегда первая; если она не среди мест — показываем её отдельно.
     val entries = remember(queue, favorites, versions, minute, menuOpen) {

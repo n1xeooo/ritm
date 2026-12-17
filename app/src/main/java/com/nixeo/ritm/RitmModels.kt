@@ -53,15 +53,6 @@ data class OutageInterval(val startSlot: Int, val endSlot: Int, val state: SlotS
     val durationMinutes: Int get() = (endSlot - startSlot) * 30
 }
 
-data class DayAnalytics(
-    val currentState: SlotState,
-    val secondsToNextChange: Int,
-    val nextChangeTime: String,
-    val hoursOut: Float,
-    val hoursOn: Float,
-    val intervals: List<OutageInterval>
-)
-
 data class ContinuityAnalytics(
     val currentState: SlotState,
     val nextState: SlotState?,

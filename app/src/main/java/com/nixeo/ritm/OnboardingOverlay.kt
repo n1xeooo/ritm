@@ -272,7 +272,7 @@ fun OnboardingOverlay(
                                 Spacer(Modifier.height(12.dp))
                                 OnbSwitchRow(RitmIcon.EYE, t("Новые новости", "Нові новини", "New news", "Neue Nachrichten", "新着ニュース", "أخبار جديدة", "חדשות חדשות"), notifNews) { notifNews = it }
                                 Spacer(Modifier.height(12.dp))
-                                OnbSwitchRow(RitmIcon.CALENDAR, t("Новые сеансы в кино", "Нові сеанси в кіно", "New cinema showtimes", "Neue Kinovorstellungen", "映画の新しい上映回", "عروض سينما جديدة", "הקרנות חדשות בקולנוע"), notifCinema) { notifCinema = it }
+                                OnbSwitchRow(RitmIcon.FILM, t("Новые сеансы в кино", "Нові сеанси в кіно", "New cinema showtimes", "Neue Kinovorstellungen", "映画の新しい上映回", "عروض سينما جديدة", "הקרנות חדשות בקולנוע"), notifCinema) { notifCinema = it }
                             }
                             // Необязательная функция: предлагаем, но по умолчанию выключена.
                             GlassCard(Modifier.fillMaxWidth()) {

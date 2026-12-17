@@ -77,12 +77,7 @@ fun ScheduleScreen(
     val slots = version?.queues?.get(queue)
 
     var now by remember { mutableStateOf(nowKyiv()) }
-    LaunchedEffect(Unit) {
-        while (true) {
-            delay(30_000L)
-            now = nowKyiv()
-        }
-    }
+    TickWhileVisible(30_000L) { now = nowKyiv() }
     val nowSlot = if (selectedDayOffset == 0) currentSlotIndex(now) else null
     val nowLabel = "${strings.nowTimePrefix} %02d:%02d".format(now.hour, now.minute)
     val weeklyStats = remember(versions, queue, today) { computeWeeklyStats(versions, queue, today) }

@@ -439,7 +439,7 @@ fun SettingsScreen(
                     vm::updateNotifyNews
                 )
                 SettingSwitch(
-                    RitmIcon.CALENDAR,
+                    RitmIcon.FILM,
                     t("Новые сеансы в кино", "Нові сеанси в кіно", "New cinema showtimes", "Neue Kinovorstellungen", "映画の新しい上映回", "عروض سينما جديدة", "הקרנות חדשות בקולנוע"),
                     "Multiplex " + t("Экватор", "Екватор", "Ekvator", "Ekwator", "エクヴァトル", "إكفاتور", "אקווטור"),
                     vm.notifyCinema,
@@ -517,7 +517,7 @@ fun SettingsScreen(
                 )
 
                 CardDivider()
-                SectionHeader(RitmIcon.CALENDAR, t("Интервалы на вкладке «Свет»", "Інтервали на вкладці «Світло»", "Intervals on the Power tab", "Abschnitte im Tab «Strom»", "「電気」タブの区間", "الفترات في تبويب «الكهرباء»", "פרקים בלשונית «חשמל»"))
+                SectionHeader(RitmIcon.CALENDAR, lang.tr("Интервалы в полном графике", "Інтервали в повному графіку"))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     strings.displayModes.forEachIndexed { i, title ->

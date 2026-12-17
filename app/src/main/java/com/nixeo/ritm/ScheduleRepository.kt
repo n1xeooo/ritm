@@ -133,13 +133,20 @@ object ScheduleRepository {
         }
     }
 
+    /**
+     * Основная очередь и все места. Итог — по основной очереди (её график главный), а версии —
+     * свежие после всех обновлений; сбой одного места не «перекрывает» успешный основной.
+     */
     suspend fun syncFavorites(context: Context, storage: RitmStorage): SyncResult {
         val queues = (listOf(storage.selectedQueue) + storage.loadFavorites().map { it.queue }).distinct()
-        var lastResult = sync(context, storage, queues.first())
-        for (q in queues.drop(1)) {
-            lastResult = sync(context, storage, q)
-        }
-        return lastResult
+        return syncQueues(context, storage, queues)
+    }
+
+    /** Обновить несколько очередей подряд; итог — по первой (основной). */
+    suspend fun syncQueues(context: Context, storage: RitmStorage, queues: List<String>): SyncResult {
+        val main = sync(context, storage, queues.first())
+        for (q in queues.drop(1)) runCatching { sync(context, storage, q) }
+        return main.copy(versions = storage.loadVersions())
     }
 
     internal fun mergeVersions(

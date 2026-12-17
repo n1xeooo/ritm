@@ -124,7 +124,7 @@ class RitmWidgetProvider : AppWidgetProvider() {
                     append("● ", ForegroundColorSpan(dotColor.toArgb()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     append(run.startText, StyleSpan(Typeface.BOLD), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                     // Серый средней яркости читается и на светлом, и на тёмном фоне (смена темы — без перерисовки).
-                    append(tail, ForegroundColorSpan(0xFF8A94A6.toInt()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                    if (tail.isNotEmpty()) append(tail, ForegroundColorSpan(0xFF8A94A6.toInt()), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
                 }
             }
 

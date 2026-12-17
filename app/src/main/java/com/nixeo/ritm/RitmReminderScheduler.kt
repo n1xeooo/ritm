@@ -253,6 +253,10 @@ class RitmBootReceiver : BroadcastReceiver() {
             quietEndHour = storage.quietEndHour
         )
         RitmWidgetProvider.refreshAll(context)
+        // Телефон-датчик после перезагрузки или обновления должен работать сам, без открытия приложения.
+        if (HomeSensor.isSensor(storage)) PowerSensorService.start(context)
+        // Основной телефон — снова держать живую связь с датчиком (если подключён и включено).
+        SensorWatchService.sync(context)
     }
 }
 

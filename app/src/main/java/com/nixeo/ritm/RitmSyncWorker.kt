@@ -17,11 +17,10 @@ class RitmSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
 
     override suspend fun doWork(): Result {
         val storage = RitmStorage(applicationContext)
-        var result = ScheduleRepository.sync(applicationContext, storage)
-        // Места с включёнными уведомлениями тоже обновляем: иначе об изменениях их графика не узнать.
-        for (q in storage.notifyQueues().drop(1)) {
-            result = ScheduleRepository.sync(applicationContext, storage, q)
-        }
+        // Основная очередь и места с включёнными уведомлениями (иначе об изменениях их графика не узнать).
+        // Итог — по основной: сбой одного места не мешает перепланировать напоминания.
+        val queues = (listOf(storage.selectedQueue) + storage.notifyQueues()).distinct()
+        val result = ScheduleRepository.syncQueues(applicationContext, storage, queues)
         if (result.ok) {
             RitmReminderScheduler.reschedule(
                 context = applicationContext,
@@ -34,10 +33,11 @@ class RitmSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
                 quietEndHour = storage.quietEndHour
             )
         }
-        RitmWidgetProvider.refreshAll(applicationContext)
-        TomorrowSummary.maybeNotify(applicationContext, storage)
-        MorningSummary.maybeNotify(applicationContext, storage)
-        CalendarExport.syncIfEnabled(applicationContext, storage)
+        // Каждый шаг отдельно: сбой одного (календарь, сводка) не отменяет остальные.
+        runCatching { RitmWidgetProvider.refreshAll(applicationContext) }
+        runCatching { TomorrowSummary.maybeNotify(applicationContext, storage) }
+        runCatching { MorningSummary.maybeNotify(applicationContext, storage) }
+        runCatching { CalendarExport.syncIfEnabled(applicationContext, storage) }
         runCatching { HomeSensor.checkAndNotify(applicationContext, storage) }
         runCatching { HomeSensor.backupCheck(applicationContext, storage) }
         // Новая версия приложения — сам не чаще раза в 6 часов; сбой проверки не мешает графику.

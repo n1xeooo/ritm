@@ -442,6 +442,7 @@ class PowerSensorService : Service() {
 class SensorWatchService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: kotlinx.coroutines.Job? = null
+    private var jobTopic: String? = null
     private var last: SensorState? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
@@ -463,7 +464,11 @@ class SensorWatchService : Service() {
             stopSelf()
             return START_NOT_STICKY
         }
-        if (job == null) {
+        // Подключили другой датчик — переподключаемся к новому коду.
+        if (job == null || jobTopic != topic) {
+            job?.cancel()
+            jobTopic = topic
+            last = null
             job = scope.launch {
                 HomeSensor.stream(topic) { message ->
                     HomeSensor.checkAndNotify(this@SensorWatchService, storage, message)?.let {

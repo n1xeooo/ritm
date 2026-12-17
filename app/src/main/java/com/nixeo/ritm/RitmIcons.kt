@@ -674,33 +674,3 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
     }
 }
 
-/** Переключатель стиля: два сегмента, выбранный подсвечен. */
-@Composable
-fun StyleToggle(amoled: Boolean, onChange: (Boolean) -> Unit, modifier: Modifier = Modifier) {
-    Row(
-        modifier = modifier
-            .clip(RoundedCornerShape(16.dp))
-            .background(ritmTint(0.06f))
-            .padding(3.dp),
-        horizontalArrangement = Arrangement.spacedBy(3.dp)
-    ) {
-        StyleSegment(RitmIcon.MOON, selected = amoled, onClick = { onChange(true) })
-        StyleSegment(RitmIcon.GLASS, selected = !amoled, onClick = { onChange(false) })
-    }
-}
-
-@Composable
-private fun StyleSegment(icon: RitmIcon, selected: Boolean, onClick: () -> Unit) {
-    val c = LocalRitmColors.current
-    Box(
-        modifier = Modifier
-            .clip(RoundedCornerShape(13.dp))
-            .background(if (selected) c.accent.copy(alpha = 0.22f) else Color.Transparent)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 7.dp),
-        contentAlignment = Alignment.Center
-    ) {
-        RitmIconView(icon, if (selected) c.accent else c.textSecondary, Modifier.size(20.dp))
-    }
-}
-

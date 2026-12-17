@@ -64,35 +64,6 @@ fun shareScheduleText(context: Context, subject: String, text: String) {
     context.startActivity(Intent.createChooser(intent, subject))
 }
 
-/** 48 слотов в одну полоску. nowSlot — белая отметка текущего времени. */
-@Composable
-fun SlotBar(slots: List<SlotState>, nowSlot: Int?, modifier: Modifier = Modifier) {
-    val c = LocalRitmColors.current
-    val safe = normalizeSlots(slots)
-    val inkColor = ritmInkColor()
-    Canvas(modifier) {
-        val gap = 2f
-        val w = (size.width - gap * (SLOTS_PER_DAY - 1)) / SLOTS_PER_DAY
-        for (i in 0 until SLOTS_PER_DAY) {
-            val color = when (safe[i]) {
-                SlotState.ON -> c.ok.copy(alpha = 0.78f)
-                SlotState.OUT -> c.danger
-                SlotState.MAYBE -> c.warning.copy(alpha = 0.6f)
-            }
-            drawRoundRect(
-                color = color,
-                topLeft = Offset(i * (w + gap), 0f),
-                size = Size(w, size.height),
-                cornerRadius = CornerRadius(3f, 3f)
-            )
-        }
-        nowSlot?.let { s ->
-            val x = s * (w + gap) + w / 2f
-            drawLine(inkColor, Offset(x, -4f), Offset(x, size.height + 4f), strokeWidth = 3f)
-        }
-    }
-}
-
 @Composable
 fun Chip(
     text: String,
@@ -149,68 +120,6 @@ fun StatusPillBadge(text: String, color: Color, modifier: Modifier = Modifier) {
             .padding(horizontal = 8.dp, vertical = 3.dp)
     ) {
         Text(text, color = readableText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-    }
-}
-
-@Composable
-fun IntervalLine(
-    interval: OutageInterval,
-    isCurrent: Boolean = false,
-    isNext: Boolean = false,
-    isPast: Boolean = false
-) {
-    val c = LocalRitmColors.current
-    val strings = LocalRitmStrings.current
-    val dot = when (interval.state) {
-        SlotState.ON -> c.ok
-        SlotState.OUT -> c.danger
-        SlotState.MAYBE -> c.warning
-    }
-    val rowModifier = if (isCurrent) {
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .background(dot.copy(alpha = 0.12f))
-            .padding(horizontal = 10.dp, vertical = 8.dp)
-    } else {
-        Modifier
-            .fillMaxWidth()
-            .graphicsLayer { alpha = if (isPast) 0.48f else 1f }
-            .padding(vertical = 7.dp)
-    }
-
-    Row(
-        modifier = rowModifier,
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        Box(Modifier.size(8.dp).clip(CircleShape).background(dot))
-        Spacer(Modifier.width(10.dp))
-        Column(Modifier.weight(1f)) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text(
-                    text = timeRange(interval.startText, interval.endText),
-                    color = c.textPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold
-                )
-                if (isCurrent) {
-                    StatusPillBadge(strings.nowBadge, dot)
-                } else if (isNext) {
-                    StatusPillBadge(strings.nextBadge, c.accent)
-                }
-            }
-            Text(
-                text = strings.stateLabel(interval.state),
-                color = if (isCurrent) androidx.compose.ui.graphics.lerp(dot, c.textPrimary, 0.38f) else c.textSecondary,
-                fontSize = 11.sp
-            )
-        }
-        Text(
-            text = strings.formatDuration(interval.durationMinutes),
-            color = if (isCurrent) c.textPrimary else c.textSecondary,
-            fontSize = 13.sp,
-            fontWeight = if (isCurrent) FontWeight.SemiBold else FontWeight.Normal
-        )
     }
 }
 

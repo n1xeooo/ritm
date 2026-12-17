@@ -36,6 +36,7 @@ import android.content.Intent
 import android.net.Uri
 import androidx.compose.ui.platform.LocalContext
 import java.time.LocalDate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.InlineTextContent
 import androidx.compose.foundation.text.appendInlineContent
@@ -420,8 +421,13 @@ private fun CinemaCard(
                             horizontalArrangement = Arrangement.spacedBy(6.dp)
                         ) {
                             movie.sessions.forEach { session ->
+                                // Сегодняшние сеансы, которые уже начались, — бледными: на них не успеть.
+                                val past = selectedDay == LocalDate.now(KYIV_ZONE).toString() &&
+                                    runCatching { LocalTime.parse(session.time.padStart(5, '0')) }.getOrNull()
+                                        ?.isBefore(LocalTime.now(KYIV_ZONE)) == true
                                 Column(
                                     Modifier
+                                        .graphicsLayer { alpha = if (past) 0.4f else 1f }
                                         .clip(RoundedCornerShape(10.dp))
                                         .background(c.accent.copy(alpha = 0.14f))
                                         .clickable(role = Role.Button) { openUrl(context, session.bookingUrl) }

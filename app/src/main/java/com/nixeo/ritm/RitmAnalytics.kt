@@ -12,25 +12,15 @@ fun nowKyiv(): LocalTime = LocalTime.now(KYIV_ZONE)
 /**
  * «18:00–22:00». Если включён язык с письмом справа налево, диапазон оборачивается в изоляцию
  * слева направо (LRI … PDI): иначе в арабском и иврите он переворачивается в «22:00–18:00».
+ * Управляющие символы записаны кодами, чтобы их было видно в исходнике.
  */
 fun timeRange(from: String, to: String): String =
-    if (AppLanguage.available.any { it.isRtl }) "⁦$from–$to⁩" else "$from–$to"
+    if (AppLanguage.available.any { it.isRtl }) "\u2066$from–$to\u2069" else "$from–$to"
 
 /** Слот -> время "HH:mm". 48 = 24:00. */
 fun slotToTime(slot: Int): String {
     val c = slot.coerceIn(0, SLOTS_PER_DAY)
     return "%02d:%02d".format(c / 2, (c % 2) * 30)
-}
-
-fun formatDurationMinutes(totalMinutes: Int): String {
-    val safe = totalMinutes.coerceAtLeast(0)
-    val h = safe / 60
-    val m = safe % 60
-    return when {
-        h > 0 && m > 0 -> "$h ч $m мин"
-        h > 0 -> "$h ч"
-        else -> "$m мин"
-    }
 }
 
 fun currentSlotIndex(now: LocalTime = nowKyiv()): Int =
@@ -53,23 +43,6 @@ fun runsOf(slots: List<SlotState>): List<OutageInterval> {
         i = j
     }
     return out
-}
-
-fun analyzeDay(slots: List<SlotState>, now: LocalTime = nowKyiv()): DayAnalytics {
-    val safe = normalizeSlots(slots)
-    val cur = currentSlotIndex(now)
-    val curState = safe[cur]
-    var next = cur + 1
-    while (next < SLOTS_PER_DAY && safe[next] == curState) next++
-    val nowSec = now.hour * 3600 + now.minute * 60 + now.second
-    return DayAnalytics(
-        currentState = curState,
-        secondsToNextChange = (next * 1800 - nowSec).coerceAtLeast(0),
-        nextChangeTime = slotToTime(next),
-        hoursOut = safe.count { it == SlotState.OUT } * 0.5f,
-        hoursOn = safe.count { it == SlotState.ON } * 0.5f,
-        intervals = runsOf(safe).filter { it.state == SlotState.OUT }
-    )
 }
 
 /**
