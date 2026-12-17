@@ -146,6 +146,18 @@ fun SensorSetupOverlay(vm: RitmViewModel, onClose: () -> Unit) {
                         },
                         fontSize = 15.sp, fontWeight = FontWeight.Bold
                     )
+                    // Заряд датчика и когда он последний раз был на связи.
+                    if (s != null) {
+                        val seen = java.time.Instant.ofEpochMilli(s.lastSeenMs).atZone(KYIV_ZONE).let { "%02d:%02d".format(it.hour, it.minute) }
+                        val battery = s.battery?.let { b ->
+                            if (s.powerOn && !s.isStale()) lang.tr("⚡ $b% · заряжается", "⚡ $b% · заряджається")
+                            else lang.tr("🔋 $b% · от батареи", "🔋 $b% · від батареї")
+                        }
+                        Text(
+                            listOfNotNull(battery, lang.tr("на связи в $seen", "на зв'язку о $seen")).joinToString(" · "),
+                            color = if (s.batteryLow) c.warning else c.textSecondary, fontSize = 13.sp
+                        )
+                    }
                     Spacer(Modifier.height(8.dp))
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         Text(lang.tr("Уведомлять, когда свет пропал или появился", "Сповіщати, коли світло зникло чи з'явилося"),
@@ -154,8 +166,8 @@ fun SensorSetupOverlay(vm: RitmViewModel, onClose: () -> Unit) {
                     }
                     Text(
                         lang.tr(
-                            "«Ритм» проверяет датчик раз в минуту, пока открыт, и раз в ~15 минут в фоне. Чтобы узнавать мгновенно — подпишитесь на этот же код в бесплатном приложении ntfy.",
-                            "«Ритм» перевіряє датчик щохвилини, поки відкритий, і раз на ~15 хвилин у фоні. Щоб дізнаватися миттєво — підпишіться на цей самий код у безкоштовному застосунку ntfy."
+                            "«Ритм» проверяет датчик каждые полминуты, пока открыт, и раз в ~15 минут в фоне. Датчик отмечается раз в 10 минут и сообщает свой заряд. Чтобы узнавать мгновенно — подпишитесь на этот же код в бесплатном приложении ntfy.",
+                            "«Ритм» перевіряє датчик щопівхвилини, поки відкритий, і раз на ~15 хвилин у фоні. Датчик відмічається раз на 10 хвилин і повідомляє свій заряд. Щоб дізнаватися миттєво — підпишіться на цей самий код у безкоштовному застосунку ntfy."
                         ),
                         color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp
                     )

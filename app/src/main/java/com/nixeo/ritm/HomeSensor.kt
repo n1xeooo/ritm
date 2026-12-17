@@ -45,8 +45,11 @@ data class SensorState(
     /** Заряд батареи датчика, % (если известен). */
     val battery: Int?
 ) {
-    /** Датчик молчит дольше 75 минут (он отмечается раз в 30) — возможно, сел или без интернета. */
-    fun isStale(nowMs: Long = System.currentTimeMillis()) = nowMs - lastSeenMs > 75 * 60 * 1000L
+    /** Датчик молчит дольше 25 минут (он отмечается раз в 10) — возможно, сел или без интернета. */
+    fun isStale(nowMs: Long = System.currentTimeMillis()) = nowMs - lastSeenMs > 25 * 60 * 1000L
+
+    /** Батарея датчика почти села, а зарядки нет — скоро замолчит. */
+    val batteryLow: Boolean get() = !powerOn && battery != null && battery <= 15
 }
 
 /**
@@ -59,7 +62,11 @@ object HomeSensor {
     private const val SERVER = "https://ntfy.sh"
     private const val TAG_ON = "ritm-on"
     private const val TAG_OFF = "ritm-off"
-    const val HEARTBEAT_MS = 30 * 60 * 1000L
+    /**
+     * Отметка «на связи» раз в 10 минут (с зарядом батареи): так основной телефон видит свежие данные.
+     * ntfy.sh бесплатно пропускает 250 сообщений в сутки — 144 отметки и смены света в это укладываются.
+     */
+    const val HEARTBEAT_MS = 10 * 60 * 1000L
 
     private const val K_SENSOR = "sensor_mode"
     private const val K_SENSOR_TOPIC = "sensor_topic"
@@ -235,7 +242,7 @@ class SensorPublishWorker(context: Context, params: WorkerParameters) : Coroutin
 
 /**
  * Режим датчика: постоянное уведомление (Android требует его для работы в фоне), слежение за
- * зарядкой и отметка «на связи» раз в 30 минут — чтобы основной телефон видел, что датчик жив.
+ * зарядкой и отметка «на связи» раз в 10 минут — чтобы основной телефон видел, что датчик жив.
  */
 class PowerSensorService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
@@ -272,7 +279,8 @@ class PowerSensorService : Service() {
                 val changed = on != lastOn
                 lastOn = on
                 HomeSensor.enqueuePublish(this@PowerSensorService, on, changed)
-                if (changed) updateNotification()
+                // Каждые 10 минут — свежий заряд и в уведомлении датчика.
+                updateNotification()
             }
         }
     }
@@ -315,7 +323,7 @@ class PowerSensorService : Service() {
             true -> lang.tr("свет есть", "світло є")
             false -> lang.tr("света нет", "світла немає")
             null -> "…"
-        }
+        } + (HomeSensor.batteryPercent(this)?.let { b -> if (lastOn == true) " · ⚡ $b%" else " · 🔋 $b%" } ?: "")
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ritm)
             .setContentTitle(lang.tr("Датчик света работает", "Датчик світла працює"))

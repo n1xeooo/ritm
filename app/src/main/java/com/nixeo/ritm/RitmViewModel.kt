@@ -772,11 +772,11 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         HomeSensor.setWatchNotify(storage, enabled)
     }
 
-    /** Опрос датчика, пока приложение открыто: не чаще раза в минуту. */
+    /** Опрос датчика, пока приложение открыто: не чаще раза в 30 секунд. */
     fun refreshSensor(force: Boolean = false) {
         if (watchTopic == null) return
         val now = System.currentTimeMillis()
-        if (!force && now - sensorCheckedAt < 60_000L) return
+        if (!force && now - sensorCheckedAt < 30_000L) return
         sensorCheckedAt = now
         viewModelScope.launch(crashGuard) {
             HomeSensor.checkAndNotify(getApplication(), storage)?.let { sensorState = it }

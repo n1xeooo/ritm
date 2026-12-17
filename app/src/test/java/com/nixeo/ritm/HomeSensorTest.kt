@@ -35,10 +35,18 @@ class HomeSensorTest {
     }
 
     @Test
-    fun staleAfterSeventyFiveMinutes() {
+    fun staleAfterTwentyFiveMinutes() {
         val s = SensorState(true, 0, lastSeenMs = 0, battery = null)
-        assertFalse(s.isStale(nowMs = 70 * 60_000L))
-        assertTrue(s.isStale(nowMs = 80 * 60_000L))
+        assertFalse(s.isStale(nowMs = 20 * 60_000L))
+        assertTrue(s.isStale(nowMs = 30 * 60_000L))
+    }
+
+    @Test
+    fun lowBatteryOnlyWithoutCharging() {
+        assertTrue(SensorState(false, 0, 0, battery = 12).batteryLow)
+        assertFalse(SensorState(true, 0, 0, battery = 12).batteryLow)
+        assertFalse(SensorState(false, 0, 0, battery = 40).batteryLow)
+        assertFalse(SensorState(false, 0, 0, battery = null).batteryLow)
     }
 
     @Test

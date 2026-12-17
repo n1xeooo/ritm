@@ -639,6 +639,20 @@ private fun HomeSensorRow(state: SensorState?) {
         state.powerOn -> lang.tr("Дома по датчику: свет есть · с ${hm(state.sinceMs)}", "Вдома за датчиком: світло є · з ${hm(state.sinceMs)}")
         else -> lang.tr("Дома по датчику: света нет · с ${hm(state.sinceMs)}", "Вдома за датчиком: світла немає · з ${hm(state.sinceMs)}")
     }
+    // Вторая строка: заряд датчика (⚡ — заряжается, 🔋 — от батареи) и когда он последний раз был на связи.
+    val detail = state?.let { s ->
+        val battery = s.battery?.let { b -> (if (s.powerOn && !stale) "⚡ " else "🔋 ") + "$b%" }
+        val seen = if (stale) {
+            s.battery?.let { lang.tr("последний заряд", "останній заряд") }
+        } else {
+            lang.tr("на связи в ${hm(s.lastSeenMs)}", "на зв'язку о ${hm(s.lastSeenMs)}")
+        }
+        when {
+            s.batteryLow && !stale -> "$battery — " + lang.tr("датчик скоро разрядится", "датчик скоро розрядиться")
+            stale -> listOfNotNull(seen, s.battery?.let { "$it%" }).joinToString(" ")
+            else -> listOfNotNull(battery, seen).joinToString(" · ")
+        }
+    }
     Row(
         Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.10f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -646,10 +660,12 @@ private fun HomeSensorRow(state: SensorState?) {
     ) {
         RitmIconView(RitmIcon.HOUSE, color, Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
-        Text(text, color = if (state == null || stale) c.textSecondary else c.textPrimary, fontSize = 13.sp,
-            fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-        state?.battery?.takeIf { !state.powerOn && !stale }?.let {
-            Text("🔋$it%", color = c.textSecondary, fontSize = 12.sp)
+        Column(Modifier.weight(1f)) {
+            Text(text, color = if (state == null || stale) c.textSecondary else c.textPrimary, fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold)
+            if (!detail.isNullOrBlank()) {
+                Text(detail, color = if (state?.batteryLow == true && !stale) c.warning else c.textSecondary, fontSize = 12.sp)
+            }
         }
     }
 }

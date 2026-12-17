@@ -124,7 +124,7 @@ class MainActivity : ComponentActivity() {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
                     vm.pollAlerts()
-                    vm.refreshSensor() // сам не чаще раза в минуту
+                    vm.refreshSensor() // сам не чаще раза в 30 секунд
                     delay(ALERTS_FOREGROUND_POLL_MS)
                 }
             }
