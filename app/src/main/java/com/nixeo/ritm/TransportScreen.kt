@@ -522,6 +522,48 @@ var pathLayer = L.layerGroup().addTo(map);
 var stopLayer = L.layerGroup().addTo(map);
 var carLayer = L.layerGroup().addTo(map);
 var current = undefined;   // выбранный маршрут (id) или null — все
+var headings = {};         // последнее известное направление каждой машины (по бортовому номеру)
+var pathSegs = [];         // отрезки линии маршрута с направлением — запасной источник курса
+
+/** Курс (0 — север, по часовой) от точки a к b; расстояние в метрах — приближённо, для города хватает. */
+function bearing(aLat, aLon, bLat, bLon) {
+  var k = Math.cos(aLat * Math.PI / 180);
+  var dx = (bLon - aLon) * k, dy = bLat - aLat;
+  return (Math.atan2(dx, dy) * 180 / Math.PI + 360) % 360;
+}
+function meters(aLat, aLon, bLat, bLon) {
+  var k = Math.cos(aLat * Math.PI / 180);
+  var dx = (bLon - aLon) * k * 111320, dy = (bLat - aLat) * 111320;
+  return Math.sqrt(dx * dx + dy * dy);
+}
+/** Направление линии маршрута в ближайшем к машине месте (если машина рядом с линией). */
+function pathHeading(lat, lon) {
+  var best = null, bestD = 60;
+  var k = Math.cos(lat * Math.PI / 180) * 111320;
+  pathSegs.forEach(function (s) {
+    var ax = (s.a[1] - lon) * k, ay = (s.a[0] - lat) * 111320;
+    var bx = (s.b[1] - lon) * k, by = (s.b[0] - lat) * 111320;
+    var vx = bx - ax, vy = by - ay, len = vx * vx + vy * vy;
+    var t = len ? Math.max(0, Math.min(1, -(ax * vx + ay * vy) / len)) : 0;
+    var px = ax + vx * t, py = ay + vy * t, d = Math.sqrt(px * px + py * py);
+    if (d < bestD) { bestD = d; best = s.h; }
+  });
+  return best;
+}
+/**
+ * Куда смотрит машина. У стоящей машины сайт присылает Dir = 0 («на север»), поэтому верим ему
+ * только в движении; иначе — по сдвигу от прошлой точки, по запомненному курсу или по линии маршрута.
+ */
+function headingOf(key, r) {
+  var lat = +r.X, lon = +r.Y, pLat = +r.pX, pLon = +r.pY, h = null;
+  var dir = +r.Dir;
+  if ((+r.speed || 0) > 2 && isFinite(dir) && r.Dir !== null && r.Dir !== '') h = dir;
+  else if (pLat > 49.3 && pLat < 49.8 && meters(pLat, pLon, lat, lon) > 8) h = bearing(pLat, pLon, lat, lon);
+  else if (headings[key] !== undefined) h = headings[key];
+  else h = pathHeading(lat, lon);
+  if (h !== null) headings[key] = h;
+  return h;
+}
 var timer = null;
 var generation = 0;        // защита от ответов для уже не выбранного маршрута
 var routeBounds = null;
@@ -575,8 +617,9 @@ function drawCars(list) {
   list.forEach(function (item) {
     var r = item.row, id = item.id;
     var num = numberOf(id);
-    var hasDir = r.Dir !== undefined && r.Dir !== null && r.Dir !== '';
-    var rot = (+r.Dir || 0);
+    var heading = headingOf(id + ':' + (r.CarName || r.CarId), r);
+    var hasDir = heading !== null;
+    var rot = Math.round(heading || 0);
     var icon = L.divIcon({
       className: '',
       iconSize: [44, 44],
@@ -646,6 +689,13 @@ function drawPath(id, gen) {
       L.polyline(run.pts, { color: run.dir === 'f' ? BLUE : GREEN, weight: 5, opacity: 1, lineCap: 'round', lineJoin: 'round', interactive: false }).addTo(pathLayer);
       all = all.concat(run.pts);
     });
+    pathSegs = [];
+    runs.forEach(function (run) {
+      for (var i = 1; i < run.pts.length; i++) {
+        var a = run.pts[i - 1], b = run.pts[i];
+        pathSegs.push({ a: a, b: b, h: bearing(a[0], a[1], b[0], b[1]) });
+      }
+    });
     routeBounds = all.length ? L.latLngBounds(all) : null;
     fitAll(false);
   }).catch(function () {});
@@ -666,6 +716,7 @@ window.ritmSelect = function (id) {
   var gen = generation;
   if (timer) clearInterval(timer);
   pathLayer.clearLayers(); stopLayer.clearLayers(); carLayer.clearLayers();
+  pathSegs = [];
   routeBounds = null;
   autoFit = true;
   status(T.loading, '');
