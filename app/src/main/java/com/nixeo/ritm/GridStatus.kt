@@ -22,7 +22,9 @@ object GridStatus {
     const val CHANNEL_URL = "https://t.me/Ukrenergo"
     private const val PREVIEW_URL = "https://t.me/s/Ukrenergo"
     private const val CACHE_KEY = "grid_posts"
-    private const val MAX_POSTS = 6
+    private const val MAX_POSTS = 10
+    /** Показываем сообщения не старше 32 часов: вчерашний вечер и сегодня, без «кучи суток». */
+    const val MAX_AGE_MS = 32 * 3600 * 1000L
 
     /** Разбор HTML страницы канала: сообщения от новых к старым. */
     fun parse(html: String): List<GridPost> {
@@ -50,8 +52,13 @@ object GridStatus {
         return mentionsPoltava(t) || isNationwide(t) || REGIONS.none { it in t }
     }
 
-    /** Только сообщения про Полтавщину и всю страну, самые свежие. */
-    fun relevantOnly(posts: List<GridPost>): List<GridPost> = posts.filter { isRelevant(it.text) }.take(MAX_POSTS)
+    /** Только свежие (не старше [MAX_AGE_MS]) сообщения про Полтавщину и всю страну. */
+    fun relevantOnly(posts: List<GridPost>, nowMs: Long = System.currentTimeMillis()): List<GridPost> =
+        recentOnly(posts, nowMs).filter { isRelevant(it.text) }.take(MAX_POSTS)
+
+    /** Сообщения не старше [MAX_AGE_MS]. */
+    fun recentOnly(posts: List<GridPost>, nowMs: Long = System.currentTimeMillis()): List<GridPost> =
+        posts.filter { it.atMs > 0 && nowMs - it.atMs < MAX_AGE_MS }
 
     /** Корни названий областей, крупных городов и частей страны (кроме Полтавы и центра). */
     private val REGIONS = listOf(
@@ -62,9 +69,9 @@ object GridStatus {
         "на півдні", "півдня україни", "на сході", "сходу україни", "на півночі", "на заході", "прифронтов"
     )
 
-    /** Итог по свежим сообщениям про Полтавщину (за последние сутки): самое тревожное из них. */
+    /** Итог по свежим сообщениям про Полтавщину (за последние 32 часа): самое тревожное из них. */
     fun level(posts: List<GridPost>, nowMs: Long = System.currentTimeMillis()): GridLevel {
-        val recent = posts.filter { nowMs - it.atMs < 24 * 3600 * 1000L }
+        val recent = recentOnly(posts, nowMs)
         if (recent.isEmpty()) return GridLevel.UNKNOWN
         return recent.map { levelOf(it.text) }.maxBy { it.ordinal }
     }
@@ -94,7 +101,7 @@ object GridStatus {
 
     suspend fun fetch(): List<GridPost>? = withContext(Dispatchers.IO) {
         runCatching { httpRequest(PREVIEW_URL, accept = "text/html", readTimeoutMs = 12_000) }
-            .getOrNull()?.let { html -> parse(html).takeIf { it.isNotEmpty() }?.let(::relevantOnly) }
+            .getOrNull()?.let { html -> parse(html).takeIf { it.isNotEmpty() }?.let { relevantOnly(it) } }
     }
 
     fun cached(storage: RitmStorage): List<GridPost> = runCatching {
@@ -102,7 +109,7 @@ object GridStatus {
         List(arr.length()) { i ->
             val o = arr.getJSONObject(i)
             GridPost(o.getString("t"), o.getLong("at"), o.optString("u", CHANNEL_URL))
-        }.let(::relevantOnly)
+        }.let { relevantOnly(it) }
     }.getOrDefault(emptyList())
 
     fun save(storage: RitmStorage, posts: List<GridPost>) {

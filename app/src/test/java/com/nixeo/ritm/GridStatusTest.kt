@@ -62,4 +62,19 @@ class GridStatusTest {
         assertTrue(GridStatus.mentionsPoltava("у Полтавській області"))
         assertFalse(GridStatus.mentionsPoltava("у Харківській області"))
     }
+
+    @Test
+    fun keepsOnlyPostsFromLast32Hours() {
+        val now = 1_800_000_000_000L
+        val h = 3600_000L
+        val posts = listOf(
+            GridPost("Завтра у більшості областей діятимуть графіки погодинних відключень", now - 2 * h, ""),
+            GridPost("Графіки погодинних відключень у більшості областей", now - 31 * h, ""),
+            GridPost("Аварійні відключення у більшості областей", now - 33 * h, ""),
+            GridPost("Без дати", 0L, "")
+        )
+        val kept = GridStatus.relevantOnly(posts, now)
+        assertEquals(2, kept.size)
+        assertEquals(GridLevel.SCHEDULES, GridStatus.level(posts, now)) // аварийное старше 32 ч не считается
+    }
 }

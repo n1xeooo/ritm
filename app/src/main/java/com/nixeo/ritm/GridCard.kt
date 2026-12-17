@@ -3,6 +3,7 @@ package com.nixeo.ritm
 import android.content.Intent
 import android.net.Uri
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -21,11 +22,13 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -38,10 +41,12 @@ import androidx.compose.ui.unit.sp
  * самое свежее сообщение и, по нажатию, ещё несколько. Ссылка на канал — для подробностей.
  */
 @Composable
-fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage, checked: Boolean = false) {
+fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, checked: Boolean = false) {
     val c = LocalRitmColors.current
     val context = LocalContext.current
     var expanded by rememberSaveable { mutableStateOf(false) }
+    // Ещё раз по времени: приложение могло висеть открытым, и старые сообщения выпадают из окна.
+    val posts = remember(allPosts) { GridStatus.recentOnly(allPosts) }
     val level = GridStatus.level(posts)
     val (levelText, levelColor) = when (level) {
         GridLevel.OK -> lang.tr("Без отключений", "Без відключень") to c.ok
@@ -56,13 +61,32 @@ fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage, checked
             SectionHeader(RitmIcon.BULB, lang.tr("Укренерго · Полтавщина", "Укренерго · Полтавщина"))
             Spacer(Modifier.weight(1f))
             if (loading && posts.isEmpty()) Text("…", color = c.textSecondary, fontSize = 12.sp)
+            if (posts.isNotEmpty()) {
+                // Одна кнопка на всю карточку: свёрнуто — последнее сообщение кратко, развёрнуто — все целиком.
+                val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "gridChevron")
+                Row(
+                    Modifier.clip(RoundedCornerShape(10.dp))
+                        .background(ritmTint(0.06f))
+                        .clickable(role = Role.Button) { expanded = !expanded }
+                        .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        if (expanded) lang.tr("Свернуть", "Згорнути")
+                        else if (posts.size > 1) lang.tr("Все (${posts.size})", "Усі (${posts.size})")
+                        else lang.tr("Развернуть", "Розгорнути"),
+                        color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
+                    )
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(16.dp).rotate(rotation))
+                }
+            }
         }
         Spacer(Modifier.height(8.dp))
         if (posts.isEmpty()) {
             Text(
                 when {
                     loading -> lang.tr("Загружаем сообщения…", "Завантажуємо повідомлення…")
-                    checked -> lang.tr("В последних сообщениях Укренерго нет ничего о Полтавщине.", "В останніх повідомленнях Укренерго немає нічого про Полтавщину.")
+                    checked -> lang.tr("За последние 32 часа Укренерго ничего не писало о Полтавщине.", "За останні 32 години Укренерго нічого не писало про Полтавщину.")
                     else -> lang.tr("Не удалось загрузить — нет связи.", "Не вдалося завантажити — немає зв'язку.")
                 },
                 color = c.textSecondary, fontSize = 13.sp
@@ -76,7 +100,7 @@ fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage, checked
         }
         Spacer(Modifier.height(2.dp))
         Text(
-            lang.tr("Только сообщения о Полтавщине и всей стране", "Лише повідомлення про Полтавщину й усю країну"),
+            lang.tr("О Полтавщине и всей стране · за 32 часа", "Про Полтавщину й усю країну · за 32 години"),
             color = c.textSecondary, fontSize = 12.sp
         )
         if (posts.take(3).any { GridStatus.mentionsPoltava(it.text) }) {
@@ -89,22 +113,14 @@ fun GridCard(posts: List<GridPost>, loading: Boolean, lang: AppLanguage, checked
         Spacer(Modifier.height(10.dp))
         val shown = if (expanded) posts else posts.take(1)
         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            shown.forEachIndexed { i, post ->
-                GridPostRow(post, full = expanded || i == 0 && posts.size == 1, lang = lang) {
+            shown.forEach { post ->
+                GridPostRow(post, full = expanded, lang = lang) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(post.url))) }
                 }
             }
         }
         Spacer(Modifier.height(8.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
-            if (posts.size > 1) {
-                Text(
-                    if (expanded) lang.tr("Свернуть", "Згорнути") else lang.tr("Ещё сообщения (${posts.size - 1})", "Ще повідомлення (${posts.size - 1})"),
-                    color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) { expanded = !expanded }
-                        .padding(horizontal = 4.dp, vertical = 6.dp)
-                )
-            }
             Spacer(Modifier.weight(1f))
             Text(
                 lang.tr("Канал Укренерго ↗", "Канал Укренерго ↗"),
