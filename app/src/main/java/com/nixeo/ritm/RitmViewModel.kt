@@ -783,6 +783,24 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
+    // ---------- Порядок плиток ----------
+
+    private var cardOrders by mutableStateOf(OrderArea.entries.associateWith { CardOrder.load(storage, it) })
+
+    /** Порядок плиток на главной, в «Місті» или в «Полтава зараз». */
+    fun cardOrder(area: OrderArea): List<String> = cardOrders[area] ?: area.defaults
+
+    fun moveCard(area: OrderArea, id: String, delta: Int) {
+        val updated = CardOrder.move(cardOrder(area), id, delta)
+        cardOrders = cardOrders + (area to updated)
+        CardOrder.save(storage, area, updated)
+    }
+
+    fun resetCardOrder(area: OrderArea) {
+        cardOrders = cardOrders + (area to area.defaults)
+        storage.prefs.edit().remove(area.prefKey).apply()
+    }
+
     // ---------- Энергосистема (Укренерго) ----------
 
     /** Последние сообщения Укренерго (из кэша сразу, затем свежие из сети). */

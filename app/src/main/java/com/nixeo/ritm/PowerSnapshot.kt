@@ -19,6 +19,8 @@ data class PowerSnapshot(
     /** Миллисекунд до переключения; 0 — неизвестно. */
     val msToChange: Long,
     val todaySlots: List<SlotState>?,
+    /** График на завтра — для «Далі» после полуночи; null — его ещё нет. */
+    val tomorrowSlots: List<SlotState>? = null,
     val isEmergency: Boolean,
     /** «14:20» — время последнего обновления, если оно было давно (данные могут устареть); иначе null. */
     val staleSince: String? = null
@@ -48,7 +50,7 @@ data class PowerSnapshot(
             val label = storage.labelForQueue(queue)?.takeIf { it.isNotBlank() }
 
             if (todaySlots == null) {
-                return PowerSnapshot(queue, label, null, null, null, null, 0L, null, false)
+                return PowerSnapshot(queue, label, null, null, null, null, 0L, null, null, false)
             }
             val a = analyzeContinuity(todaySlots, tomorrowSlots, nowKyiv())
             val target = buildString {
@@ -70,6 +72,7 @@ data class PowerSnapshot(
                 nextChangeTime = a.nextChangeTime,
                 msToChange = a.secondsToNextChange * 1000L,
                 todaySlots = todaySlots,
+                tomorrowSlots = tomorrowSlots,
                 isEmergency = todayVersion.isEmergency,
                 staleSince = staleLabel(storage.lastSyncAtMs)
             )

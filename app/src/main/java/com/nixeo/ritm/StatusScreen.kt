@@ -116,7 +116,8 @@ fun StatusScreen(
     newsLoading: Boolean = false,
     onOpenArticle: (NewsItem) -> Unit = {},
     currencyText: String? = null,
-    cityNow: (@Composable () -> Unit)? = null
+    cityNow: (@Composable () -> Unit)? = null,
+    homeOrder: List<String> = OrderArea.HOME.defaults
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -152,7 +153,17 @@ fun StatusScreen(
         onRefresh = onRefresh,
         modifier = Modifier.fillMaxSize()
     ) {
+        // Порядок карточек поменяли — список наверх, иначе новая первая карточка окажется выше экрана.
+        val listState = androidx.compose.foundation.lazy.rememberLazyListState()
+        val orderKey = remember { mutableStateOf(homeOrder) }
+        LaunchedEffect(homeOrder) {
+            if (orderKey.value != homeOrder) {
+                orderKey.value = homeOrder
+                listState.scrollToItem(0)
+            }
+        }
         LazyColumn(
+            state = listState,
             modifier = Modifier.fillMaxSize(),
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 8.dp)
@@ -268,7 +279,7 @@ fun StatusScreen(
             }
             val freshness = formatRelativeUpdated(lastSyncAtMs, nowMinuteMs, todayVersion.updatedAt, strings)
 
-            item(key = "hero_ring") {
+            fun heroItem() = item(key = "hero_ring") {
                 val lang = strings.lang
                 val queueText = if (placeLabel != null) "$placeLabel · $queue" else "${strings.queueTitle} $queue"
                 // Для TalkBack — одна понятная фраза вместо набора цифр.
@@ -444,17 +455,17 @@ fun StatusScreen(
                 }
             }
 
-            // «Полтава сейчас»: погода, воздух, тревога, транспорт — вместо дубля графика (он на вкладке «Свет»).
-            if (cityNow != null) {
-                item(key = "city_now") { cityNow() }
-            }
-
-            if (currencyText != null) {
-                item(key = "currency") { CurrencyLine(currencyText) }
-            }
-
-            item(key = "news") {
-                NewsBlock(items = news, loading = newsLoading, nowMs = nowMinuteMs, onOpen = onOpenArticle)
+            // Остальное — в порядке из настроек («Порядок плиток»); баннеры выше всегда остаются сверху.
+            homeOrder.forEach { id ->
+                when (id) {
+                    "hero" -> heroItem()
+                    // «Полтава сейчас»: погода, воздух, тревога, транспорт — вместо дубля графика (он на вкладке «Свет»).
+                    "city_now" -> if (cityNow != null) item(key = "city_now") { cityNow() }
+                    "currency" -> if (currencyText != null) item(key = "currency") { CurrencyLine(currencyText) }
+                    "news" -> item(key = "news") {
+                        NewsBlock(items = news, loading = newsLoading, nowMs = nowMinuteMs, onOpen = onOpenArticle)
+                    }
+                }
             }
 
         }

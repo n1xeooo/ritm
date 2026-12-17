@@ -148,20 +148,27 @@ fun CityScreen(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        AlertCard(state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) })
         // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
         androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
-        GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
-        PlacesCard(vm = vm)
-        TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
-        ShelterCard(
-            shelters = vm.shelters,
-            loading = vm.sheltersLoading,
-            failed = vm.sheltersFailed,
-            onOpenMap = onOpenShelterMap,
-            lang = lang
-        )
-        CinemaSummaryCard(days = vm.cinema, failed = vm.cinemaFailed, onOpen = onOpenCinema, lang = lang)
+        // Карточки — в порядке, который выбран в настройках («Порядок плиток»).
+        vm.cardOrder(OrderArea.CITY).forEach { id ->
+            androidx.compose.runtime.key(id) {
+                when (id) {
+                    "alert" -> AlertCard(state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) })
+                    "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
+                    "places" -> PlacesCard(vm = vm)
+                    "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
+                    "shelters" -> ShelterCard(
+                        shelters = vm.shelters,
+                        loading = vm.sheltersLoading,
+                        failed = vm.sheltersFailed,
+                        onOpenMap = onOpenShelterMap,
+                        lang = lang
+                    )
+                    "cinema" -> CinemaSummaryCard(days = vm.cinema, failed = vm.cinemaFailed, onOpen = onOpenCinema, lang = lang)
+                }
+            }
+        }
     }
 }
 

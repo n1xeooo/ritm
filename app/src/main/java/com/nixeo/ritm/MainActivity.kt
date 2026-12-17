@@ -157,6 +157,7 @@ class MainActivity : ComponentActivity() {
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
             var showSensor by remember { mutableStateOf(false) }
+            var showCardOrder by remember { mutableStateOf(false) }
             var showAddPlace by remember { mutableStateOf(false) }
             // true — поиск по адресу ищет очередь для нового места, основную очередь не трогает.
             var finderForPlace by remember { mutableStateOf(false) }
@@ -292,13 +293,15 @@ class MainActivity : ComponentActivity() {
                                     showReports = vm.powerReportsEnabled,
                                     homeSensor = vm.sensorState,
                                     sensorWatching = vm.watchTopic != null,
+                                    homeOrder = vm.cardOrder(OrderArea.HOME),
                                     cityNow = {
                                         CityNowCard(
                                             weather = vm.weather,
                                             alert = vm.shownAlert,
                                             gpsRepository = vm.gpsRepository,
                                             onOpenCity = { vm.selectTab(2) },
-                                            onOpenTransport = { showTransport = true }
+                                            onOpenTransport = { showTransport = true },
+                                            order = vm.cardOrder(OrderArea.NOW)
                                         )
                                     },
                                     onShare = { dateLabel, slots, isEmergency ->
@@ -393,7 +396,8 @@ class MainActivity : ComponentActivity() {
                             onOpenAbout = { showAbout = true },
                             onOpenBugReport = { showBugReport = true },
                             onOpenTelegram = { showTelegram = true },
-                            onOpenSensor = { showSensor = true }
+                            onOpenSensor = { showSensor = true },
+                            onOpenCardOrder = { showCardOrder = true }
                         )
                     }
 
@@ -432,6 +436,10 @@ class MainActivity : ComponentActivity() {
 
                     if (showBugReport) {
                         BugReportOverlay(onClose = { showBugReport = false })
+                    }
+
+                    if (showCardOrder) {
+                        CardOrderOverlay(vm = vm, onClose = { showCardOrder = false })
                     }
 
                     if (showSensor) {
@@ -670,7 +678,8 @@ private fun SettingsPanel(
     onOpenAbout: () -> Unit,
     onOpenBugReport: () -> Unit = {},
     onOpenTelegram: () -> Unit = {},
-    onOpenSensor: () -> Unit = {}
+    onOpenSensor: () -> Unit = {},
+    onOpenCardOrder: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -701,7 +710,8 @@ private fun SettingsPanel(
                 onOpenAbout = onOpenAbout,
                 onOpenBugReport = onOpenBugReport,
                 onOpenTelegram = onOpenTelegram,
-                onOpenSensor = onOpenSensor
+                onOpenSensor = onOpenSensor,
+                onOpenCardOrder = onOpenCardOrder
             )
         }
     }

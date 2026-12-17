@@ -159,7 +159,8 @@ fun CityNowCard(
     alert: AlertState,
     gpsRepository: GpsRealtimeRepository,
     onOpenCity: () -> Unit,
-    onOpenTransport: () -> Unit
+    onOpenTransport: () -> Unit,
+    order: List<String> = OrderArea.NOW.defaults
 ) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
@@ -176,62 +177,69 @@ fun CityNowCard(
     GlassCard(Modifier.fillMaxWidth()) {
         SectionHeader(RitmIcon.PIN, t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"))
         Spacer(Modifier.height(10.dp))
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            // Пока данных нет совсем — скелет-заглушка, а не «—» и «нет данных», похожие на ошибку.
-            NowTile(
-                title = t("Погода", "Погода", "Weather", "Wetter", "天気", "الطقس", "מזג אוויר"),
-                value = weather?.let { formatTemp(it.tempC) } ?: "",
-                detail = weather?.let { w ->
-                    listOfNotNull(
-                        WeatherRepository.describe(w.code, lang).takeIf { it.isNotEmpty() },
-                        w.feelsC?.let { t("ощущ. ", "відч. ", "feels ", "gefühlt ", "体感 ", "الإحساس ", "מורגש ") + formatTemp(it) }
-                    ).joinToString(" · ")
-                }.orEmpty(),
-                loading = weather == null,
-                modifier = Modifier.weight(1f)
-            )
-            val air = weather?.aqi?.let { WeatherRepository.airLabel(it, lang) }
-            NowTile(
-                title = t("Воздух", "Повітря", "Air", "Luft", "空気", "الهواء", "אוויר"),
-                value = air?.first ?: "—",
-                valueColor = air?.second,
-                detail = weather?.aqi?.let { t("индекс ", "індекс ", "index ", "Index ", "指数 ", "المؤشر ", "מדד ") + it } ?: t("датчики молчат", "датчики мовчать", "no sensor data", "keine Messdaten", "センサーデータなし", "لا بيانات من المستشعرات", "אין נתוני חיישנים"),
-                loading = weather == null,
-                modifier = Modifier.weight(1f)
-            )
+        // Плитки — по две в ряд, в порядке из настроек («Порядок плиток»).
+        val alertColor = when {
+            !alert.configured -> null
+            !alert.active -> c.ok
+            alert.level == AlertLevel.YELLOW -> c.warning
+            else -> c.danger
         }
-        Spacer(Modifier.height(8.dp))
-        Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            val alertColor = when {
-                !alert.configured -> null
-                !alert.active -> c.ok
-                alert.level == AlertLevel.YELLOW -> c.warning
-                else -> c.danger
+        val air = weather?.aqi?.let { WeatherRepository.airLabel(it, lang) }
+        val tile: @Composable (String, Modifier) -> Unit = { id, mod ->
+            when (id) {
+                // Пока данных нет совсем — скелет-заглушка, а не «—» и «нет данных», похожие на ошибку.
+                "weather" -> NowTile(
+                    title = t("Погода", "Погода", "Weather", "Wetter", "天気", "الطقس", "מזג אוויר"),
+                    value = weather?.let { formatTemp(it.tempC) } ?: "",
+                    detail = weather?.let { w ->
+                        listOfNotNull(
+                            WeatherRepository.describe(w.code, lang).takeIf { it.isNotEmpty() },
+                            w.feelsC?.let { t("ощущ. ", "відч. ", "feels ", "gefühlt ", "体感 ", "الإحساس ", "מורגש ") + formatTemp(it) }
+                        ).joinToString(" · ")
+                    }.orEmpty(),
+                    loading = weather == null,
+                    modifier = mod
+                )
+                "air" -> NowTile(
+                    title = t("Воздух", "Повітря", "Air", "Luft", "空気", "الهواء", "אוויר"),
+                    value = air?.first ?: "—",
+                    valueColor = air?.second,
+                    detail = weather?.aqi?.let { t("индекс ", "індекс ", "index ", "Index ", "指数 ", "المؤشر ", "מדד ") + it } ?: t("датчики молчат", "датчики мовчать", "no sensor data", "keine Messdaten", "センサーデータなし", "لا بيانات من المستشعرات", "אין נתוני חיישנים"),
+                    loading = weather == null,
+                    modifier = mod
+                )
+                "alert" -> NowTile(
+                    title = t("Тревога", "Тривога", "Alert", "Alarm", "警報", "الإنذار", "אזעקה"),
+                    value = when {
+                        !alert.configured -> "—"
+                        alert.active -> t("Тревога!", "Тривога!", "Alert!", "Alarm!", "警報！", "إنذار!", "אזעקה!")
+                        else -> t("Нет", "Немає", "None", "Keiner", "なし", "لا يوجد", "אין")
+                    },
+                    valueColor = alertColor,
+                    detail = if (alert.active) {
+                        AlertTexts.kind(alert.kindCode, lang) + (alert.since?.let { t(" · с ", " · з ", " · since ", " · seit ", " · 開始 ", " · منذ ", " · מאז ") + it } ?: "")
+                    } else {
+                        t("в Полтаве спокойно", "у Полтаві спокійно", "all quiet in Poltava", "ruhig in Poltawa", "ポルタヴァは平穏", "الهدوء يعمّ بولتافا", "שקט בפולטבה")
+                    },
+                    onClick = onOpenCity,
+                    modifier = mod
+                )
+                "transport" -> NowTile(
+                    title = t("Транспорт", "Транспорт", "Transport", "Verkehr", "交通", "المواصلات", "תחבורה"),
+                    value = "$onLine",
+                    detail = t("на линии · карта", "на лінії · мапа", "in service · map", "in Betrieb · Karte", "運行中 · 地図", "في الخدمة · الخريطة", "בשירות · מפה"),
+                    loading = gps.routes.isEmpty(),
+                    onClick = onOpenTransport,
+                    modifier = mod
+                )
             }
-            NowTile(
-                title = t("Тревога", "Тривога", "Alert", "Alarm", "警報", "الإنذار", "אזעקה"),
-                value = when {
-                    !alert.configured -> "—"
-                    alert.active -> t("Тревога!", "Тривога!", "Alert!", "Alarm!", "警報！", "إنذار!", "אזעקה!")
-                    else -> t("Нет", "Немає", "None", "Keiner", "なし", "لا يوجد", "אין")
-                },
-                valueColor = alertColor,
-                detail = if (alert.active) {
-                    AlertTexts.kind(alert.kindCode, lang) + (alert.since?.let { t(" · с ", " · з ", " · since ", " · seit ", " · 開始 ", " · منذ ", " · מאז ") + it } ?: "")
-                } else {
-                    t("в Полтаве спокойно", "у Полтаві спокійно", "all quiet in Poltava", "ruhig in Poltawa", "ポルタヴァは平穏", "الهدوء يعمّ بولتافا", "שקט בפולטבה")
-                },
-                onClick = onOpenCity,
-                modifier = Modifier.weight(1f)
-            )
-            NowTile(
-                title = t("Транспорт", "Транспорт", "Transport", "Verkehr", "交通", "المواصلات", "תחבורה"),
-                value = "$onLine",
-                detail = t("на линии · карта", "на лінії · мапа", "in service · map", "in Betrieb · Karte", "運行中 · 地図", "في الخدمة · الخريطة", "בשירות · מפה"),
-                loading = gps.routes.isEmpty(),
-                onClick = onOpenTransport,
-                modifier = Modifier.weight(1f)
-            )
+        }
+        order.chunked(2).forEachIndexed { row, pair ->
+            if (row > 0) Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { id -> androidx.compose.runtime.key(id) { tile(id, Modifier.weight(1f)) } }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }
