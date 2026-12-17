@@ -55,12 +55,12 @@ import kotlin.math.roundToInt
 /** Где переставляются плитки: карточки главной, карточки «Міста» и квадраты «Полтава зараз». */
 enum class OrderArea(val prefKey: String, val defaults: List<String>) {
     HOME("order_home", listOf("hero", "city_now", "currency", "news")),
-    CITY("order_city", listOf("alert", "grid", "places", "transport", "shelters", "cinema")),
+    CITY("order_city", listOf("alert", "grid", "places", "transport", "cinema")),
     NOW("order_now", listOf("weather", "air", "alert", "transport"));
 
     fun title(lang: AppLanguage): String = when (this) {
         HOME -> lang.tr("Главная", "Головна")
-        CITY -> lang.tr("Город", "Місто")
+        CITY -> lang.tr("Полтава", "Полтава")
         NOW -> lang.tr("Плитки «Полтава сейчас»", "Плитки «Полтава зараз»")
     }
 
@@ -72,7 +72,7 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
             else -> lang.tr("Новости Полтавы", "Новини Полтави")
         }
         CITY -> when (id) {
-            "alert" -> lang.tr("Тревога", "Тривога")
+            "alert" -> lang.tr("Тревога и укрытия", "Тривога й укриття")
             "grid" -> lang.tr("Укрэнерго", "Укренерго")
             "places" -> lang.tr("Свет в моих местах", "Світло в моїх місцях")
             "transport" -> lang.tr("Транспорт", "Транспорт")
@@ -96,7 +96,7 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
         "grid" -> RitmIcon.BULB
         "transport" -> RitmIcon.BUS
         "shelters" -> RitmIcon.HOUSE
-        "cinema" -> RitmIcon.CALENDAR
+        "cinema" -> RitmIcon.FILM
         "weather" -> RitmIcon.MOON
         "air" -> RitmIcon.DROP
         else -> RitmIcon.STAR

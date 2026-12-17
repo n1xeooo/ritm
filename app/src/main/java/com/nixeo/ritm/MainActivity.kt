@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.rotate
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -80,6 +82,7 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.lifecycleScope
 import androidx.lifecycle.repeatOnLifecycle
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.collectLatest
 import kotlinx.coroutines.launch
 
 /** Ключ быстрого действия в Intent (см. res/xml/shortcuts.xml). */
@@ -131,6 +134,15 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Датчик света дома — живая подписка, пока приложение на экране: сообщение приходит в ту же секунду.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                androidx.compose.runtime.snapshotFlow { vm.watchTopic }.collectLatest { topic ->
+                    if (topic != null) HomeSensor.stream(topic) { vm.onSensorEvent() }
+                }
+            }
+        }
+
         setContent {
             val context = LocalContext.current
             val strings = remember(vm.language) { stringsFor(vm.language) }
@@ -149,6 +161,10 @@ class MainActivity : ComponentActivity() {
             var showQueueSheet by remember { mutableStateOf(false) }
             // Режим «Порядок плиток»: карточки текущей вкладки свёрнуты в плашки, их можно перетаскивать.
             var editingOrder by remember { mutableStateOf(false) }
+            // Полный график (бывшая вкладка «Світло») — отдельным экраном по кнопке на главной.
+            var showSchedule by rememberSaveable { mutableStateOf(false) }
+            // Открытый раздел настроек (null — меню разделов).
+            var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }
             var openArticle by remember { mutableStateOf<NewsItem?>(null) }
             // null — карта укрытий закрыта; true — открыть и сразу найти ближайшие; false — просто карта.
             var shelterMap by remember { mutableStateOf<Boolean?>(null) }
@@ -178,7 +194,9 @@ class MainActivity : ComponentActivity() {
 
             BackHandler(enabled = editingOrder) { editingOrder = false }
             // На «Світлі» и в настройках переставлять нечего — режим выключается.
-            LaunchedEffect(vm.tab) { if (vm.tab == 1 || vm.tab == 3) editingOrder = false }
+            LaunchedEffect(vm.tab) { if (vm.tab == 2) editingOrder = false }
+            BackHandler(enabled = showSchedule) { showSchedule = false }
+            BackHandler(enabled = settingsSection != null) { settingsSection = null }
 
             // Быстрые действия с иконки приложения.
             LaunchedEffect(vm.pendingShortcut, vm.onboardingDone) {
@@ -189,11 +207,11 @@ class MainActivity : ComponentActivity() {
                     AppShortcuts.SHELTER -> shelterMap = true
                     AppShortcuts.TRANSPORT -> showTransport = true
                     AppShortcuts.STATUS -> {
-                        vm.selectTab(1)
+                        showSchedule = true
                         vm.selectDayOffset(0)
                     }
                     AppShortcuts.TOMORROW -> {
-                        vm.selectTab(1)
+                        showSchedule = true
                         vm.selectDayOffset(1)
                     }
                     "refresh" -> {
@@ -247,7 +265,7 @@ class MainActivity : ComponentActivity() {
                             onOtherQueue = { showQueueSheet = true },
                             onAddPlace = { showAddPlace = true },
                             editing = editingOrder,
-                            canEdit = vm.tab == 0 || vm.tab == 2,
+                            canEdit = vm.tab == 0 || vm.tab == 1,
                             onEditClick = { editingOrder = !editingOrder },
                             onNeedSchedules = vm::syncAllPlaces
                         )
@@ -266,7 +284,7 @@ class MainActivity : ComponentActivity() {
                         ) { t ->
                             // В режиме правки вместо вкладки — её карточки плашками, которые можно перетаскивать.
                             androidx.compose.animation.Crossfade(
-                                targetState = editingOrder && (t == 0 || t == 2),
+                                targetState = editingOrder && (t == 0 || t == 1),
                                 animationSpec = tween(220),
                                 label = "orderEdit"
                             ) { editing ->
@@ -307,12 +325,13 @@ class MainActivity : ComponentActivity() {
                                     homeSensor = vm.sensorState,
                                     sensorWatching = vm.watchTopic != null,
                                     homeOrder = vm.cardOrder(OrderArea.HOME),
+                                    onOpenSchedule = { showSchedule = true },
                                     cityNow = {
                                         CityNowCard(
                                             weather = vm.weather,
                                             alert = vm.shownAlert,
                                             gpsRepository = vm.gpsRepository,
-                                            onOpenCity = { vm.selectTab(2) },
+                                            onOpenCity = { vm.selectTab(1) },
                                             onOpenTransport = { showTransport = true },
                                             order = vm.cardOrder(OrderArea.NOW)
                                         )
@@ -322,26 +341,16 @@ class MainActivity : ComponentActivity() {
                                         shareScheduleText(context, shareTitle, text)
                                     }
                                 )
-                                1 -> ScheduleScreen(
-                                    versions = vm.versions,
-                                    queue = vm.queue,
-                                    placeLabel = currentPlaceLabel,
-                                    displayMode = vm.displayMode,
-                                    selectedDayOffset = vm.dayOffset,
-                                    syncing = vm.syncing,
-                                    onRefresh = vm::runSync,
-                                    onDayOffsetChange = vm::selectDayOffset,
-                                    reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
-                                    favorites = vm.favorites,
-                                    compareLoading = vm.compareLoading,
-                                    onLoadCompare = vm::loadCompareQueue,
-                                    onShare = { dateLabel, slots, isEmergency ->
-                                        val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
-                                        shareScheduleText(context, shareTitle, text)
-                                    }
-                                )
-                                3 -> SettingsScreen(
+                                1 -> CityScreen(
                                     vm = vm,
+                                    onOpenShelterMap = { locate -> shelterMap = locate },
+                                    onOpenCinema = { showCinema = true },
+                                    onOpenTransport = { showTransport = true }
+                                )
+                                else -> SettingsScreen(
+                                    vm = vm,
+                                    section = null,
+                                    onOpenSection = { settingsSection = it },
                                     onOpenQueuePicker = { showAddPlace = true },
                                     onFindByAddress = {
                                         finderForPlace = false
@@ -352,12 +361,6 @@ class MainActivity : ComponentActivity() {
                                     onOpenTelegram = { showTelegram = true },
                                     onOpenSensor = { showSensor = true }
                                 )
-                                else -> CityScreen(
-                                    vm = vm,
-                                    onOpenShelterMap = { locate -> shelterMap = locate },
-                                    onOpenCinema = { showCinema = true },
-                                    onOpenTransport = { showTransport = true }
-                                )
                             }
                             }
                         }
@@ -367,6 +370,68 @@ class MainActivity : ComponentActivity() {
 
                     if (showTransport) {
                         TransportOverlay(repository = vm.gpsRepository, onClose = { showTransport = false })
+                    }
+
+                    // Полный график на сегодня и завтра — по кнопке «Повний графік» на главной.
+                    AnimatedVisibility(
+                        visible = showSchedule,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 10 },
+                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
+                    ) {
+                        FullScreenPage(
+                            title = strings.lang.tr("График", "Графік"),
+                            onBack = { showSchedule = false }
+                        ) {
+                            ScheduleScreen(
+                                versions = vm.versions,
+                                queue = vm.queue,
+                                placeLabel = currentPlaceLabel,
+                                displayMode = vm.displayMode,
+                                selectedDayOffset = vm.dayOffset,
+                                syncing = vm.syncing,
+                                onRefresh = vm::runSync,
+                                onDayOffsetChange = vm::selectDayOffset,
+                                reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
+                                favorites = vm.favorites,
+                                compareLoading = vm.compareLoading,
+                                onLoadCompare = vm::loadCompareQueue,
+                                onShare = { dateLabel, slots, isEmergency ->
+                                    val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
+                                    shareScheduleText(context, shareTitle, text)
+                                }
+                            )
+                        }
+                    }
+
+                    // Раздел настроек — своим экраном поверх меню.
+                    AnimatedVisibility(
+                        visible = settingsSection != null,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(tween(200)) + slideInHorizontally(tween(260)) { it / 6 },
+                        exit = fadeOut(tween(160)) + slideOutHorizontally(tween(200)) { it / 6 }
+                    ) {
+                        // Пока экран уезжает, показываем последний открытый раздел.
+                        var lastSection by remember { mutableStateOf("queue_places") }
+                        settingsSection?.let { lastSection = it }
+                        FullScreenPage(
+                            title = settingsSectionTitle(lastSection, strings.lang),
+                            onBack = { settingsSection = null }
+                        ) {
+                            SettingsScreen(
+                                vm = vm,
+                                section = lastSection,
+                                onOpenQueuePicker = { showAddPlace = true },
+                                onFindByAddress = {
+                                    finderForPlace = false
+                                    showAddressFinder = true
+                                },
+                                onOpenAbout = { showAbout = true },
+                                onOpenBugReport = { showBugReport = true },
+                                onOpenTelegram = { showTelegram = true },
+                                onOpenSensor = { showSensor = true }
+                            )
+                        }
                     }
 
                     if (showCinema) {
@@ -583,7 +648,7 @@ private fun Header(
         if (canEdit || editing) {
             Spacer(Modifier.width(8.dp))
             IconChip(
-                icon = if (editing) RitmIcon.CHECK else RitmIcon.GRID,
+                icon = if (editing) RitmIcon.CHECK else RitmIcon.PENCIL,
                 selected = editing,
                 onClick = onEditClick,
                 contentDescription = if (editing) strings.lang.tr("Готово", "Готово") else strings.lang.tr("Порядок плиток", "Порядок плиток")
@@ -599,8 +664,8 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     val lang = LocalRitmStrings.current.lang
     val items = listOf(
         RitmIcon.HOUSE to (lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי")),
-        RitmIcon.BULB to (lang.tr("Свет", "Світло", "Power", "Strom", "電気", "الكهرباء", "חשמל")),
-        RitmIcon.PIN to (lang.tr("Город", "Місто", "City", "Stadt", "街", "المدينة", "העיר")),
+        // Город — «Полтава»: тревога и укрытия, энергосистема, транспорт, места, кино.
+        RitmIcon.PIN to lang.tr("Полтава", "Полтава"),
         RitmIcon.SLIDERS to LocalRitmStrings.current.tabSettings
     )
     val gap = 4.dp
@@ -674,3 +739,35 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     }
 }
 
+
+/** Экран поверх приложения: стрелка «назад», заголовок и содержимое на всю высоту. */
+@Composable
+private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composable () -> Unit) {
+    val c = LocalRitmColors.current
+    val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
+    GlassBackground(
+        Modifier.fillMaxSize()
+            // Касания не проходят сквозь экран на то, что под ним.
+            .clickable(interactionSource = interaction, indication = null, onClick = {})
+    ) {
+        Column(
+            Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp),
+            verticalArrangement = Arrangement.spacedBy(10.dp)
+        ) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).clickable(role = Role.Button, onClick = onBack),
+                    contentAlignment = Alignment.Center
+                ) {
+                    RitmIconView(
+                        RitmIcon.CHEVRON_DOWN, c.textPrimary, Modifier.size(22.dp).rotate(90f),
+                        contentDescription = LocalRitmStrings.current.lang.tr("Назад", "Назад")
+                    )
+                }
+                Spacer(Modifier.width(6.dp))
+                Text(title, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
+            }
+            Box(Modifier.weight(1f).fillMaxWidth()) { content() }
+        }
+    }
+}

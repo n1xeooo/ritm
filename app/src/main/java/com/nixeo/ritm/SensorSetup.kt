@@ -164,10 +164,19 @@ fun SensorSetupOverlay(vm: RitmViewModel, onClose: () -> Unit) {
                             color = c.textPrimary, fontSize = 13.sp, modifier = Modifier.weight(1f))
                         Switch(checked = vm.watchNotify, onCheckedChange = vm::updateWatchNotify, colors = SwitchDefaults.colors(checkedTrackColor = c.accent))
                     }
+                    Row(verticalAlignment = Alignment.CenterVertically) {
+                        Column(Modifier.weight(1f)) {
+                            Text(lang.tr("Мгновенно, даже когда «Ритм» закрыт", "Миттєво, навіть коли «Ритм» закритий"),
+                                color = c.textPrimary, fontSize = 13.sp)
+                            Text(lang.tr("Держит связь с датчиком — нужно тихое уведомление", "Тримає зв'язок із датчиком — потрібне тихе сповіщення"),
+                                color = c.textSecondary, fontSize = 11.sp)
+                        }
+                        Switch(checked = vm.watchLive, onCheckedChange = vm::updateWatchLive, colors = SwitchDefaults.colors(checkedTrackColor = c.accent))
+                    }
                     Text(
                         lang.tr(
-                            "«Ритм» проверяет датчик каждые полминуты, пока открыт, и раз в ~15 минут в фоне. Датчик отмечается раз в 10 минут и сообщает свой заряд. Чтобы узнавать мгновенно — подпишитесь на этот же код в бесплатном приложении ntfy.",
-                            "«Ритм» перевіряє датчик щопівхвилини, поки відкритий, і раз на ~15 хвилин у фоні. Датчик відмічається раз на 10 хвилин і повідомляє свій заряд. Щоб дізнаватися миттєво — підпишіться на цей самий код у безкоштовному застосунку ntfy."
+                            "Свет пропал или появился — «Ритм» узнаёт за секунды: датчик сразу отправляет сообщение, а приложение держит с ним связь. Ещё датчик отмечается раз в 10 минут и сообщает свой заряд. Можно подписаться на этот же код и в бесплатном приложении ntfy.",
+                            "Світло зникло чи з'явилося — «Ритм» дізнається за секунди: датчик одразу надсилає повідомлення, а застосунок тримає з ним зв'язок. Ще датчик відмічається раз на 10 хвилин і повідомляє свій заряд. Можна підписатися на цей самий код і в безкоштовному застосунку ntfy."
                         ),
                         color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp
                     )

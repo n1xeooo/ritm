@@ -154,17 +154,13 @@ fun CityScreen(
         vm.cardOrder(OrderArea.CITY).forEach { id ->
             androidx.compose.runtime.key(id) {
                 when (id) {
-                    "alert" -> AlertCard(state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) })
+                    "alert" -> AlertCard(
+                        state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) },
+                        shelters = vm.shelters, onOpenShelterMap = { onOpenShelterMap(false) }
+                    )
                     "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
                     "places" -> PlacesCard(vm = vm)
                     "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
-                    "shelters" -> ShelterCard(
-                        shelters = vm.shelters,
-                        loading = vm.sheltersLoading,
-                        failed = vm.sheltersFailed,
-                        onOpenMap = onOpenShelterMap,
-                        lang = lang
-                    )
                     "cinema" -> CinemaSummaryCard(days = vm.cinema, failed = vm.cinemaFailed, onOpen = onOpenCinema, lang = lang)
                 }
             }
@@ -201,7 +197,7 @@ private fun CinemaSummaryCard(
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                SectionHeader(RitmIcon.CALENDAR, lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
+                SectionHeader(RitmIcon.FILM, lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
                 Spacer(Modifier.height(6.dp))
                 val headline = when {
                     days.isEmpty() && failed -> lang.tr("Расписание недоступно", "Розклад недоступний", "Schedule unavailable", "Programm nicht verfügbar", "上映情報を取得できません", "المواعيد غير متاحة", "הלוח אינו זמין")
@@ -294,10 +290,16 @@ fun CinemaOverlay(vm: RitmViewModel, onClose: () -> Unit) {
 }
 
 @Composable
-private fun AlertCard(state: AlertState, lang: AppLanguage, onFindShelter: () -> Unit) {
+private fun AlertCard(
+    state: AlertState,
+    lang: AppLanguage,
+    onFindShelter: () -> Unit,
+    shelters: List<Shelter> = emptyList(),
+    onOpenShelterMap: () -> Unit = {}
+) {
     val c = LocalRitmColors.current
     GlassCard(Modifier.fillMaxWidth(), raised = true) {
-        SectionHeader(RitmIcon.WARNING, lang.tr("Тревога · Полтава", "Тривога · Полтава", "Alert · Poltava", "Alarm · Poltawa", "警報 · ポルタヴァ", "الإنذار · بولتافا", "אזעקה · פולטבה"))
+        SectionHeader(RitmIcon.WARNING, lang.tr("Тревога и укрытия", "Тривога й укриття", "Alert · Poltava", "Alarm · Poltawa", "警報 · ポルタヴァ", "الإنذار · بولتافا", "אזעקה · פולטבה"))
         Spacer(Modifier.height(8.dp))
         when {
             !state.configured -> Text(
@@ -359,6 +361,8 @@ private fun AlertCard(state: AlertState, lang: AppLanguage, onFindShelter: () ->
                 fontWeight = FontWeight.SemiBold
             )
         }
+        // Укрытия — прямо здесь, отдельная карточка больше не нужна: сколько их, ближайшее и карта.
+        ShelterStrip(shelters, alertActive = state.active, lang = lang, onNearest = onFindShelter, onMap = onOpenShelterMap)
     }
 }
 
@@ -377,7 +381,7 @@ private fun CinemaCard(
     val context = LocalContext.current
     GlassCard(Modifier.fillMaxWidth()) {
         if (showHeader) {
-            SectionHeader(RitmIcon.CALENDAR, lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
+            SectionHeader(RitmIcon.FILM, lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
             Spacer(Modifier.height(10.dp))
         }
 
@@ -491,3 +495,40 @@ fun CurrencyLine(text: String) {
     }
 }
 
+
+/**
+ * Укрытия внутри карточки тревоги: «406 укриттів · 71 пункт незламності» и две компактные кнопки.
+ * При активной тревоге большая зелёная «Найближче укриття» уже есть выше — здесь только карта.
+ */
+@Composable
+private fun ShelterStrip(
+    shelters: List<Shelter>,
+    alertActive: Boolean,
+    lang: AppLanguage,
+    onNearest: () -> Unit,
+    onMap: () -> Unit
+) {
+    val c = LocalRitmColors.current
+    val count = shelters.count { !it.point }
+    if (count == 0) return
+    val points = shelters.count { it.point }
+    Spacer(Modifier.height(12.dp))
+    Box(Modifier.fillMaxWidth().height(1.dp).background(ritmTint(0.08f)))
+    Spacer(Modifier.height(10.dp))
+    Row(verticalAlignment = Alignment.CenterVertically) {
+        RitmIconView(RitmIcon.HOUSE, c.textSecondary, Modifier.size(16.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(
+            lang.tr("Укрытий: $count", "Укриттів: $count") +
+                if (points > 0) lang.tr(" · пунктов несокрушимости: $points", " · пунктів незламності: $points") else "",
+            color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f)
+        )
+    }
+    Spacer(Modifier.height(8.dp))
+    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (!alertActive) {
+            Chip(lang.tr("Ближайшее укрытие", "Найближче укриття"), true, onNearest, Modifier.weight(1f))
+        }
+        Chip(lang.tr("Карта укрытий", "Мапа укриттів"), false, onMap, Modifier.weight(1f))
+    }
+}

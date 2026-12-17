@@ -99,6 +99,16 @@
                 android:value="Home power sensor: detects mains power loss by charger state and notifies the owner" />
         </service>
 
+        <!-- Основной телефон: живая связь с датчиком, чтобы сразу узнавать о свете дома (можно выключить). -->
+        <service
+            android:name=".SensorWatchService"
+            android:exported="false"
+            android:foregroundServiceType="specialUse">
+            <property
+                android:name="android.app.PROPERTY_SPECIAL_USE_FGS_SUBTYPE"
+                android:value="Keeps a live connection to the owner's home power sensor to show power loss instantly" />
+        </service>
+
         <!-- Отдаёт скачанный APK обновления системному установщику. -->
         <provider
             android:name="androidx.core.content.FileProvider"

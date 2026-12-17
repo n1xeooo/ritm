@@ -28,6 +28,7 @@ import kotlinx.coroutines.cancel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.net.HttpURLConnection
@@ -75,6 +76,12 @@ object HomeSensor {
     private const val K_WATCH_LAST = "watch_last_state"
     private const val K_PUB_ON = "sensor_last_pub_on"
     private const val K_PUB_AT = "sensor_last_pub_at"
+    private const val K_WATCH_LIVE = "watch_live"
+
+    /** Отправки датчика живут дольше экрана и службы: своя область корутин. */
+    private val publishScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    /** Проверку «сменилось ли» могут вызвать одновременно приложение и фоновая служба — по очереди. */
+    private val notifyLock = kotlinx.coroutines.sync.Mutex()
 
     fun newTopic(): String {
         val alphabet = "abcdefghijkmnpqrstuvwxyz23456789"
@@ -99,6 +106,9 @@ object HomeSensor {
     fun setWatchTopic(s: RitmStorage, topic: String?) = s.prefs.edit().putString(K_WATCH_TOPIC, topic).remove(K_WATCH_LAST).apply()
     fun watchNotify(s: RitmStorage) = s.prefs.getBoolean(K_WATCH_NOTIFY, true)
     fun setWatchNotify(s: RitmStorage, on: Boolean) = s.prefs.edit().putBoolean(K_WATCH_NOTIFY, on).apply()
+    /** Следить за датчиком мгновенно и в фоне (служба с тихим уведомлением держит соединение с ntfy). */
+    fun watchLive(s: RitmStorage) = s.prefs.getBoolean(K_WATCH_LIVE, true)
+    fun setWatchLive(s: RitmStorage, on: Boolean) = s.prefs.edit().putBoolean(K_WATCH_LIVE, on).apply()
 
     // --- датчик ---
     /** Подключена ли сейчас зарядка (= есть ли свет). */
@@ -125,6 +135,67 @@ object HomeSensor {
             ))
             .build()
         WorkManager.getInstance(context.applicationContext).enqueue(request)
+    }
+
+    /**
+     * Отправить сразу — без очереди WorkManager (она может ждать минуты). Пропал свет — роутер
+     * тоже выключился, телефону нужно несколько секунд перейти на мобильный интернет: повторяем
+     * каждые 5 секунд до 3 минут, а если связи так и нет — оставляем отправку в очереди.
+     */
+    fun publishNow(context: Context, powerOn: Boolean, changed: Boolean) {
+        val app = context.applicationContext
+        val storage = RitmStorage(app)
+        val at = System.currentTimeMillis()
+        storage.prefs.edit().putBoolean(K_PUB_ON, powerOn).putLong(K_PUB_AT, at).apply()
+        val topic = sensorTopic(storage)
+        val battery = batteryPercent(app) ?: -1
+        val lang = storage.language
+        publishScope.launch {
+            repeat(36) {
+                if (publish(topic, powerOn, changed, at, battery, lang)) return@launch
+                delay(5_000L)
+            }
+            enqueuePublish(app, powerOn, changed)
+        }
+    }
+
+    /**
+     * Живая подписка на код датчика: ntfy держит соединение открытым и присылает сообщение в ту же
+     * секунду. [onEvent] — при каждом подключении (догнать пропущенное) и на каждое сообщение.
+     * Обрывы связи — переподключение с паузой 2…30 секунд. Работает, пока корутину не отменят.
+     */
+    suspend fun stream(topic: String, onEvent: suspend () -> Unit) = withContext(Dispatchers.IO) {
+        var backoff = 2_000L
+        while (isActive) {
+            try {
+                val conn = (URL("$SERVER/$topic/json").openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 10_000
+                    readTimeout = 100_000 // ntfy присылает «keepalive» раз в ~45 секунд
+                    setRequestProperty("Accept", "application/x-ndjson")
+                }
+                // Чтение блокирующее: при отмене корутины рвём соединение, чтобы не ждать таймаута.
+                val cancelHook = coroutineContext[kotlinx.coroutines.Job]?.invokeOnCompletion { runCatching { conn.disconnect() } }
+                try {
+                    conn.inputStream.bufferedReader().use { reader ->
+                        onEvent()
+                        backoff = 2_000L
+                        while (isActive) {
+                            val line = reader.readLine() ?: break
+                            if ("\"event\":\"message\"" in line) onEvent()
+                        }
+                    }
+                } finally {
+                    cancelHook?.dispose()
+                    conn.disconnect()
+                }
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (_: Exception) {
+                // нет связи — подождём и переподключимся
+            }
+            delay(backoff)
+            backoff = (backoff * 2).coerceAtMost(30_000L)
+        }
     }
 
     /** Публикация в ntfy: человекочитаемый текст (для приложения ntfy) и метка ritm-on/off для «Ритма». */
@@ -205,7 +276,11 @@ object HomeSensor {
      * Проверка из фона и из приложения: если состояние дома сменилось с прошлой проверки —
      * уведомление «Вдома дали світло» (и в Telegram, если подключён).
      */
-    suspend fun checkAndNotify(context: Context, storage: RitmStorage = RitmStorage(context)): SensorState? {
+    suspend fun checkAndNotify(context: Context, storage: RitmStorage = RitmStorage(context)): SensorState? = notifyLock.withLock {
+        checkAndNotifyLocked(context, storage)
+    }
+
+    private suspend fun checkAndNotifyLocked(context: Context, storage: RitmStorage): SensorState? {
         val topic = watchTopic(storage) ?: return null
         val state = poll(topic) ?: return null
         val prev = storage.prefs.getString(K_WATCH_LAST, null)
@@ -253,7 +328,7 @@ class PowerSensorService : Service() {
             val on = intent.action == Intent.ACTION_POWER_CONNECTED
             if (on != lastOn) {
                 lastOn = on
-                HomeSensor.enqueuePublish(this@PowerSensorService, on, changed = true)
+                HomeSensor.publishNow(this@PowerSensorService, on, changed = true)
                 updateNotification()
             }
         }
@@ -278,7 +353,7 @@ class PowerSensorService : Service() {
                 val on = HomeSensor.isPlugged(this@PowerSensorService)
                 val changed = on != lastOn
                 lastOn = on
-                HomeSensor.enqueuePublish(this@PowerSensorService, on, changed)
+                HomeSensor.publishNow(this@PowerSensorService, on, changed)
                 // Каждые 10 минут — свежий заряд и в уведомлении датчика.
                 updateNotification()
             }
@@ -344,6 +419,99 @@ class PowerSensorService : Service() {
 
         fun stop(context: Context) {
             context.stopService(Intent(context, PowerSensorService::class.java))
+        }
+    }
+}
+
+/**
+ * Основной телефон: мгновенно узнаёт о свете дома, даже когда «Ритм» закрыт. Держит одно
+ * соединение с ntfy (почти без расхода батареи); Android требует для этого тихое уведомление.
+ * Выключается в настройках датчика («Миттєво у фоні»).
+ */
+class SensorWatchService : Service() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    private var job: kotlinx.coroutines.Job? = null
+    private var last: SensorState? = null
+
+    override fun onBind(intent: Intent?): IBinder? = null
+
+    override fun onCreate() {
+        super.onCreate()
+        val n = buildNotification()
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+            startForeground(NOTIFICATION_ID, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
+        } else {
+            startForeground(NOTIFICATION_ID, n)
+        }
+    }
+
+    override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
+        val storage = RitmStorage(this)
+        val topic = HomeSensor.watchTopic(storage)
+        if (topic == null || !HomeSensor.watchLive(storage)) {
+            stopSelf()
+            return START_NOT_STICKY
+        }
+        if (job == null) {
+            job = scope.launch {
+                HomeSensor.stream(topic) {
+                    HomeSensor.checkAndNotify(this@SensorWatchService, storage)?.let {
+                        last = it
+                        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification())
+                    }
+                }
+            }
+        }
+        return START_STICKY
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
+    }
+
+    private fun buildNotification(): Notification {
+        val lang = RitmStorage(this).language
+        val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL, lang.tr("Свет дома (датчик)", "Світло вдома (датчик)"), NotificationManager.IMPORTANCE_MIN).apply {
+                description = lang.tr("Держит связь с датчиком, чтобы сразу узнавать о свете дома",
+                    "Тримає зв'язок із датчиком, щоб одразу знати про світло вдома")
+                setShowBadge(false)
+            }
+        )
+        val open = PendingIntent.getActivity(
+            this, NOTIFICATION_ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
+        val s = last
+        val text = when {
+            s == null -> lang.tr("Подключаюсь к датчику…", "Підключаюся до датчика…")
+            s.powerOn -> lang.tr("Дома есть свет", "Удома є світло")
+            else -> lang.tr("Дома нет света", "Удома немає світла")
+        } + (s?.battery?.let { b -> if (s.powerOn) " · ⚡ $b%" else " · 🔋 $b%" } ?: "")
+        return Notification.Builder(this, CHANNEL)
+            .setSmallIcon(R.drawable.ic_stat_ritm)
+            .setContentTitle(lang.tr("Слежу за светом дома", "Стежу за світлом удома"))
+            .setContentText(text)
+            .setContentIntent(open)
+            .setOngoing(true)
+            .build()
+    }
+
+    companion object {
+        private const val CHANNEL = "ritm_sensor_watch"
+        private const val NOTIFICATION_ID = 4602
+
+        /** Запустить или остановить — по настройкам (подключён ли датчик и включено ли «мгновенно»). */
+        fun sync(context: Context) {
+            val storage = RitmStorage(context)
+            val i = Intent(context, SensorWatchService::class.java)
+            if (HomeSensor.watchTopic(storage) != null && HomeSensor.watchLive(storage)) {
+                runCatching { context.startForegroundService(i) }
+            } else {
+                context.stopService(i)
+            }
         }
     }
 }

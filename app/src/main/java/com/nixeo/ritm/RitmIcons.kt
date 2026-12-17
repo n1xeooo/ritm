@@ -67,7 +67,9 @@ enum class RitmIcon {
     CROSSHAIR,
     CHART,
     KEY,
-    GRID
+    GRID,
+    PENCIL,
+    FILM
 }
 
 private class IconPaths(
@@ -638,6 +640,28 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
             drawCircle(color, radius = 4.2f, center = Offset(8.0f, 11.8f), style = st)
             drawCircle(color, radius = 1.1f, center = Offset(7.4f, 11.8f))
             paths.primary?.let { drawPath(it, color, style = st) }
+        }
+
+        // Карандаш — «редактировать».
+        RitmIcon.PENCIL -> {
+            val body = Path().apply {
+                moveTo(15.4f, 4.4f); lineTo(19.6f, 8.6f); lineTo(8.8f, 19.4f); lineTo(4.6f, 15.2f); close()
+            }
+            drawPath(body, softTint)
+            drawPath(body, color, style = st)
+            val tip = Path().apply { moveTo(4.6f, 15.2f); lineTo(3.8f, 20.2f); lineTo(8.8f, 19.4f) }
+            drawPath(tip, color, style = st)
+            drawLine(color, Offset(13.2f, 6.6f), Offset(17.4f, 10.8f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+        }
+
+        // Хлопушка — кино.
+        RitmIcon.FILM -> {
+            drawRoundRect(softTint, Offset(3.6f, 10.2f), Size(16.8f, 9.6f), CornerRadius(1.8f, 1.8f))
+            drawRoundRect(color, Offset(3.6f, 10.2f), Size(16.8f, 9.6f), CornerRadius(1.8f, 1.8f), style = st)
+            val clap = Path().apply { moveTo(3.4f, 9.2f); lineTo(19.8f, 6.4f); lineTo(19.2f, 3.2f); lineTo(2.8f, 6.0f); close() }
+            drawPath(clap, color, style = st)
+            drawLine(color, Offset(7.4f, 5.4f), Offset(8.6f, 8.4f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+            drawLine(color, Offset(12.6f, 4.5f), Offset(13.8f, 7.5f), strokeWidth = 1.85f, cap = StrokeCap.Round)
         }
 
         // Четыре плитки 2×2 — «порядок плиток».

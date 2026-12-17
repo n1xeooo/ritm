@@ -68,11 +68,16 @@ fun SettingsScreen(
     onOpenAbout: () -> Unit,
     onOpenBugReport: () -> Unit = {},
     onOpenTelegram: () -> Unit = {},
-    onOpenSensor: () -> Unit = {}
+    onOpenSensor: () -> Unit = {},
+    /** null — меню разделов; иначе — только этот раздел (см. [settingsSectionTitle]). */
+    section: String? = null,
+    onOpenSection: (String) -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
     val context = LocalContext.current
+    // «О приложении» показывает и служебные разделы — они открываются оттуда пятью нажатиями на версию.
+    fun show(key: String) = if (section == "about") key in setOf("about", "developer", "debug_notifications") else section == key
     val lang = strings.lang
     fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
 
@@ -91,11 +96,13 @@ fun SettingsScreen(
         verticalArrangement = Arrangement.spacedBy(12.dp),
         contentPadding = PaddingValues(bottom = 16.dp)
     ) {
+        if (section == null) {
+            item(key = "menu") { SettingsMenu(vm, onOpenSection, onOpenBugReport) }
+            return@LazyColumn
+        }
         // 1. Очередь и места — то, ради чего открывают настройки чаще всего.
-        item(key = "queue_places") {
+        if (show("queue_places")) item(key = "queue_places") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.HOUSE, t("Очередь и места", "Черга та місця", "Group and places", "Gruppe und Orte", "グループと場所", "المجموعة والأماكن", "קבוצה ומקומות"))
-                Spacer(Modifier.height(12.dp))
                 OutlinedButton(
                     onClick = onFindByAddress,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
@@ -203,10 +210,8 @@ fun SettingsScreen(
         }
 
         // 2. Уведомления о свете — главная функция приложения.
-        item(key = "light_notifications") {
+        if (show("light_notifications")) item(key = "light_notifications") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.BELL, t("Уведомления о свете", "Сповіщення про світло", "Power notifications", "Strom-Benachrichtigungen", "電気の通知", "إشعارات الكهرباء", "התראות חשמל"))
-                Spacer(Modifier.height(8.dp))
 
                 if (!notifAllowed) {
                     WarningActionRow(
@@ -394,10 +399,8 @@ fun SettingsScreen(
         }
 
         // 3. Тревоги и город.
-        item(key = "city_notifications") {
+        if (show("city_notifications")) item(key = "city_notifications") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.WARNING, t("Тревоги и город", "Тривоги та місто", "Alerts and city", "Alarme und Stadt", "警報と街", "الإنذارات والمدينة", "אזעקות ועיר"))
-                Spacer(Modifier.height(8.dp))
                 // Честно: push-сервера нет — в открытом приложении проверка каждые 20 с, в фоне — раз в ~15 мин.
                 SettingSwitch(
                     RitmIcon.WARNING,
@@ -446,10 +449,8 @@ fun SettingsScreen(
         }
 
         // 4. Язык и оформление.
-        item(key = "appearance") {
+        if (show("appearance")) item(key = "appearance") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.DROP, t("Язык и оформление", "Мова та оформлення", "Language and appearance", "Sprache und Darstellung", "言語と外観", "اللغة والمظهر", "שפה ומראה"))
-                Spacer(Modifier.height(12.dp))
                 SectionHeader(RitmIcon.EYE, t("Язык", "Мова", "Language", "Sprache", "言語", "اللغة", "שפה"))
                 Spacer(Modifier.height(8.dp))
                 // По 4 в ряд: если включить больше языков, названия всё равно поместятся.
@@ -556,10 +557,8 @@ fun SettingsScreen(
         }
 
         // 5. Обновление графика.
-        item(key = "data") {
+        if (show("data")) item(key = "data") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.REFRESH, t("Обновление графика", "Оновлення графіка", "Schedule updates", "Plan-Aktualisierung", "スケジュールの更新", "تحديث الجدول", "עדכון הלו״ז"))
-                Spacer(Modifier.height(8.dp))
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),
@@ -590,10 +589,8 @@ fun SettingsScreen(
         }
 
         // 6. О приложении.
-        item(key = "about") {
+        if (show("about")) item(key = "about") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.EYE, t("О приложении", "Про застосунок", "About", "Über die App", "このアプリについて", "حول التطبيق", "אודות"))
-                Spacer(Modifier.height(6.dp))
                 SettingNavRow(
                     RitmIcon.CHART,
                     t("Источники данных и лицензии", "Джерела даних і ліцензії", "Data sources and licenses", "Datenquellen und Lizenzen", "データの出典とライセンス", "مصادر البيانات والتراخيص", "מקורות נתונים ורישיונות"),
@@ -672,7 +669,7 @@ fun SettingsScreen(
         }
 
         if (devUnlocked) {
-            item(key = "developer") {
+            if (show("developer")) item(key = "developer") {
                 GlassCard(Modifier.fillMaxWidth()) {
                     SettingsCardTitle(RitmIcon.KEY, t("Для разработчика", "Для розробника", "For developers", "Für Entwickler", "開発者向け", "للمطوّر", "למפתחים"))
                     Spacer(Modifier.height(8.dp))
@@ -743,7 +740,7 @@ fun SettingsScreen(
         }
 
         // Обратная связь — внизу: сообщить об ошибке на почту или в Telegram.
-        item(key = "feedback") {
+        if (show("feedback")) item(key = "feedback") {
             GlassCard(Modifier.fillMaxWidth()) {
                 SettingsCardTitle(RitmIcon.WARNING, lang.tr("Обратная связь", "Зворотний зв'язок"))
                 Spacer(Modifier.height(6.dp))
@@ -758,7 +755,7 @@ fun SettingsScreen(
 
         // Отладка: в debug-сборке всегда, в release — после открытия раздела разработчика.
         if (BuildConfig.DEBUG || devUnlocked) {
-            item(key = "debug_notifications") {
+            if (show("debug_notifications")) item(key = "debug_notifications") {
                 GlassCard(Modifier.fillMaxWidth()) {
                     SettingsCardTitle(RitmIcon.BELL, t("Отладка уведомлений", "Налагодження сповіщень", "Notification debugging", "Benachrichtigungs-Debugging", "通知のデバッグ", "تصحيح الإشعارات", "ניפוי התראות"))
                     SettingHint(t("Пример каждого типа уведомлений в его настоящий канал, с пометкой «ТЕСТ».", "Приклад кожного типу сповіщень у його справжній канал, з позначкою «ТЕСТ».", "A sample of every notification type in its real channel, marked «TEST».", "Ein Beispiel jedes Benachrichtigungstyps im echten Kanal, mit «TEST» markiert.", "各種類の通知を実際のチャンネルに「テスト」付きで送信します。", "مثال لكل نوع إشعار في قناته الحقيقية مع وسم «اختبار».", "דוגמה לכל סוג התראה בערוץ האמיתי שלה, מסומנת «בדיקה»."))
@@ -1037,4 +1034,81 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
     ) {
         Text(symbol, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
     }
+}
+
+/** Название раздела настроек — для заголовка его экрана и строки меню. */
+fun settingsSectionTitle(id: String, lang: AppLanguage): String = when (id) {
+    "queue_places" -> lang.tr("Очередь и места", "Черга та місця")
+    "light_notifications" -> lang.tr("Уведомления о свете", "Сповіщення про світло")
+    "city_notifications" -> lang.tr("Тревоги и город", "Тривоги та місто")
+    "appearance" -> lang.tr("Язык и оформление", "Мова та оформлення")
+    "data" -> lang.tr("Обновление графика", "Оновлення графіка")
+    "about" -> lang.tr("О приложении", "Про застосунок")
+    else -> lang.tr("Настройки", "Налаштування")
+}
+
+/** Меню настроек: компактные пункты, каждый открывает свой экран — листать почти не нужно. */
+@Composable
+private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onOpenBugReport: () -> Unit) {
+    val strings = LocalRitmStrings.current
+    val lang = strings.lang
+    val theme = when (vm.themeMode) {
+        ThemeMode.SYSTEM -> lang.tr("тема как в системе", "тема як у системі")
+        ThemeMode.LIGHT -> lang.tr("светлая тема", "світла тема")
+        ThemeMode.DARK -> lang.tr("тёмная тема", "темна тема")
+    }
+    val places = vm.favorites.size
+    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        GlassCard(Modifier.fillMaxWidth()) {
+            MenuRow(RitmIcon.HOUSE, settingsSectionTitle("queue_places", lang),
+                "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places") else "") { onOpenSection("queue_places") }
+            MenuDivider()
+            MenuRow(RitmIcon.BELL, settingsSectionTitle("light_notifications", lang),
+                lang.tr("Напоминания, тихая ночь, датчик, Telegram", "Нагадування, тиха ніч, датчик, Telegram")) { onOpenSection("light_notifications") }
+            MenuDivider()
+            MenuRow(RitmIcon.WARNING, settingsSectionTitle("city_notifications", lang),
+                lang.tr("Тревоги, новости, утренняя сводка", "Тривоги, новини, ранкове зведення")) { onOpenSection("city_notifications") }
+        }
+        GlassCard(Modifier.fillMaxWidth()) {
+            MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),
+                "${vm.language.displayName} · $theme") { onOpenSection("appearance") }
+            MenuDivider()
+            MenuRow(RitmIcon.REFRESH, settingsSectionTitle("data", lang),
+                lang.tr("Автообновление и источник графика", "Автооновлення та джерело графіка")) { onOpenSection("data") }
+        }
+        GlassCard(Modifier.fillMaxWidth()) {
+            MenuRow(RitmIcon.EYE, settingsSectionTitle("about", lang),
+                lang.tr("Версия ${BuildConfig.VERSION_NAME} · источники · поделиться", "Версія ${BuildConfig.VERSION_NAME} · джерела · поділитися")) { onOpenSection("about") }
+            MenuDivider()
+            MenuRow(RitmIcon.SHARE, lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
+                lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом"), onOpenBugReport)
+        }
+    }
+}
+
+@Composable
+private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: () -> Unit) {
+    val c = LocalRitmColors.current
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).clickable(role = Role.Button, onClick = onClick)
+            .padding(vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(
+            Modifier.size(34.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)),
+            contentAlignment = Alignment.Center
+        ) { RitmIconView(icon, c.accent, Modifier.size(18.dp)) }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(subtitle, color = c.textSecondary, fontSize = 12.sp, maxLines = 1,
+                overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+        }
+        RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
+    }
+}
+
+@Composable
+private fun MenuDivider() {
+    Box(Modifier.fillMaxWidth().padding(start = 46.dp).height(1.dp).background(ritmTint(0.08f)))
 }

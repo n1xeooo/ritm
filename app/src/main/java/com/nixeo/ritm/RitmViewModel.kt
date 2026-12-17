@@ -151,6 +151,8 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         RitmSyncWorker.configure(application, autoSyncEnabled)
         // Телефон-датчик: при каждом открытии убеждаемся, что служба датчика работает.
         if (HomeSensor.isSensor(storage)) PowerSensorService.start(application)
+        // Основной телефон: живая связь с датчиком в фоне (если подключён и не выключено).
+        SensorWatchService.sync(application)
         AlertsWorker.configure(application, notifyAlerts && backgroundAlerts)
         rescheduleRemindersIfNeeded()
         if (onboardingDone) {
@@ -164,7 +166,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTab(index: Int) {
-        tab = index.coerceIn(0, 3)
+        tab = index.coerceIn(0, 2)
     }
 
     fun selectDayOffset(offset: Int) {
@@ -737,6 +739,9 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var watchNotify by mutableStateOf(HomeSensor.watchNotify(storage))
         private set
+    /** Мгновенно и в фоне — служба держит соединение с ntfy. */
+    var watchLive by mutableStateOf(HomeSensor.watchLive(storage))
+        private set
     /** Свет дома по датчику; null — ещё не знаем. */
     var sensorState by mutableStateOf<SensorState?>(null)
         private set
@@ -758,6 +763,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         watchTopic = topic
         sensorState = null
         refreshSensor(force = true)
+        SensorWatchService.sync(getApplication())
         return true
     }
 
@@ -765,11 +771,24 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         HomeSensor.setWatchTopic(storage, null)
         watchTopic = null
         sensorState = null
+        SensorWatchService.sync(getApplication())
     }
 
     fun updateWatchNotify(enabled: Boolean) {
         watchNotify = enabled
         HomeSensor.setWatchNotify(storage, enabled)
+    }
+
+    fun updateWatchLive(enabled: Boolean) {
+        watchLive = enabled
+        HomeSensor.setWatchLive(storage, enabled)
+        SensorWatchService.sync(getApplication())
+    }
+
+    /** Пришло сообщение от датчика (живая подписка) — сразу обновить состояние на экране. */
+    suspend fun onSensorEvent() {
+        sensorCheckedAt = System.currentTimeMillis()
+        HomeSensor.checkAndNotify(getApplication(), storage)?.let { sensorState = it }
     }
 
     /** Опрос датчика, пока приложение открыто: не чаще раза в 30 секунд. */
