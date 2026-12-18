@@ -404,6 +404,7 @@ private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
         put("board", lang.tr("Борт", "Борт"))
         put("speed", lang.tr("км/ч", "км/год"))
         put("stopped", lang.tr("Стоит", "Стоїть"))
+        put("silent", lang.tr("нет сигнала %d мин", "немає сигналу %d хв"))
         put("live", lang.tr("Онлайн", "Наживо"))
         put("signal", lang.tr("Сигнал", "Сигнал"))
         put("offline", lang.tr("Нет связи, повторяю…", "Немає зв'язку, повторюю…"))
@@ -625,8 +626,9 @@ function drawCars(list) {
     var heading = headingOf(id + ':' + (r.CarName || r.CarId), r);
     var hasDir = heading !== null;
     var rot = Math.round(heading || 0);
-    // Стоит: скорость почти ноль (на остановке, в пробке или на конечной).
-    var stopped = (+r.speed || 0) <= 2;
+    // «Стоит» — от машины нет свежего сигнала 2 минуты и дольше (на конечной, в депо, связь пропала).
+    var silentSec = r.Timestamp ? Date.now() / 1000 - r.Timestamp : 0;
+    var stopped = silentSec >= 120;
     var icon = L.divIcon({
       className: '',
       iconSize: [30, 30],
@@ -642,7 +644,7 @@ function drawCars(list) {
     var when = r.Timestamp ? hhmmss(new Date(r.Timestamp * 1000)) : '';
     var popup = '<div class="p"><b>' + (kindOf(id) === 'trol' ? T.trol : T.bus) + ' ' + esc(num) + '</b>' +
       (board ? '<span>' + T.board + '</span> ' + esc(board) + '<br>' : '') +
-      (stopped ? T.stopped : Math.round(+r.speed || 0) + ' ' + T.speed) +
+      (stopped ? T.stopped + ' · ' + T.silent.replace('%d', Math.round(silentSec / 60)) : Math.round(+r.speed || 0) + ' ' + T.speed) +
       (when ? '<br><span>' + T.signal + '</span> ' + when : '') + '</div>';
     L.marker([+r.X, +r.Y], { icon: icon, zIndexOffset: 1000 }).addTo(carLayer).bindPopup(popup);
   });
