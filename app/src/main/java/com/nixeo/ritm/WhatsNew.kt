@@ -10,6 +10,10 @@ object WhatsNew {
 
     val releases: List<Release> = listOf(
         Release(
+            "1.3.1", listOf(
+            )
+        ),
+        Release(
             "1.3.0", listOf(
                 Item("Если «Ритм» закроется с ошибкой, при следующем запуске можно в одно касание отправить отчёт",
                     "Якщо «Ритм» закриється з помилкою, під час наступного запуску можна в один дотик надіслати звіт"),
@@ -76,6 +80,7 @@ object WhatsNew {
      * [seen] = null — обновились с версии без этого экрана: показываем только текущую.
      */
     fun since(seen: String?, current: String): List<Release> = releases.filter { r ->
+        r.items.isNotEmpty() &&
         !UpdateChecker.isNewer(r.version, current) &&
             if (seen == null) !UpdateChecker.isNewer(current, r.version) else UpdateChecker.isNewer(r.version, seen)
     }
