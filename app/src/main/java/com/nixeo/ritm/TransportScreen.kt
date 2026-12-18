@@ -403,6 +403,7 @@ private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
         put("bus", lang.tr("Автобус", "Автобус"))
         put("board", lang.tr("Борт", "Борт"))
         put("speed", lang.tr("км/ч", "км/год"))
+        put("stopped", lang.tr("Стоит", "Стоїть"))
         put("live", lang.tr("Онлайн", "Наживо"))
         put("signal", lang.tr("Сигнал", "Сигнал"))
         put("offline", lang.tr("Нет связи, повторяю…", "Немає зв'язку, повторюю…"))
@@ -459,19 +460,27 @@ private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
   .p { font-size:13px; line-height:1.45; }
   .p b { font-size:15px; display:block; margin-bottom:2px; }
   .p span { color:var(--sub); }
-  /* Машина — «капля» с номером: острый кончик смотрит туда, куда едет; без направления — просто круг. */
-  .veh { width:36px; height:36px; position:relative; }
-  .veh .drop { position:absolute; left:7px; top:7px; width:22px; height:22px; box-sizing:border-box;
-               background:var(--c); border:2px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.32); }
-  .veh .num { position:absolute; left:0; top:0; width:36px; height:36px; color:#fff; text-align:center;
-              font:700 11px/36px system-ui, Roboto, sans-serif; letter-spacing:-.2px; white-space:nowrap; }
-  .veh .num.s { font-size:9.5px; }
+  /* Машина: круглая метка цвета маршрута, внутри белая стрелка — куда едет; номер — на бирке сбоку.
+     Стоит — метка красная, вместо стрелки точка. */
+  .veh { width:30px; height:30px; position:relative; }
+  .veh .dot { position:absolute; left:3px; top:3px; width:24px; height:24px; box-sizing:border-box; border-radius:50%;
+              background:var(--c); border:2px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.35); }
+  .veh .arr { position:absolute; left:3px; top:3px; width:24px; height:24px; }
+  .veh .arr::before { content:''; position:absolute; left:7px; top:5px; width:0; height:0;
+                      border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:11px solid #fff;
+                      border-radius:2px; }
+  .veh .stop { position:absolute; left:12px; top:12px; width:6px; height:6px; border-radius:50%; background:#fff; }
+  .veh .tag { position:absolute; left:23px; top:-6px; min-width:18px; height:16px; padding:0 4px; box-sizing:border-box;
+              border-radius:8px; background:#fff; color:var(--c); border:1.5px solid var(--c);
+              font:800 10px/13px system-ui, Roboto, sans-serif; text-align:center; white-space:nowrap;
+              box-shadow:0 1px 3px rgba(0,0,0,.25); }
 </style>
 </head><body class="__THEME__">
 <div id="map"></div>
 <div id="legend">
   <div class="chip glass"><i id="lf"></i><span id="lft"></span></div>
   <div class="chip glass"><i id="lb"></i><span id="lbt"></span></div>
+  <div class="chip glass"><i id="ls"></i><span id="lst"></span></div>
 </div>
 <div id="status" class="chip glass"><div class="dot"></div><span></span></div>
 <div id="ctrls" class="glass">
@@ -483,9 +492,11 @@ private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
 var T = __LABELS__;
 var css = getComputedStyle(document.body);
 var BLUE = css.getPropertyValue('--blue').trim(), GREEN = css.getPropertyValue('--green').trim();
+var RED = '#e5393b'; // стоящая машина
 var CASE = css.getPropertyValue('--case').trim(), STOP = css.getPropertyValue('--stop').trim();
 document.getElementById('lf').style.background = GREEN; document.getElementById('lft').textContent = T.fwd;
 document.getElementById('lb').style.background = BLUE; document.getElementById('lbt').textContent = T.back;
+document.getElementById('ls').style.background = RED; document.getElementById('lst').textContent = T.stopped;
 document.getElementById('fit').setAttribute('aria-label', T.fit);
 
 var map = L.map('map', { zoomControl: false, attributionControl: true, zoomSnap: 0.25 }).setView([49.5883, 34.5514], 13);
@@ -614,22 +625,24 @@ function drawCars(list) {
     var heading = headingOf(id + ':' + (r.CarName || r.CarId), r);
     var hasDir = heading !== null;
     var rot = Math.round(heading || 0);
+    // Стоит: скорость почти ноль (на остановке, в пробке или на конечной).
+    var stopped = (+r.speed || 0) <= 2;
     var icon = L.divIcon({
       className: '',
-      iconSize: [36, 36],
-      iconAnchor: [18, 18],
+      iconSize: [30, 30],
+      iconAnchor: [15, 15],
       popupAnchor: [0, -14],
-      // Острый угол квадрата со скруглёнными остальными — это кончик капли; изначально он смотрит
-      // на северо-запад (315°), поэтому поворот = курс + 45°.
-      html: '<div class="veh" style="--c:' + colorOf(r) + '">' +
-            '<div class="drop" style="' + (hasDir ? 'border-radius:0 50% 50% 50%;transform:rotate(' + (rot + 45) + 'deg)' : 'border-radius:50%') + '"></div>' +
-            '<div class="num' + (String(num).length > 2 ? ' s' : '') + '">' + esc(num) + '</div></div>'
+      html: '<div class="veh" style="--c:' + (stopped ? RED : colorOf(r)) + '">' +
+            '<div class="dot"></div>' +
+            (stopped || !hasDir ? '<div class="stop"></div>'
+                                : '<div class="arr" style="transform:rotate(' + rot + 'deg)"></div>') +
+            '<div class="tag">' + esc(num) + '</div></div>'
     });
     var board = String(r.CarName || '').split('_pt').join('');
     var when = r.Timestamp ? hhmmss(new Date(r.Timestamp * 1000)) : '';
     var popup = '<div class="p"><b>' + (kindOf(id) === 'trol' ? T.trol : T.bus) + ' ' + esc(num) + '</b>' +
       (board ? '<span>' + T.board + '</span> ' + esc(board) + '<br>' : '') +
-      Math.round(+r.speed || 0) + ' ' + T.speed +
+      (stopped ? T.stopped : Math.round(+r.speed || 0) + ' ' + T.speed) +
       (when ? '<br><span>' + T.signal + '</span> ' + when : '') + '</div>';
     L.marker([+r.X, +r.Y], { icon: icon, zIndexOffset: 1000 }).addTo(carLayer).bindPopup(popup);
   });
