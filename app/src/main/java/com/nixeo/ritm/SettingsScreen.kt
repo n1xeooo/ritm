@@ -678,14 +678,15 @@ fun SettingsScreen(
                         )
                         Spacer(Modifier.height(6.dp))
                     } else {
-                        SettingNavRow(
-                            RitmIcon.REFRESH,
-                            lang.tr("Проверить обновления", "Перевірити оновлення"),
-                            when {
+                        UpdateCheckRow(
+                            title = lang.tr("Обновления", "Оновлення"),
+                            subtitle =                             when {
                                 vm.checkingUpdate -> lang.tr("Проверяем…", "Перевіряємо…")
                                 else -> vm.updateCheckMessage
                                     ?: lang.tr("Сейчас установлена ${BuildConfig.VERSION_NAME}", "Зараз встановлено ${BuildConfig.VERSION_NAME}")
-                            }
+                            },
+                            checking = vm.checkingUpdate,
+                            buttonText = lang.tr("Проверить", "Перевірити")
                         ) { vm.checkForUpdates(manual = true) }
                     }
                     SettingNavRow(
@@ -1159,4 +1160,42 @@ private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: ()
 @Composable
 private fun MenuDivider() {
     Box(Modifier.fillMaxWidth().padding(start = 46.dp).height(1.dp).background(ritmTint(0.08f)))
+}
+
+/**
+ * Строка-действие «Обновления»: справа кнопка «Перевірити», а не стрелка — проверка происходит
+ * прямо здесь, результат появляется в подписи. Пока идёт проверка — вращающийся индикатор.
+ */
+@Composable
+private fun UpdateCheckRow(title: String, subtitle: String, checking: Boolean, buttonText: String, onCheck: () -> Unit) {
+    val c = LocalRitmColors.current
+    Row(
+        modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        RitmIconView(RitmIcon.REFRESH, c.textSecondary, Modifier.size(20.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f)) {
+            Text(title, color = c.textPrimary, fontSize = 15.sp)
+            Text(subtitle, color = c.textSecondary, fontSize = 13.sp)
+        }
+        Spacer(Modifier.width(10.dp))
+        Box(
+            Modifier
+                .heightIn(min = 36.dp)
+                .then(if (checking) Modifier.clip(RoundedCornerShape(50)) else Modifier.livePress(RoundedCornerShape(50), onCheck, glow = c.accent, glowAlpha = 0.2f, rim = false))
+                .background(c.accent.copy(alpha = 0.14f))
+                .border(1.dp, c.accent.copy(alpha = 0.35f), RoundedCornerShape(50))
+                .padding(horizontal = 14.dp, vertical = 8.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            if (checking) {
+                androidx.compose.material3.CircularProgressIndicator(
+                    color = c.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp)
+                )
+            } else {
+                Text(buttonText, color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            }
+        }
+    }
 }
