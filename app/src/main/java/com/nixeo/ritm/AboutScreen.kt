@@ -188,11 +188,10 @@ fun AboutOverlay(onClose: () -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(16.dp))
-                            .background(ritmTint(0.05f))
-                            .clickable(role = Role.Button) {
+                            .livePress(RoundedCornerShape(16.dp), {
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source.url))) }
-                            }
+                            }, rim = false)
+                            .background(ritmTint(0.05f))
                             .padding(horizontal = 14.dp, vertical = 12.dp),
                         verticalAlignment = Alignment.CenterVertically
                     ) {

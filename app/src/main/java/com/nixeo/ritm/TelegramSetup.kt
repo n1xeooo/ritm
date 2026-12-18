@@ -201,7 +201,7 @@ private fun LinkText(text: String, onClick: () -> Unit) {
     val c = LocalRitmColors.current
     Text(
         text, color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-        modifier = Modifier.padding(start = 30.dp).clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button, onClick = onClick)
+        modifier = Modifier.padding(start = 30.dp).livePress(RoundedCornerShape(8.dp), onClick, rim = false)
             .padding(horizontal = 4.dp, vertical = 6.dp)
     )
 }
@@ -215,8 +215,9 @@ private fun ActionButton(text: String, enabled: Boolean, secondary: Boolean = fa
         else -> c.accent
     }
     Box(
-        Modifier.fillMaxWidth().heightIn(min = 44.dp).clip(RoundedCornerShape(12.dp)).background(bg)
-            .clickable(enabled = enabled, role = Role.Button, onClick = onClick).padding(horizontal = 12.dp),
+        Modifier.fillMaxWidth().heightIn(min = 44.dp)
+            .then(if (enabled) Modifier.livePress(RoundedCornerShape(12.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(12.dp)))
+            .background(bg).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(

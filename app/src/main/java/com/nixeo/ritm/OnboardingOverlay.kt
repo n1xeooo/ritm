@@ -48,10 +48,14 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
-private const val ONBOARDING_STEPS = 3
+// 0 — приветствие, 1..GUIDE_PAGES — гид по функциям, затем очередь и уведомления.
+private const val GUIDE_PAGES = 6
+private const val QUEUE_STEP = GUIDE_PAGES + 1
+private const val ONBOARDING_STEPS = GUIDE_PAGES + 3
 
 /**
- * Онбординг в три шага: приветствие, очередь и место, категории уведомлений.
+ * Онбординг-гид: приветствие, обзор всех функций (по странице на тему, с «где найти»),
+ * затем очередь и место, категории уведомлений. Обзор можно пропустить.
  * Язык по умолчанию берётся из системы (см. RitmStorage), здесь его можно сменить.
  */
 @Composable
@@ -77,6 +81,7 @@ fun OnboardingOverlay(
     var notifCinema by rememberSaveable { mutableStateOf(false) }
     var showAddressFinder by rememberSaveable { mutableStateOf(false) }
     var powerReports by rememberSaveable { mutableStateOf(false) }
+    val pages = guidePages(lang, c.accent)
 
     fun finish(demo: Boolean) {
         onComplete(
@@ -173,33 +178,11 @@ fun OnboardingOverlay(
                     verticalArrangement = Arrangement.spacedBy(14.dp)
                 ) {
                     when (s) {
-                        0 -> {
-                            GlassCard(Modifier.fillMaxWidth(), raised = true) {
-                                Text(
-                                    t("Свет, новости и транспорт Полтавы в одном приложении", "Світло, новини та транспорт Полтави в одному застосунку", "Power, news and Poltava transport in one app", "Strom, Nachrichten und Verkehr in Poltawa in einer App", "電気、ニュース、ポルタヴァの交通をひとつのアプリで", "الكهرباء والأخبار ومواصلات بولتافا في تطبيق واحد", "חשמל, חדשות ותחבורה בפולטבה באפליקציה אחת"),
-                                    color = c.textPrimary,
-                                    fontSize = 22.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    lineHeight = 28.sp
-                                )
-                                Spacer(Modifier.height(8.dp))
-                                Text(
-                                    t("Настроим за минуту. Выберите очередь, и приложение заранее напомнит о включении и выключении света.", "Налаштуємо за хвилину. Оберіть чергу, і застосунок заздалегідь нагадуватиме про увімкнення та вимкнення світла.", "Set up in a minute. Choose your group and the app will remind you before power goes off and comes back.", "In einer Minute eingerichtet. Wähle deine Gruppe, und die App erinnert dich vor Abschaltung und Rückkehr des Stroms.", "1分で設定完了。グループを選ぶと、停電と復旧の前にお知らせします。", "الإعداد خلال دقيقة. اختر مجموعتك وسيذكّرك التطبيق قبل انقطاع الكهرباء وعودتها.", "הגדרה בדקה. בחרו קבוצה והאפליקציה תזכיר לכם לפני שהחשמל נפסק וחוזר."),
-                                    color = c.textSecondary,
-                                    fontSize = 14.sp,
-                                    lineHeight = 20.sp
-                                )
-                            }
-                            GlassCard(Modifier.fillMaxWidth()) {
-                                OnbFeatureRow(RitmIcon.BULB, t("График света по вашей очереди", "Графік світла за вашою чергою", "Power schedule for your group", "Stromplan für deine Gruppe", "あなたのグループの停電スケジュール", "جدول الكهرباء لمجموعتك", "לו״ז חשמל לקבוצה שלכם"))
-                                Spacer(Modifier.height(12.dp))
-                                OnbFeatureRow(RitmIcon.WARNING, t("Тревоги в Полтавском районе", "Тривоги у Полтавському районі", "Alerts in Poltava district", "Alarme im Kreis Poltawa", "ポルタヴァ地区の警報", "الإنذارات في منطقة بولتافا", "אזעקות במחוז פולטבה"))
-                                Spacer(Modifier.height(12.dp))
-                                OnbFeatureRow(RitmIcon.EYE, t("Новости Полтавы и курсы валют", "Новини Полтави та курси валют", "Poltava news and exchange rates", "Nachrichten aus Poltawa und Wechselkurse", "ポルタヴァのニュースと為替レート", "أخبار بولتافا وأسعار الصرف", "חדשות פולטבה ושערי מטבע"))
-                            }
-                        }
+                        0 -> GuideWelcome(pages)
 
-                        1 -> {
+                        in 1..GUIDE_PAGES -> GuidePageView(pages[s - 1], s, GUIDE_PAGES)
+
+                        QUEUE_STEP -> {
                             // Большинство не знает номер очереди — поиск по адресу идёт первым.
                             GlassCard(Modifier.fillMaxWidth(), raised = true) {
                                 Text(
@@ -215,10 +198,9 @@ fun OnboardingOverlay(
                                     fontSize = 14.sp
                                 )
                                 Spacer(Modifier.height(10.dp))
-                                Button(
+                                LiveButton(
                                     onClick = { showAddressFinder = true },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                                    shape = RoundedCornerShape(14.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
                                 ) {
                                     RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
@@ -306,6 +288,16 @@ fun OnboardingOverlay(
                 }
             }
 
+            // Обзор можно пропустить — сразу к выбору очереди.
+            if (step in 0..GUIDE_PAGES) {
+                Text(
+                    lang.tr("Пропустить обзор", "Пропустити огляд"),
+                    color = c.textSecondary, fontSize = 14.sp,
+                    modifier = Modifier.align(Alignment.CenterHorizontally)
+                        .livePress(RoundedCornerShape(50), { step = QUEUE_STEP }, rim = false)
+                        .padding(horizontal = 14.dp, vertical = 6.dp)
+                )
+            }
             // Индикатор шага
             Row(
                 modifier = Modifier.semantics {
@@ -318,7 +310,7 @@ fun OnboardingOverlay(
                     Box(
                         Modifier
                             .height(6.dp)
-                            .width(if (i == step) 22.dp else 6.dp)
+                            .width(if (i == step) 18.dp else 6.dp)
                             .clip(RoundedCornerShape(3.dp))
                             .background(if (i == step) c.accent else c.textSecondary.copy(alpha = 0.35f))
                     )
@@ -331,15 +323,14 @@ fun OnboardingOverlay(
                 horizontalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 if (step > 0) {
-                    OutlinedButton(
+                    LiveOutlinedButton(
                         onClick = { step -= 1 },
-                        modifier = Modifier.height(52.dp),
-                        shape = RoundedCornerShape(18.dp)
+                        modifier = Modifier.height(52.dp)
                     ) {
-                        Text(t("Назад", "Назад", "Back", "Zurück", "戻る", "رجوع", "חזרה"), color = c.textSecondary, fontSize = 15.sp)
+                        Text(lang.tr("Назад", "Назад"), fontSize = 15.sp)
                     }
                 }
-                Button(
+                LiveButton(
                     onClick = {
                         if (step < ONBOARDING_STEPS - 1) {
                             step += 1
@@ -350,7 +341,6 @@ fun OnboardingOverlay(
                     modifier = Modifier
                         .weight(1f)
                         .height(52.dp),
-                    shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = c.accent,
                         contentColor = c.onAccent
@@ -358,8 +348,9 @@ fun OnboardingOverlay(
                 ) {
                     Text(
                         text = when (step) {
-                            0 -> t("Начать", "Почати", "Start", "Los geht's", "始める", "ابدأ", "מתחילים")
-                            1 -> t("Далее", "Далі", "Next", "Weiter", "次へ", "التالي", "הבא")
+                            0 -> lang.tr("Посмотреть, что умеет", "Подивитися, що вміє")
+                            GUIDE_PAGES -> lang.tr("К настройке", "До налаштування")
+                            in 1 until ONBOARDING_STEPS - 1 -> lang.tr("Далее", "Далі")
                             else -> if (hasApiKey) t("Готово", "Готово", "Done", "Fertig", "完了", "تم", "סיום") else strings.onboardingDemoStart
                         },
                         fontSize = 16.sp,

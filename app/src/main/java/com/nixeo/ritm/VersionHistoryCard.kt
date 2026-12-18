@@ -118,8 +118,7 @@ fun VersionHistoryCard(dayVersions: List<ScheduleVersion>, queue: String, dayKey
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,
                 modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable { expanded = !expanded }
+                    .livePress(CircleShape, { expanded = !expanded }, rim = false)
                     .padding(horizontal = 4.dp, vertical = 6.dp)
             )
         }

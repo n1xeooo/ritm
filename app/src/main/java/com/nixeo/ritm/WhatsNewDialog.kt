@@ -83,7 +83,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                 }
             }
             Spacer(Modifier.height(18.dp))
-            Button(
+            LiveButton(
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(14.dp),

@@ -313,7 +313,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                     when {
                         streetsFailed -> {
                             BigHint(notResponding)
-                            OutlinedButton(onClick = { loadStreets() }, shape = RoundedCornerShape(14.dp)) {
+                            LiveOutlinedButton(onClick = { loadStreets() }, shape = RoundedCornerShape(14.dp)) {
                                 Text(t("Повторить", "Повторити", "Retry", "Erneut versuchen", "再試行", "إعادة المحاولة", "ניסיון חוזר"), color = c.textPrimary, fontSize = 15.sp)
                             }
                         }
@@ -372,7 +372,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                                         )
                                     }
                                 }
-                                Button(
+                                LiveButton(
                                     onClick = {
                                         val label = (shortStreet(chosenStreet.name) + ", " + chosenHouse.name).take(24)
                                         onFound(r.queue, label)
@@ -388,7 +388,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                                 BigHint(
                                     t("В этом доме несколько подключений — разные подъезды или квартиры могут быть в разных очередях. Точную очередь найдите по лицевому счёту на сайте облэнерго или в квитанции за свет.", "У цьому будинку кілька підключень — різні під'їзди чи квартири можуть бути в різних чергах. Точну чергу знайдіть за особовим рахунком на сайті обленерго або в квитанції за світло.", "This building has several connections — entrances or flats may be in different groups. Find your exact group by account number on the utility website or on your electricity bill.", "Dieses Haus hat mehrere Anschlüsse — Eingänge oder Wohnungen können in verschiedenen Gruppen sein. Die genaue Gruppe findest du über die Kundennummer auf der Website des Netzbetreibers oder auf der Stromrechnung.", "この建物には複数の接続があり、入口や部屋ごとにグループが異なる場合があります。正確なグループは電力会社のサイトで契約番号から、または電気料金の請求書で確認してください。", "في هذا المبنى عدة توصيلات — قد تكون المداخل أو الشقق في مجموعات مختلفة. اعرف مجموعتك بدقة برقم الحساب على موقع شركة الكهرباء أو في فاتورة الكهرباء.", "בבניין יש כמה חיבורים — כניסות או דירות עשויות להיות בקבוצות שונות. את הקבוצה המדויקת מצאו לפי מספר החשבון באתר חברת החשמל או בחשבון החשמל.")
                                 )
-                                OutlinedButton(
+                                LiveOutlinedButton(
                                     onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PoeAddressRepository.SITE_URL))) } },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                                     shape = RoundedCornerShape(14.dp)
@@ -431,9 +431,8 @@ private fun ChoiceRow(text: String, selected: Boolean = false, hint: String? = n
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
             .background(if (selected) c.accent.copy(alpha = 0.16f) else ritmTint(0.06f))
-            .clickable(onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

@@ -4,7 +4,11 @@ import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.draw.clip
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.runtime.mutableStateOf
@@ -142,4 +146,63 @@ fun Modifier.livePress(
                 if (up && !cancelled) onClick()
             }
         }
+}
+
+/**
+ * Кнопка «как у Apple» на замену material Button: те же параметры, но круглые края, живой отклик
+ * на палец и светлая линия по краю. Форма всегда «пилюля» — параметр shape оставлен для совместимости.
+ */
+@androidx.compose.runtime.Composable
+fun LiveButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @Suppress("UNUSED_PARAMETER") shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+    colors: androidx.compose.material3.ButtonColors = androidx.compose.material3.ButtonDefaults.buttonColors(),
+    content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit
+) {
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val bg = if (enabled) colors.containerColor else colors.disabledContainerColor
+    val fg = if (enabled) colors.contentColor else colors.disabledContentColor
+    androidx.compose.foundation.layout.Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .then(if (enabled) Modifier.livePress(pill, onClick) else Modifier.clip(pill))
+            .background(bg)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides fg,
+            content = { content() }
+        )
+    }
+}
+
+/** Вторичная кнопка-«пилюля»: прозрачная, с тонкой рамкой; живой отклик как у [LiveButton]. */
+@androidx.compose.runtime.Composable
+fun LiveOutlinedButton(
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    enabled: Boolean = true,
+    @Suppress("UNUSED_PARAMETER") shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+    content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit
+) {
+    val c = LocalRitmColors.current
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    androidx.compose.foundation.layout.Row(
+        modifier
+            .heightIn(min = 48.dp)
+            .then(if (enabled) Modifier.livePress(pill, onClick, glow = c.accent, glowAlpha = 0.18f, rim = false) else Modifier.clip(pill))
+            .border(1.dp, c.textSecondary.copy(alpha = if (enabled) 0.35f else 0.15f), pill)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        horizontalArrangement = androidx.compose.foundation.layout.Arrangement.Center,
+        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+    ) {
+        androidx.compose.runtime.CompositionLocalProvider(
+            androidx.compose.material3.LocalContentColor provides c.textPrimary.copy(alpha = if (enabled) 1f else 0.4f),
+            content = { content() }
+        )
+    }
 }

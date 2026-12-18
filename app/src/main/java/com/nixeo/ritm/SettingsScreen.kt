@@ -109,7 +109,7 @@ fun SettingsScreen(
         // 1. Очередь и места — то, ради чего открывают настройки чаще всего.
         if (show("queue_places")) item(key = "queue_places") {
             GlassCard(Modifier.fillMaxWidth()) {
-                OutlinedButton(
+                LiveOutlinedButton(
                     onClick = onFindByAddress,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     shape = RoundedCornerShape(14.dp)
@@ -153,9 +153,8 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 52.dp)
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .livePress(RoundedCornerShape(14.dp), { vm.selectQueue(place.queue) }, rim = false)
                                     .background(if (active) c.accent.copy(alpha = 0.12f) else ritmTint(0.05f))
-                                    .clickable { vm.selectQueue(place.queue) }
                                     .padding(start = 14.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -199,8 +198,7 @@ fun SettingsScreen(
                                 Box(
                                     Modifier
                                         .size(44.dp)
-                                        .clip(CircleShape)
-                                        .clickable { vm.removeFavorite(place.queue) }
+                                        .livePress(CircleShape, { vm.removeFavorite(place.queue) }, rim = false)
                                         .semantics { contentDescription = removeLabel },
                                     contentAlignment = Alignment.Center
                                 ) {
@@ -712,8 +710,7 @@ fun SettingsScreen(
                     fontSize = 13.sp,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
-                        .clickable { versionTaps += 1 }
+                        .livePress(RoundedCornerShape(8.dp), { versionTaps += 1 }, rim = false)
                         .padding(vertical = 8.dp)
                 )
             }
@@ -892,10 +889,9 @@ private fun SettingAction(icon: RitmIcon, text: String, external: Boolean = fals
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
-            .clip(shape)
+            .livePress(shape, onClick, rim = false)
             .background(c.accent.copy(alpha = 0.14f))
             .border(1.dp, c.accent.copy(alpha = 0.4f), shape)
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -925,8 +921,7 @@ private fun SettingNavRow(icon: RitmIcon, title: String, subtitle: String, onCli
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .livePress(RoundedCornerShape(12.dp), onClick, rim = false)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -947,9 +942,8 @@ private fun DebugTile(text: String, modifier: Modifier = Modifier, onClick: () -
     Box(
         modifier = modifier
             .heightIn(min = 52.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
             .background(ritmTint(0.06f))
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
@@ -980,8 +974,7 @@ private fun WarningActionRow(
             fontSize = 14.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(onClick = onAction)
+                .livePress(RoundedCornerShape(8.dp), onAction, rim = false)
                 .padding(vertical = 2.dp)
         )
     }
@@ -993,14 +986,13 @@ private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
     Box(
         modifier = Modifier
             .size(46.dp)
-            .clip(CircleShape)
+            .livePress(CircleShape, onClick, rim = false)
             .background(color)
             .border(
                 width = if (selected) 3.dp else 0.dp,
                 color = if (selected) c.textPrimary else Color.Transparent,
                 shape = CircleShape
-            )
-            .clickable(onClick = onClick),
+            ),
         contentAlignment = Alignment.Center
     ) {
         if (selected) {
@@ -1077,9 +1069,8 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
     Box(
         Modifier
             .size(48.dp)
-            .clip(CircleShape)
+            .livePress(CircleShape, onClick, rim = false)
             .background(ritmTint(0.08f))
-            .clickable(onClickLabel = description, onClick = onClick)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {

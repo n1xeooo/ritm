@@ -86,8 +86,7 @@ fun TransportSummaryCard(repository: GpsRealtimeRepository, onOpen: () -> Unit, 
     GlassCard(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(role = Role.Button, onClick = onOpen)
+            .livePress(RoundedCornerShape(24.dp), onOpen, rim = false)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -162,8 +161,7 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
                     Box(
                         Modifier
                             .size(40.dp)
-                            .clip(CircleShape)
-                            .clickable(role = Role.Button) { selectedId = null },
+                            .livePress(CircleShape, { selectedId = null }, rim = false),
                         contentAlignment = Alignment.Center
                     ) {
                         RitmIconView(
@@ -272,9 +270,8 @@ private fun RouteRow(line: TransportLine, lang: AppLanguage, onClick: () -> Unit
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .livePress(RoundedCornerShape(16.dp), onClick, rim = false)
             .background(ritmTint(0.05f))
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

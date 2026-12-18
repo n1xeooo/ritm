@@ -85,9 +85,8 @@ private fun NewsRow(item: NewsItem, nowMs: Long, lang: AppLanguage, onOpen: () -
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .livePress(RoundedCornerShape(16.dp), onOpen, rim = false)
             .background(ritmTint(0.05f))
-            .clickable(role = Role.Button, onClick = onOpen)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {

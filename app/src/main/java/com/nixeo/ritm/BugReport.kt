@@ -206,11 +206,8 @@ fun BugReportOverlay(onClose: () -> Unit) {
                         lang.tr("Копировать", "Копіювати"),
                         color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button) {
-                                BugReport.copy(context, info)
-                                Toast.makeText(context, lang.tr("Скопировано", "Скопійовано"), Toast.LENGTH_SHORT).show()
-                            }
+                            .livePress(RoundedCornerShape(8.dp), { BugReport.copy(context, info)
+                                Toast.makeText(context, lang.tr("Скопировано", "Скопійовано"), Toast.LENGTH_SHORT).show() }, rim = false)
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     )
                 }

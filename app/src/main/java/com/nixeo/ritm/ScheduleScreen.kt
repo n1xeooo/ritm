@@ -356,12 +356,10 @@ private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Un
             Box(
                 Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(12.dp))
+                    .livePress(RoundedCornerShape(12.dp), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                        onSelect(i) }, rim = false)
                     .background(if (active) c.accent.copy(alpha = 0.2f) else Color.Transparent)
-                    .clickable {
-                        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(i)
-                    }
+                    
                     .padding(vertical = 10.dp),
                 contentAlignment = Alignment.Center
             ) {
@@ -510,9 +508,9 @@ private fun PastToggleRow(count: Int, expanded: Boolean, onToggle: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 40.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .livePress(RoundedCornerShape(12.dp), onToggle, rim = false)
             .background(ritmTint(0.04f))
-            .clickable(onClick = onToggle)
+            
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

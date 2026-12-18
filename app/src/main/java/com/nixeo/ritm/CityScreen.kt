@@ -106,9 +106,8 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
     Row(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(14.dp)))
             .background(background.copy(alpha = 0.95f))
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -191,8 +190,7 @@ private fun CinemaSummaryCard(
     GlassCard(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .clickable(role = Role.Button, onClick = onOpen)
+            .livePress(RoundedCornerShape(24.dp), onOpen, rim = false)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
@@ -426,9 +424,8 @@ private fun CinemaCard(
                                 Column(
                                     Modifier
                                         .graphicsLayer { alpha = if (past) 0.4f else 1f }
-                                        .clip(RoundedCornerShape(10.dp))
+                                        .livePress(RoundedCornerShape(10.dp), { openUrl(context, session.bookingUrl) }, rim = false)
                                         .background(c.accent.copy(alpha = 0.14f))
-                                        .clickable(role = Role.Button) { openUrl(context, session.bookingUrl) }
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
@@ -465,8 +462,7 @@ private fun CinemaCard(
             fontSize = 13.sp,
             fontWeight = FontWeight.SemiBold,
             modifier = Modifier
-                .clip(RoundedCornerShape(8.dp))
-                .clickable(role = Role.Button) { openUrl(context, MultiplexRepository.pageUrl(lang)) }
+                .livePress(RoundedCornerShape(8.dp), { openUrl(context, MultiplexRepository.pageUrl(lang)) }, rim = false)
                 .padding(vertical = 4.dp)
         )
     }

@@ -336,9 +336,8 @@ fun StatusScreen(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(12.dp))
+                                    .livePress(RoundedCornerShape(12.dp), onRefresh, rim = false)
                                     .background(c.warning.copy(alpha = 0.14f))
-                                    .clickable(onClick = onRefresh)
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -527,13 +526,12 @@ private fun BatteryHintCard(onFix: () -> Unit, onDismiss: () -> Unit) {
                 fontWeight = FontWeight.Bold,
                 modifier = Modifier
                     .padding(top = 4.dp)
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable(onClick = onFix)
+                    .livePress(RoundedCornerShape(8.dp), onFix, rim = false)
                     .padding(vertical = 4.dp)
             )
         }
         Box(
-            Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDismiss)
+            Modifier.size(40.dp).livePress(CircleShape, onDismiss, rim = false)
                 .semantics { contentDescription = stringsFor(lang).close },
             contentAlignment = Alignment.Center
         ) { Text("✕", color = c.textSecondary, fontSize = 14.sp) }
@@ -760,10 +758,9 @@ private fun ReportButton(text: String, color: Color, selected: Boolean, onClick:
     Row(
         Modifier
             .heightIn(min = 36.dp)
-            .clip(shape)
+            .livePress(shape, onClick, rim = false)
             .background(if (selected) color.copy(alpha = 0.18f) else ritmTint(0.06f))
             .border(1.dp, if (selected) color.copy(alpha = 0.5f) else Color.Transparent, shape)
-            .clickable(role = androidx.compose.ui.semantics.Role.Button, onClick = onClick)
             .padding(horizontal = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

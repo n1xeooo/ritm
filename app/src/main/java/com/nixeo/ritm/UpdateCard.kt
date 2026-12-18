@@ -81,7 +81,7 @@ fun UpdateCard(
             }
             if (state.progress == null) {
                 Box(
-                    Modifier.size(40.dp).clip(CircleShape).clickable(onClick = onDismiss)
+                    Modifier.size(40.dp).livePress(CircleShape, onDismiss, rim = false)
                         .semantics { contentDescription = lang.tr("Позже", "Пізніше") },
                     contentAlignment = Alignment.Center
                 ) { Text("✕", color = c.textSecondary, fontSize = 14.sp) }
@@ -104,8 +104,7 @@ fun UpdateCard(
                     Text(
                         if (expanded) lang.tr("Свернуть", "Згорнути") else lang.tr("Показать всё", "Показати все"),
                         color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.padding(top = 4.dp).clip(RoundedCornerShape(8.dp))
-                            .clickable(role = Role.Button) { expanded = !expanded }
+                        modifier = Modifier.padding(top = 4.dp).livePress(RoundedCornerShape(8.dp), { expanded = !expanded }, rim = false)
                             .padding(vertical = 4.dp)
                     )
                 }
@@ -138,7 +137,7 @@ fun UpdateCard(
                     Text(
                         lang.tr("Отменить", "Скасувати"),
                         color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
-                        modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(onClick = onCancel)
+                        modifier = Modifier.livePress(RoundedCornerShape(8.dp), onCancel, rim = false)
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     )
                 }
@@ -147,9 +146,8 @@ fun UpdateCard(
                 Row(
                     Modifier
                         .heightIn(min = 40.dp)
-                        .clip(RoundedCornerShape(12.dp))
+                        .livePress(RoundedCornerShape(12.dp), onUpdate, rim = false)
                         .background(c.accent)
-                        .clickable(role = Role.Button, onClick = onUpdate)
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.Center

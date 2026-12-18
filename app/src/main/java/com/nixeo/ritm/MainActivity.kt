@@ -592,12 +592,11 @@ private fun Header(
         Box(Modifier.weight(1f)) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(14.dp))
-                    .background(c.accent.copy(alpha = 0.14f))
-                    .clickable(role = Role.Button) {
+                    .livePress(RoundedCornerShape(14.dp), {
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
-                    }
+                    }, glow = c.accent, rim = false)
+                    .background(c.accent.copy(alpha = 0.14f))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -731,15 +730,11 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .clip(RoundedCornerShape(17.dp))
+                        .livePress(RoundedCornerShape(17.dp), {
+                            if (!selectedTab) onSelect(i)
+                        }, glow = c.accent, glowAlpha = 0.2f, rim = false, growDp = 3f, role = Role.Tab)
                         .semantics(mergeDescendants = true) {
                             this.selected = selectedTab
-                        }
-                        .clickable(role = Role.Tab) {
-                            if (!selectedTab) {
-                                haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                                onSelect(i)
-                            }
                         },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center

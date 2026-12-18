@@ -65,9 +65,8 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
                 // Одна кнопка на всю карточку: свёрнуто — последнее сообщение кратко, развёрнуто — все целиком.
                 val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "gridChevron")
                 Row(
-                    Modifier.clip(RoundedCornerShape(10.dp))
+                    Modifier.livePress(RoundedCornerShape(10.dp), { expanded = !expanded }, rim = false)
                         .background(ritmTint(0.06f))
-                        .clickable(role = Role.Button) { expanded = !expanded }
                         .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
@@ -120,9 +119,9 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
             Text(
                 lang.tr("Канал Укренерго ↗", "Канал Укренерго ↗"),
                 color = c.textSecondary, fontSize = 12.sp,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).clickable(role = Role.Button) {
+                modifier = Modifier.livePress(RoundedCornerShape(8.dp), {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GridStatus.CHANNEL_URL))) }
-                }.padding(horizontal = 4.dp, vertical = 6.dp)
+                }, rim = false).padding(horizontal = 4.dp, vertical = 6.dp)
             )
         }
     }
@@ -134,9 +133,8 @@ private fun GridPostRow(post: GridPost, full: Boolean, lang: AppLanguage, onOpen
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .livePress(RoundedCornerShape(12.dp), onOpen, rim = false)
             .background(ritmTint(0.05f))
-            .clickable(role = Role.Button, onClick = onOpen)
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {
         Text(timeAgo(post.atMs, lang), color = c.textSecondary, fontSize = 11.sp)

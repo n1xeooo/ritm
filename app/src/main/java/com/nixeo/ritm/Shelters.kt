@@ -483,7 +483,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
                 locationError?.let {
                     Text(it, color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
                 }
-                Button(
+                LiveButton(
                     onClick = { locate() },
                     enabled = !locating,
                     modifier = Modifier.fillMaxWidth().height(48.dp),

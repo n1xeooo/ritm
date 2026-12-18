@@ -81,7 +81,7 @@ fun QueueSwitcherSheet(
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(strings.chooseQueueTitle, color = c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
-            Button(
+            LiveButton(
                 onClick = onFindByAddress,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(14.dp),
@@ -114,12 +114,9 @@ fun QueueSwitcherSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .clip(RoundedCornerShape(16.dp))
+                                .livePress(RoundedCornerShape(16.dp), { onSelectQueue(place.queue)
+                                    onDismiss() }, rim = false)
                                 .background(if (active) c.accent.copy(alpha = 0.16f) else ritmTint(0.05f))
-                                .clickable {
-                                    onSelectQueue(place.queue)
-                                    onDismiss()
-                                }
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -143,8 +140,7 @@ fun QueueSwitcherSheet(
                                 color = c.textSecondary,
                                 fontSize = 14.sp,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(8.dp))
-                                    .clickable { onRemoveFavorite(place.queue) }
+                                    .livePress(RoundedCornerShape(8.dp), { onRemoveFavorite(place.queue) }, rim = false)
                                     .padding(8.dp)
                             )
                         }
@@ -173,9 +169,8 @@ fun QueueSwitcherSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .livePress(RoundedCornerShape(14.dp), onAddPlace, rim = false)
                     .background(c.accent.copy(alpha = 0.12f))
-                    .clickable(onClick = onAddPlace)
                     .padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center
@@ -253,7 +248,7 @@ fun AddPlaceSheet(
                 )
             )
 
-            Button(
+            LiveButton(
                 onClick = onFindByAddress,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(14.dp),
@@ -286,14 +281,14 @@ fun AddPlaceSheet(
             }
 
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                OutlinedButton(
+                LiveOutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     shape = RoundedCornerShape(14.dp)
                 ) {
                     Text(strings.cancel, color = c.textPrimary, fontSize = 15.sp)
                 }
-                Button(
+                LiveButton(
                     onClick = {
                         queue?.let { onSave(it, label) }
                         onDismiss()

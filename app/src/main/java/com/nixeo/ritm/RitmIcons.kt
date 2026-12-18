@@ -130,9 +130,8 @@ fun IconChip(
 
     Box(
         modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
+            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
             .background(if (selected || spinning) c.accent.copy(alpha = 0.22f) else ritmTint(0.06f))
-            .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {

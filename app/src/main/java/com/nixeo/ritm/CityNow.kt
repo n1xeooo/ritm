@@ -261,9 +261,8 @@ private fun NowTile(
         modifier
             .fillMaxHeight()
             .heightIn(min = 84.dp)
-            .clip(RoundedCornerShape(18.dp))
+            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(18.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(18.dp)))
             .background(ritmTint(0.07f))
-            .then(if (onClick != null) Modifier.clickable(role = Role.Button, onClick = onClick) else Modifier)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(12.dp)
     ) {
