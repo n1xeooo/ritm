@@ -435,15 +435,18 @@ class PowerSensorService : Service() {
 }
 
 /**
- * Основной телефон: мгновенно узнаёт о свете дома, даже когда «Ритм» закрыт. Держит одно
- * соединение с ntfy (почти без расхода батареи); Android требует для этого тихое уведомление.
- * Выключается в настройках датчика («Миттєво у фоні»).
+ * Живая связь в фоне, даже когда «Ритм» закрыт (Android требует для этого тихое уведомление):
+ *  - датчик света дома — одно соединение с ntfy, о свете узнаём за секунды;
+ *  - воздушные тревоги — проверка каждые 30 с; пока отчёт не менялся, сервер отвечает пустым 304.
+ * Каждая часть включается своим переключателем; если обе выключены — служба останавливается.
  */
 class SensorWatchService : Service() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private var job: kotlinx.coroutines.Job? = null
     private var jobTopic: String? = null
+    private var alertsJob: kotlinx.coroutines.Job? = null
     private var last: SensorState? = null
+    private var alert: AlertState? = null
 
     override fun onBind(intent: Intent?): IBinder? = null
 
@@ -459,25 +462,48 @@ class SensorWatchService : Service() {
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val storage = RitmStorage(this)
-        val topic = HomeSensor.watchTopic(storage)
-        if (topic == null || !HomeSensor.watchLive(storage)) {
+        val topic = sensorTopic(storage)
+        val alertsOn = liveAlerts(storage)
+        if (topic == null && !alertsOn) {
             stopSelf()
             return START_NOT_STICKY
         }
-        // Подключили другой датчик — переподключаемся к новому коду.
-        if (job == null || jobTopic != topic) {
+        // Датчик: подключили другой — переподключаемся; выключили — отключаемся.
+        if (topic != jobTopic || (topic != null && job == null)) {
             job?.cancel()
+            job = null
             jobTopic = topic
             last = null
-            job = scope.launch {
-                HomeSensor.stream(topic) { message ->
-                    HomeSensor.checkAndNotify(this@SensorWatchService, storage, message)?.let {
-                        last = it
-                        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification())
+            if (topic != null) {
+                job = scope.launch {
+                    HomeSensor.stream(topic) { message ->
+                        HomeSensor.checkAndNotify(this@SensorWatchService, storage, message)?.let {
+                            last = it
+                            refreshNotification()
+                        }
                     }
                 }
             }
         }
+        // Тревоги: проверка каждые 30 с.
+        if (alertsOn && alertsJob == null) {
+            alertsJob = scope.launch {
+                while (true) {
+                    AlertsWatch.check(this@SensorWatchService, storage)?.let { fresh ->
+                        if (fresh.active != alert?.active || fresh.text != alert?.text) {
+                            alert = fresh
+                            refreshNotification()
+                        }
+                    }
+                    kotlinx.coroutines.delay(ALERTS_PERIOD_MS)
+                }
+            }
+        } else if (!alertsOn) {
+            alertsJob?.cancel()
+            alertsJob = null
+            alert = null
+        }
+        refreshNotification()
         return START_STICKY
     }
 
@@ -486,13 +512,17 @@ class SensorWatchService : Service() {
         super.onDestroy()
     }
 
+    private fun refreshNotification() {
+        (getSystemService(NOTIFICATION_SERVICE) as NotificationManager).notify(NOTIFICATION_ID, buildNotification())
+    }
+
     private fun buildNotification(): Notification {
         val lang = RitmStorage(this).language
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, lang.tr("Свет дома (датчик)", "Світло вдома (датчик)"), NotificationManager.IMPORTANCE_MIN).apply {
-                description = lang.tr("Держит связь с датчиком, чтобы сразу узнавать о свете дома",
-                    "Тримає зв'язок із датчиком, щоб одразу знати про світло вдома")
+            NotificationChannel(CHANNEL, lang.tr("Связь в фоне", "Зв'язок у фоні"), NotificationManager.IMPORTANCE_MIN).apply {
+                description = lang.tr("Тревоги и свет дома — сразу, даже когда «Ритм» закрыт",
+                    "Тривоги й світло вдома — одразу, навіть коли «Ритм» закритий")
                 setShowBadge(false)
             }
         )
@@ -500,16 +530,27 @@ class SensorWatchService : Service() {
             this, NOTIFICATION_ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
-        val s = last
-        val text = when {
-            s == null -> lang.tr("Подключаюсь к датчику…", "Підключаюся до датчика…")
-            s.powerOn -> lang.tr("Дома есть свет", "Удома є світло")
-            else -> lang.tr("Дома нет света", "Удома немає світла")
-        } + (s?.battery?.let { b -> if (s.powerOn) " · ⚡ $b%" else " · 🔋 $b%" } ?: "")
+        val parts = mutableListOf<String>()
+        alertsJob?.let {
+            val a = alert
+            parts += when {
+                a == null -> lang.tr("Тревоги: проверяю…", "Тривоги: перевіряю…")
+                a.active -> lang.tr("Тревога", "Тривога") + (a.since?.let { s -> lang.tr(" с $s", " з $s") } ?: "")
+                else -> lang.tr("Тревоги нет", "Тривоги немає")
+            }
+        }
+        if (jobTopic != null) {
+            val s = last
+            parts += when {
+                s == null -> lang.tr("датчик: подключаюсь…", "датчик: підключаюся…")
+                s.powerOn -> lang.tr("дома есть свет", "удома є світло")
+                else -> lang.tr("дома нет света", "удома немає світла")
+            } + (s?.battery?.let { b -> if (s.powerOn) " ⚡$b%" else " 🔋$b%" } ?: "")
+        }
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ritm)
-            .setContentTitle(lang.tr("Слежу за светом дома", "Стежу за світлом удома"))
-            .setContentText(text)
+            .setContentTitle(lang.tr("«Ритм» на связи", "«Ритм» на зв'язку"))
+            .setContentText(parts.joinToString(" · ").replaceFirstChar { it.uppercase() })
             .setContentIntent(open)
             .setOngoing(true)
             .build()
@@ -518,12 +559,19 @@ class SensorWatchService : Service() {
     companion object {
         private const val CHANNEL = "ritm_sensor_watch"
         private const val NOTIFICATION_ID = 4602
+        private const val ALERTS_PERIOD_MS = 30_000L
 
-        /** Запустить или остановить — по настройкам (подключён ли датчик и включено ли «мгновенно»). */
+        private fun sensorTopic(storage: RitmStorage): String? =
+            HomeSensor.watchTopic(storage)?.takeIf { HomeSensor.watchLive(storage) }
+
+        /** Тревоги наживо в фоне: уведомления о тревогах включены и не выключено «Миттєво у фоні». */
+        private fun liveAlerts(storage: RitmStorage): Boolean = storage.notifyAlerts && storage.backgroundAlerts
+
+        /** Запустить или остановить — по настройкам датчика и тревог. */
         fun sync(context: Context) {
             val storage = RitmStorage(context)
             val i = Intent(context, SensorWatchService::class.java)
-            if (HomeSensor.watchTopic(storage) != null && HomeSensor.watchLive(storage)) {
+            if (sensorTopic(storage) != null || liveAlerts(storage)) {
                 runCatching { context.startForegroundService(i) }
             } else {
                 context.stopService(i)

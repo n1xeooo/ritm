@@ -57,7 +57,7 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
             t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
             "alerts.in.ua",
             "https://alerts.in.ua",
-            t("Публичный отчёт. Уведомления — только пока приложение открыто.", "Публічний звіт. Сповіщення — лише поки застосунок відкритий.", "Public feed. Instant alerts while the app is open.", "Öffentlicher Bericht. Sofort, solange die App offen ist.", "公開情報。アプリを開いている間は即時に通知。", "تقرير عام. إشعارات فورية ما دام التطبيق مفتوحًا.", "דיווח ציבורי. התראות מיידיות כל עוד האפליקציה פתוחה.")
+            lang.tr("Публичный отчёт. Проверка каждые 30 с, даже когда приложение закрыто.", "Публічний звіт. Перевірка кожні 30 с, навіть коли застосунок закритий.")
         ),
         DataSource(
             t("Укрытия и пункты несокрушимости", "Укриття та пункти незламності", "Shelters and Invincibility Points", "Schutzräume und Unbezwingbarkeitspunkte", "避難所と不屈の拠点", "الملاجئ ونقاط الصمود", "מקלטים ונקודות חוסן"),

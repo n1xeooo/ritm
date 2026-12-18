@@ -182,6 +182,11 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean("last_alert_active", false)
         set(v) = prefs.edit().putBoolean("last_alert_active", v).apply()
 
+    /** Уровень тревоги при прошлой проверке (RED/YELLOW) — чтобы сообщить о смене уровня один раз. */
+    var lastAlertLevel: String?
+        get() = prefs.getString("last_alert_level", null)
+        set(v) = prefs.edit().putString("last_alert_level", v).apply()
+
     /**
      * Эффект жидкого стекла. Пока пользователь не выбрал сам, включён только на телефонах
      * с достаточной памятью: на слабых по умолчанию обычные карточки — интерфейс плавнее.

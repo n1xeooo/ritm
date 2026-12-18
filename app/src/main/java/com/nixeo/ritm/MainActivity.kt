@@ -190,7 +190,10 @@ class MainActivity : ComponentActivity() {
 
             val notifPermission = rememberLauncherForActivityResult(
                 ActivityResultContracts.RequestPermission()
-            ) { /* разрешение не обязательно, статус отображается в настройках */ }
+            ) { granted ->
+                // Разрешение не обязательно (статус — в настройках). Если дали — служба «на связи» покажет своё уведомление.
+                if (granted) SensorWatchService.sync(context)
+            }
 
             LaunchedEffect(vm.onboardingDone) {
                 if (vm.onboardingDone && Build.VERSION.SDK_INT >= 33 &&

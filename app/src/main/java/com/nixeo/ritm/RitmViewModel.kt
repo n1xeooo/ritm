@@ -142,8 +142,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
 
     private var lastRescheduleKey: String? = null
-    /** Первый опрос тревог не уведомляет: пользователь и так увидит строку тревоги. */
-    private var alertsReady = false
     private var alertsBusy = false
     private var cinemaCheckedAt = 0L
     private var sheltersTriedAt = 0L
@@ -265,6 +263,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         notifyAlerts = enabled
         storage.notifyAlerts = enabled
         AlertsWorker.configure(getApplication(), enabled && backgroundAlerts)
+        SensorWatchService.sync(getApplication())
     }
 
     /** Подсказка на главной «разрешите работу в фоне» — пока Android ограничивает приложение. */
@@ -378,6 +377,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         backgroundAlerts = enabled
         storage.backgroundAlerts = enabled
         AlertsWorker.configure(getApplication(), enabled && notifyAlerts)
+        SensorWatchService.sync(getApplication())
     }
 
     fun updateNotifyNews(enabled: Boolean) {
@@ -1034,25 +1034,9 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     private suspend fun refreshAlerts() {
-        AlertsRepository.load(language)?.let { fresh ->
-            val previous = alertState
-            alertState = fresh
-            // Общий с фоновой проверкой флаг: AlertsWorker не повторит уведомление, которое уже показали здесь.
-            storage.lastAlertActive = fresh.active
-            // Уведомляем о начале тревоги и о смене уровня (жёлтый ↔ красный) во время тревоги.
-            val started = fresh.active && !previous.active
-            val levelChanged = fresh.active && previous.active && fresh.level != previous.level
-            if (alertsReady && notifyAlerts && (started || levelChanged)) {
-                val lang = language
-                RitmNotifications.showAlert(
-                    getApplication(),
-                    ALERT_NOTIFICATION_ID,
-                    lang.tr("Тревога в Полтаве", "Тривога у Полтаві", "Alert in Poltava", "Alarm in Poltawa", "ポルタヴァで警報", "إنذار في بولتافا", "אזעקה בפולטבה"),
-                    AlertTexts.notification(fresh, lang)
-                )
-            }
-            alertsReady = true
-        }
+        // Общая проверка с живой службой и фоновой задачей: уведомления о начале, смене уровня и отбое —
+        // только там, по сохранённому состоянию, поэтому одно событие не приходит дважды.
+        AlertsWatch.check(getApplication(), storage)?.let { alertState = it }
     }
 
     /** Обновляет расписание кино на текущем языке; уведомления о новых сеансах — в CinemaSync. */

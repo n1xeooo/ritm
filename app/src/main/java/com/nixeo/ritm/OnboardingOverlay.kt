@@ -268,7 +268,7 @@ fun OnboardingOverlay(
                                 Spacer(Modifier.height(12.dp))
                                 OnbSwitchRow(RitmIcon.REFRESH, t("Изменения графика", "Зміни графіка", "Schedule changes", "Planänderungen", "スケジュールの変更", "تغييرات الجدول", "שינויים בלו״ז"), notifChanges) { notifChanges = it }
                                 Spacer(Modifier.height(12.dp))
-                                OnbSwitchRow(RitmIcon.WARNING, t("Тревоги — пока приложение открыто", "Тривоги — поки застосунок відкритий", "Alerts", "Alarme", "警報", "الإنذارات", "אזעקות"), notifAlerts) { notifAlerts = it }
+                                OnbSwitchRow(RitmIcon.WARNING, t("Тревоги — сразу, даже в фоне", "Тривоги — одразу, навіть у фоні", "Alerts", "Alarme", "警報", "الإنذارات", "אזעקות"), notifAlerts) { notifAlerts = it }
                                 Spacer(Modifier.height(12.dp))
                                 OnbSwitchRow(RitmIcon.EYE, t("Новые новости", "Нові новини", "New news", "Neue Nachrichten", "新着ニュース", "أخبار جديدة", "חדשות חדשות"), notifNews) { notifNews = it }
                                 Spacer(Modifier.height(12.dp))

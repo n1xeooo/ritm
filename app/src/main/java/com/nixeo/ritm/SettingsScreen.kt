@@ -223,20 +223,20 @@ fun SettingsScreen(
                 SettingSwitch(
                     RitmIcon.WARNING,
                     t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
-                    t("Мгновенно, пока «Ритм» открыт", "Миттєво, поки «Ритм» відкритий", "Instantly while Rytm is open", "Sofort, solange Rytm offen ist", "リトムを開いている間は即時", "فورًا ما دام ريتم مفتوحًا", "מיידי כל עוד ריתם פתוחה"),
+                    lang.tr("Начало, смена уровня и отбой", "Початок, зміна рівня й відбій"),
                     vm.notifyAlerts,
                     vm::updateNotifyAlerts
                 )
                 if (vm.notifyAlerts) {
                     SettingSwitch(
                         RitmIcon.CLOCK,
-                        t("Проверять в фоне", "Перевіряти у фоні", "Check in background", "Im Hintergrund prüfen", "バックグラウンドで確認", "التحقق في الخلفية", "בדיקה ברקע"),
-                        t("Когда приложение закрыто — раз в ~15 минут, с задержкой", "Коли застосунок закритий — раз на ~15 хвилин, із затримкою", "When the app is closed — every ~15 minutes, with a delay", "Bei geschlossener App — etwa alle 15 Minuten, verzögert", "アプリを閉じている間は約15分ごと（遅延あり）", "عند إغلاق التطبيق — كل ~15 دقيقة مع تأخير", "כשהאפליקציה סגורה — כל ~15 דקות, באיחור"),
+                        lang.tr("Сразу, даже когда «Ритм» закрыт", "Одразу, навіть коли «Ритм» закритий"),
+                        lang.tr("Проверка каждые 30 с, почти без трафика; в шторке — тихое уведомление «Ритм на связи»", "Перевірка кожні 30 с, майже без трафіку; у шторці — тихе сповіщення «Ритм на зв'язку»"),
                         vm.backgroundAlerts,
                         vm::updateBackgroundAlerts
                     )
                 }
-                SettingHint(t("Чтобы тревога приходила сразу и всегда, установите официальное приложение:", "Щоб тривога надходила одразу й завжди, встановіть офіційний застосунок:", "For instant, reliable alerts, install the official app:", "Für sofortige, zuverlässige Alarme die offizielle App installieren:", "即時で確実な警報には公式アプリを：", "لإنذارات فورية وموثوقة ثبّت التطبيق الرسمي:", "להתראות מיידיות ואמינות התקינו את האפליקציה הרשמית:"))
+                SettingHint(lang.tr("Самый надёжный источник тревог — официальное приложение:", "Найнадійніше джерело тривог — офіційний застосунок:"))
                 SettingAction(
                     RitmIcon.WARNING,
                     t("Установить «Повітряна тривога»", "Встановити «Повітряна тривога»", "Install «Povitriana Tryvoha»", "«Powitrjana Tryvoha» installieren", "「Povitriana Tryvoha」をインストール", "تثبيت «Povitriana Tryvoha»", "להתקין את «Povitriana Tryvoha»"),
@@ -1089,7 +1089,7 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
                 "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places") else "") { onOpenSection("queue_places") }
             MenuDivider()
             MenuRow(RitmIcon.BELL, settingsSectionTitle("notifications", lang),
-                lang.tr("Тревоги, свет, сводки, датчик, Telegram, город", "Тривоги, світло, зведення, датчик, Telegram, місто")) { onOpenSection("notifications") }
+                lang.tr("Тревоги, свет, датчик, Telegram, город", "Тривоги, світло, датчик, Telegram, місто")) { onOpenSection("notifications") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),
