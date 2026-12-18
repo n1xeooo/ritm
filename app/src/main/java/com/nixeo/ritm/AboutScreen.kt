@@ -144,7 +144,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Column(Modifier.weight(1f)) {
                     Text(strings.appName, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
                     Text(
-                        t("Версия ", "Версія ", "Version ", "Version ", "バージョン ", "الإصدار ", "גרסה ") + BuildConfig.VERSION_NAME,
+                        t("Версия ", "Версія ", "Version ", "Version ", "バージョン ", "الإصدار ", "גרסה ") + UpdateChecker.installedDisplay,
                         color = c.textSecondary,
                         fontSize = 14.sp
                     )

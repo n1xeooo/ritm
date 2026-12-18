@@ -38,19 +38,52 @@ object UpdateInstaller {
         withContext(Dispatchers.IO) {
             val target = apkFile(context, update)
             val part = File(target.path + ".part")
+            part.delete()
+            // Мобильный интернет рвётся посреди 20+ МБ — тогда докачиваем с места обрыва (Range), до 4 попыток.
+            var attempt = 0
+            try {
+                while (true) {
+                    try {
+                        downloadOnce(update, part, onProgress)
+                        break
+                    } catch (e: IOException) {
+                        if (++attempt >= 4) throw e
+                        kotlinx.coroutines.delay(2_000L * attempt)
+                    }
+                }
+                target.delete()
+                if (!part.renameTo(target)) throw IOException("Не удалось сохранить файл")
+                verify(context, target, update)?.let { problem ->
+                    target.delete()
+                    throw IOException(problem)
+                }
+                target
+            } finally {
+                part.delete()
+            }
+        }
+
+    /** Одна попытка: продолжает [part] с того места, где он оборвался (если сервер умеет Range). */
+    private suspend fun downloadOnce(update: AppUpdate, part: File, onProgress: (Float) -> Unit) =
+        withContext(Dispatchers.IO) {
+            val have = if (part.exists()) part.length() else 0L
             val conn = (URL(update.apkUrl).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 15_000
                 readTimeout = 30_000
                 instanceFollowRedirects = true
                 setRequestProperty("User-Agent", "RitmApp/${BuildConfig.VERSION_NAME} (Android)")
+                if (have > 0) setRequestProperty("Range", "bytes=$have-")
             }
             try {
-                if (conn.responseCode !in 200..299) throw IOException("HTTP ${conn.responseCode}")
-                val total = conn.contentLengthLong.takeIf { it > 0 } ?: update.apkSize
-                var done = 0L
+                val code = conn.responseCode
+                if (code !in 200..299) throw IOException("HTTP $code")
+                val resumed = code == 206 && have > 0
+                val total = if (resumed) have + conn.contentLengthLong.coerceAtLeast(0)
+                else conn.contentLengthLong.takeIf { it > 0 } ?: update.apkSize
+                var done = if (resumed) have else 0L
                 var lastReported = -1
                 conn.inputStream.use { input ->
-                    part.outputStream().use { out ->
+                    java.io.FileOutputStream(part, resumed).use { out ->
                         val buf = ByteArray(64 * 1024)
                         while (true) {
                             ensureActive()
@@ -67,15 +100,7 @@ object UpdateInstaller {
                     }
                 }
                 if (total > 0 && done != total) throw IOException("Файл скачан не полностью")
-                target.delete()
-                if (!part.renameTo(target)) throw IOException("Не удалось сохранить файл")
-                verify(context, target, update)?.let { problem ->
-                    target.delete()
-                    throw IOException(problem)
-                }
-                target
             } finally {
-                part.delete()
                 conn.disconnect()
             }
         }

@@ -690,7 +690,7 @@ fun SettingsScreen(
                             subtitle =                             when {
                                 vm.checkingUpdate -> lang.tr("Проверяем…", "Перевіряємо…")
                                 else -> vm.updateCheckMessage
-                                    ?: lang.tr("Сейчас установлена ${BuildConfig.VERSION_NAME}", "Зараз встановлено ${BuildConfig.VERSION_NAME}")
+                                    ?: lang.tr("Сейчас установлена ${UpdateChecker.installedDisplay}", "Зараз встановлено ${UpdateChecker.installedDisplay}")
                             },
                             checking = vm.checkingUpdate,
                             buttonText = lang.tr("Проверить", "Перевірити")
@@ -712,7 +712,7 @@ fun SettingsScreen(
                 )
                 CardDivider()
                 Text(
-                    text = "${strings.appName} ${t("версия", "версія", "version", "Version", "バージョン", "الإصدار", "גרסה")} ${BuildConfig.VERSION_NAME}" +
+                    text = "${strings.appName} ${t("версия", "версія", "version", "Version", "バージョン", "الإصدار", "גרסה")} ${UpdateChecker.installedDisplay}" +
                         if (devUnlocked) t(" · режим разработчика", " · режим розробника", " · developer mode", " · Entwicklermodus", " · 開発者モード", " · وضع المطوّر", " · מצב מפתח") else "",
                     color = c.textSecondary.copy(alpha = 0.8f),
                     fontSize = 13.sp,
@@ -1133,7 +1133,7 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
         }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.EYE, settingsSectionTitle("about", lang),
-                lang.tr("Версия ${BuildConfig.VERSION_NAME} · источники · поделиться", "Версія ${BuildConfig.VERSION_NAME} · джерела · поділитися")) { onOpenSection("about") }
+                lang.tr("Версия ${UpdateChecker.installedDisplay} · источники · поделиться", "Версія ${UpdateChecker.installedDisplay} · джерела · поділитися")) { onOpenSection("about") }
             MenuDivider()
             MenuRow(RitmIcon.SHARE, lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
                 lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом"), onOpenBugReport)

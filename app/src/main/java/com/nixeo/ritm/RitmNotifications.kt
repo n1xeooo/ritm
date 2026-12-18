@@ -22,7 +22,7 @@ object RitmNotifications {
     fun showUpdate(context: Context, update: AppUpdate, strings: RitmStrings) {
         val nm = ensureChannels(context, strings)
         val l = strings.lang
-        val title = l.tr("Доступна новая версия «Ритма» — ${update.versionName}", "Доступна нова версія «Ритму» — ${update.versionName}")
+        val title = l.tr("Доступна новая версия «Ритма» — ${UpdateChecker.display(update.versionName)}", "Доступна нова версія «Ритму» — ${UpdateChecker.display(update.versionName)}")
         val text = update.notes.lineSequence().firstOrNull { it.isNotBlank() }?.removePrefix("• ")
             ?: l.tr("Нажмите, чтобы обновить", "Натисніть, щоб оновити")
         notify(context, nm, CHANNEL_UPDATES, UPDATE_NOTIFICATION_ID, title, text)

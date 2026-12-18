@@ -70,11 +70,11 @@ fun UpdateCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    lang.tr("Доступна версия ${update.versionName}", "Доступна версія ${update.versionName}"),
+                    lang.tr("Доступна версия ${UpdateChecker.display(update.versionName)}", "Доступна версія ${UpdateChecker.display(update.versionName)}"),
                     color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold
                 )
                 Text(
-                    lang.tr("Сейчас установлена ${BuildConfig.VERSION_NAME}", "Зараз встановлено ${BuildConfig.VERSION_NAME}") +
+                    lang.tr("Сейчас установлена ${UpdateChecker.installedDisplay}", "Зараз встановлено ${UpdateChecker.installedDisplay}") +
                         if (update.apkSize > 0) " · ${megabytes(update.apkSize)} " + lang.tr("МБ", "МБ") else "",
                     color = c.textSecondary, fontSize = 12.sp
                 )

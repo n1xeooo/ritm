@@ -53,7 +53,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                         color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
-                        lang.tr("«Ритм» обновлён до ${BuildConfig.VERSION_NAME}", "«Ритм» оновлено до ${BuildConfig.VERSION_NAME}"),
+                        lang.tr("«Ритм» обновлён до ${UpdateChecker.installedDisplay}", "«Ритм» оновлено до ${UpdateChecker.installedDisplay}"),
                         color = c.textSecondary, fontSize = 12.sp
                     )
                 }

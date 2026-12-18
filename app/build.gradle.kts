@@ -22,6 +22,10 @@ val appVersionCode = Regex("""(\d+)\.(\d+)\.(\d+)([a-i]?)""").matchEntire(appVer
     require(p.all { it in 0..99 }) { "Версия должна быть вида X.Y.Z или X.Y.Za, части 0–99: $appVersionName" }
     (p[0] * 10000 + p[1] * 100 + p[2]) * 10 + (if (s.isEmpty()) 0 else s[0] - 'a' + 1)
 }
+// Внутри APK версия только из цифр (1.3.2a → 1.3.2.1): старые версии приложения не понимают букву
+// и отказались бы ставить такое обновление. На экране она показывается как «1.3.2a».
+val appVersionNameNumeric = Regex("""(\d+\.\d+\.\d+)([a-i])""").matchEntire(appVersionName)
+    ?.let { "${it.groupValues[1]}.${it.groupValues[2][0] - 'a' + 1}" } ?: appVersionName
 
 plugins {
     alias(libs.plugins.android.application)
@@ -40,7 +44,7 @@ android {
         targetSdk = 37
         // Версию меняет tools/release.ps1. versionCode считается из неё: 1.2.3 → 10203,
         // поэтому он всегда растёт вместе с версией и Android ставит обновление поверх.
-        versionName = appVersionName
+        versionName = appVersionNameNumeric
         versionCode = appVersionCode
         buildConfigField("String", "LAPKA_API_KEY", "\"${localProps.getProperty("lapka.api.key", "")}\"")
         // Репозиторий GitHub, в релизах которого приложение ищет обновления. Пусто — проверка выключена.
