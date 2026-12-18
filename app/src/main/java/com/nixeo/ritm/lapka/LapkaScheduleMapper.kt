@@ -121,8 +121,11 @@ object LapkaScheduleMapper {
                 existing.queues[queueId] == normalizedSlots
         }
 
+        // Время версии: из источника; если его нет (сайт облэнерго) — когда эту версию впервые увидели:
+        // у неизменившегося графика время сохраняется, у нового — момент обнаружения.
         val siteEpochMs = parsedEpochMs
-            ?: existingMatch?.takeIf { it.updatedAt.isNotBlank() && it.updatedAtEpochMillis > 0L }?.updatedAtEpochMillis
+            ?: existingMatch?.takeIf { it.updatedAtEpochMillis > 0L }?.updatedAtEpochMillis
+            ?: fallbackEpochMs.takeIf { it > 0L }
 
         val updatedTimeLabel = if (siteEpochMs != null) {
             Instant.ofEpochMilli(siteEpochMs)
