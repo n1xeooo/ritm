@@ -34,18 +34,24 @@ if (-not (Get-Command git -ErrorAction SilentlyContinue)) { Fail 'Не найд�
 if (-not (Get-Command gh -ErrorAction SilentlyContinue)) { Fail 'Не найден gh: winget install GitHub.cli' }
 
 # --- Проверки до каких-либо изменений ---
-if ($Version -notmatch '^\d{1,2}\.\d{1,2}\.\d{1,2}$') { Fail "Версия должна быть вида 1.2.0 (каждая часть 0–99), а не «$Version»." }
+if ($Version -notmatch '^\d{1,2}\.\d{1,2}\.\d{1,2}[a-i]?$') { Fail "Версия должна быть вида 1.2.0 или 1.2.0a (каждая часть 0–99), а не «$Version»." }
+# «1.3.2a» → 1.3.2.1: буква — исправленный выпуск. Тег числовой (v1.3.2.1), чтобы его поняли старые версии приложения.
+function ConvertTo-NumVersion([string]$v) {
+    if ($v -match '^(\d+\.\d+\.\d+)([a-i])$') { return "$($Matches[1]).$([int][char]$Matches[2] - [int][char]'a' + 1)" }
+    return $v
+}
+$tagVersion = ConvertTo-NumVersion $Version
 
 $gradleFile = 'app\build.gradle.kts'
 $gradle = Get-Content $gradleFile -Raw -Encoding UTF8
-$m = [regex]::Match($gradle, 'val appVersionName = "(\d+\.\d+\.\d+)"')
+$m = [regex]::Match($gradle, 'val appVersionName = "(\d+\.\d+\.\d+[a-i]?)"')
 if (-not $m.Success) { Fail "Не нашёл appVersionName в $gradleFile." }
 $current = $m.Groups[1].Value
-if ([version]$Version -le [version]$current) { Fail "Версия $Version не новее текущей $current." }
+if ([version]$tagVersion -le [version](ConvertTo-NumVersion $current)) { Fail "Версия $Version не новее текущей $current." }
 
 if ((git branch --show-current) -ne 'main') { Fail 'Выпуск делается из ветки main.' }
 if (git status --porcelain) { Fail 'Есть незакоммиченные изменения — сначала закоммитьте или уберите их.' }
-if (git tag --list "v$Version") { Fail "Тег v$Version уже есть." }
+if (git tag --list "v$tagVersion") { Fail "Тег v$tagVersion уже есть." }
 if (-not (Test-Path 'keystore.properties')) { Fail 'Нет ключа подписи: сначала .\tools\create-release-key.ps1' }
 # В Windows PowerShell перехват stderr внешней программы при Stop превращается в исключение — временно Continue.
 $ErrorActionPreference = 'Continue'
@@ -113,18 +119,18 @@ Step "APK: $named ($sizeMb МБ)"
 # --- Git и релиз ---
 Step 'Коммит, тег и отправка на GitHub'
 git commit -q -am "Версія $Version"
-git tag -a "v$Version" -m "Ритм $Version"
+git tag -a "v$tagVersion" -m "Ритм $Version"
 git push -q origin main
 if ($LASTEXITCODE -ne 0) { Fail 'Не удалось отправить main. Коммит и тег созданы локально — повторите git push origin main --follow-tags.' }
-git push -q origin "v$Version"
+git push -q origin "v$tagVersion"
 
 Step 'Релиз на GitHub'
 $notesPath = Join-Path $env:TEMP "ritm-notes-$Version.md"
 [IO.File]::WriteAllText($notesPath, $Notes.Trim(), (New-Object Text.UTF8Encoding $false))
-gh release create "v$Version" $named --title "Ритм $Version" --notes-file $notesPath --latest
+gh release create "v$tagVersion" $named --title "Ритм $Version" --notes-file $notesPath --latest
 $code = $LASTEXITCODE
 Remove-Item $notesPath -ErrorAction SilentlyContinue
-if ($code -ne 0) { Fail "Тег v$Version отправлен, но релиз не создан. Повторите: gh release create v$Version $named --title `"Ритм $Version`" --notes `"...`"" }
+if ($code -ne 0) { Fail "Тег v$tagVersion отправлен, но релиз не создан. Повторите: gh release create v$tagVersion $named --title `"Ритм $Version`" --notes `"...`"" }
 
 Write-Host ''
 Write-Host "✓ Ритм $Version опубликован. Приложения предложат обновиться при следующем запуске." -ForegroundColor Green

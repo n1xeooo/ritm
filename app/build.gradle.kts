@@ -16,9 +16,11 @@ val hasReleaseKey = keystoreProps.getProperty("storeFile")?.let { rootProject.fi
 
 // Текущая версия приложения. Не правьте вручную — её меняет tools/release.ps1.
 val appVersionName = "1.3.2"
-val appVersionCode = appVersionName.split('.').map { it.toInt() }.let { p ->
-    require(p.size == 3 && p.all { it in 0..99 }) { "Версия должна быть вида X.Y.Z, части 0–99: $appVersionName" }
-    p[0] * 10000 + p[1] * 100 + p[2]
+// 1.2.3 → 102030, 1.2.3a → 102031 (буква — исправленный выпуск той же версии).
+val appVersionCode = Regex("""(\d+)\.(\d+)\.(\d+)([a-i]?)""").matchEntire(appVersionName)!!.destructured.let { (a, b, c, s) ->
+    val p = listOf(a, b, c).map { it.toInt() }
+    require(p.all { it in 0..99 }) { "Версия должна быть вида X.Y.Z или X.Y.Za, части 0–99: $appVersionName" }
+    (p[0] * 10000 + p[1] * 100 + p[2]) * 10 + (if (s.isEmpty()) 0 else s[0] - 'a' + 1)
 }
 
 plugins {

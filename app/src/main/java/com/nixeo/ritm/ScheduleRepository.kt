@@ -124,42 +124,33 @@ object ScheduleRepository {
 
     /**
      * Откуда брать график:
-     *  1) сайт АТ «Полтаваобленерго» — официальный, без ключа и лимита, его можно проверять часто;
-     *  2) «Лапка» — если сайт не ответил; и раз в час по основной очереди, чтобы не пропустить аварийные
-     *     отключения (сайт облэнерго в аварийном режиме может показывать обычный график). У ключа «Лапки»
-     *     общий суточный лимит запросов на всех пользователей, поэтому без нужды её не спрашиваем.
+     *  1) «Лапка» — основной источник. У её ключа общий суточный лимит запросов на всех пользователей,
+     *     поэтому одну очередь спрашиваем не чаще раза в [LAPKA_CHECK_MS], в остальное время — кэш;
+     *  2) сайт АТ «Полтаваобленерго» — запасной, если «Лапка» не ответила и свежего кэша нет.
      */
-    private suspend fun loadSchedule(repo: LapkaScheduleRepository?, queue: String, isMain: Boolean): LapkaLoadResult {
+    private suspend fun loadSchedule(repo: LapkaScheduleRepository?, queue: String, @Suppress("UNUSED_PARAMETER") isMain: Boolean): LapkaLoadResult {
         val now = java.time.ZonedDateTime.now(KYIV_ZONE)
         val today = now.toLocalDate()
-        val poeToday = PoeSchedule.day(today)
-        val poeTomorrow = if (poeToday != null) PoeSchedule.day(today.plusDays(1)) else null
+        val nowMs = System.currentTimeMillis()
 
         val cached = repo?.getCached(queue)
-        val nowMs = System.currentTimeMillis()
-        val lapkaDue = repo != null &&
-            (poeToday == null || (isMain && nowMs - (cached?.lastCheckedAtMs ?: 0L) >= LAPKA_CHECK_MS))
-        val lapka = if (lapkaDue) runCatching { repo!!.refresh(queue) }.getOrNull() ?: cached else cached
-        val lapkaToday = lapka?.takeIf { it.schedule.today.dateIso == today.toString() }
+        val cacheFresh = cached != null && cached.schedule.today.dateIso == today.toString() &&
+            nowMs - cached.lastCheckedAtMs < LAPKA_CHECK_MS
+        if (cacheFresh) return cached!!
 
-        // Аварийный режим по всей области (по свежей проверке «Лапки»): график всё равно показываем,
-        // но с пометкой «аварийные» — баннер предупредит, что он может не действовать.
-        // Местные аварии («локальні аварійні відключення») не отмечаем: график действует.
-        val emergency = lapkaToday != null && lapkaToday.schedule.isEmergency &&
-            lapkaToday.schedule.emergencyScope != "local" && nowMs - lapkaToday.lastCheckedAtMs < 2 * LAPKA_CHECK_MS
-        val poe = poeToday?.let { PoeSchedule.toSchedule(queue, it, poeTomorrow, now) }
-            ?.let { if (emergency) it.copy(isEmergency = true) else it }
-        if (poe != null) {
-            // Завтрашний облэнерго ещё не выложил, а у «Лапки» он уже есть — берём его.
-            val schedule = if (poe.tomorrow == null && lapkaToday?.schedule?.tomorrow != null) {
-                poe.copy(tomorrow = lapkaToday.schedule.tomorrow)
-            } else poe
-            return LapkaLoadResult(schedule, fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs)
+        val lapka = if (repo != null) runCatching { repo.refresh(queue) }.getOrNull() else null
+        if (lapka != null) return lapka
+
+        // «Лапка» не ответила — берём официальный сайт облэнерго.
+        val poeToday = PoeSchedule.day(today)
+        val poe = poeToday?.let {
+            PoeSchedule.toSchedule(queue, it, PoeSchedule.day(today.plusDays(1)), now)
         }
-        return lapka ?: throw IllegalStateException("Сайт облэнерго не відповів, а збереженого графіка немає")
+        if (poe != null) return LapkaLoadResult(poe, fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs)
+        return cached ?: throw IllegalStateException("«Лапка» і сайт обленерго не відповіли, а збереженого графіка немає")
     }
 
-    private const val LAPKA_CHECK_MS = 60 * 60_000L
+    private const val LAPKA_CHECK_MS = 15 * 60_000L
 
     /**
      * Основная очередь и все места. Итог — по основной очереди (её график главный), а версии —

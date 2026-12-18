@@ -604,8 +604,8 @@ fun SettingsScreen(
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),
-                    (if (vm.liveService) lang.tr("С сайта облэнерго каждые 5 минут, на экране — каждые 2", "Із сайту обленерго кожні 5 хвилин, на екрані — кожні 2")
-                    else lang.tr("Примерно раз в 15 минут (чаще — со службой «Ритм на связи»), на экране — каждые 2", "Приблизно раз на 15 хвилин (частіше — зі службою «Ритм на зв'язку»), на екрані — кожні 2")),
+                    (if (vm.liveService) lang.tr("Из «Лапки Света» раз в 15 минут", "Із «Лапки Світла» раз на 15 хвилин")
+                    else lang.tr("Из «Лапки Света» примерно раз в 15 минут", "Із «Лапки Світла» приблизно раз на 15 хвилин")),
                     vm.autoSyncEnabled,
                     vm::setAutoSync
                 )
@@ -1128,7 +1128,7 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
             } ?: lang.tr("ещё не обновлялся", "ще не оновлювався")
             MenuRow(RitmIcon.REFRESH, settingsSectionTitle("data", lang),
                 synced.replaceFirstChar { it.uppercase() } + " · " +
-                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("сам каждые 5 мин", "сам кожні 5 хв") else lang.tr("сам раз в ~15 мин", "сам раз на ~15 хв")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
+                    if (vm.autoSyncEnabled) lang.tr("сам раз в 15 мин", "сам раз на 15 хв") else lang.tr("автообновление выключено", "автооновлення вимкнено")
             ) { onOpenSection("data") }
         }
         GlassCard(Modifier.fillMaxWidth()) {

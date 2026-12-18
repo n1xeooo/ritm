@@ -54,6 +54,10 @@ class UpdateCheckerTest {
         assertFalse(UpdateChecker.isNewer("1.2.0", "1.2"))
         assertFalse(UpdateChecker.isNewer("1.1.0", "1.2.0"))
         assertFalse(UpdateChecker.isNewer("abc", "1.0"))
+        assertTrue(UpdateChecker.isNewer("1.3.2a", "1.3.2"))
+        assertTrue(UpdateChecker.isNewer("1.3.3", "1.3.2a"))
+        assertFalse(UpdateChecker.isNewer("1.3.2.1", "1.3.2a"))
+        assertTrue(UpdateChecker.isNewer("1.3.2.1", "1.3.2"))
     }
 
     @Test

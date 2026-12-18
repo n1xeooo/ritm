@@ -48,7 +48,7 @@ object UpdateChecker {
         val o = JSONObject(json)
         if (o.optBoolean("draft") || o.optBoolean("prerelease")) return null
         val version = o.getString("tag_name").trim().removePrefix("v").removePrefix("V")
-        if (parseVersion(version) == null) return null
+        val parsed = parseVersion(version) ?: return null
         val assets = o.optJSONArray("assets") ?: return null
         val apk = (0 until assets.length())
             .map { assets.getJSONObject(it) }
@@ -57,7 +57,9 @@ object UpdateChecker {
         val url = apk.getString("browser_download_url")
         if (!url.startsWith("https://")) return null
         AppUpdate(
-            versionName = version,
+            // Тег v1.3.2.1 показываем как «1.3.2a».
+            versionName = if (parsed[3] in 1..9 && version.count { it == '.' } == 3)
+                parsed.take(3).joinToString(".") + ('a' + parsed[3] - 1) else version,
             apkUrl = url,
             apkSize = apk.optLong("size", 0L),
             notes = cleanNotes(o.optString("body", "")),
@@ -65,9 +67,15 @@ object UpdateChecker {
         )
     }.getOrNull()
 
-    /** «1.2.3» → [1, 2, 3]; null — не версия. Недостающие части считаются нулями. */
+    /**
+     * «1.2.3» → [1, 2, 3, 0]; null — не версия. Недостающие части считаются нулями.
+     * Буква в конце — исправленный выпуск: «1.2.3a» = «1.2.3.1». Тег такого релиза — v1.2.3.1,
+     * чтобы его поняли и старые версии приложения.
+     */
     fun parseVersion(v: String): List<Int>? {
-        val parts = v.trim().split('.')
+        val m = Regex("""(\d+\.\d+\.\d+)([a-i])""").matchEntire(v.trim())
+        val parts = if (m != null) m.groupValues[1].split('.') + (m.groupValues[2][0] - 'a' + 1).toString()
+        else v.trim().split('.')
         if (parts.isEmpty() || parts.size > 4) return null
         val nums = parts.map { it.toIntOrNull()?.takeIf { n -> n >= 0 } ?: return null }
         return nums + List(4 - nums.size) { 0 }
