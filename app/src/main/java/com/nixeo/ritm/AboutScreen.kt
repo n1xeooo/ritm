@@ -176,6 +176,25 @@ fun AboutOverlay(onClose: () -> Unit) {
                     )
                 }
 
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .livePress(RoundedCornerShape(16.dp), {
+                            runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL))) }
+                        }, rim = false)
+                        .background(ritmTint(0.05f))
+                        .padding(horizontal = 14.dp, vertical = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RitmIconView(RitmIcon.STAR, c.accent, Modifier.size(22.dp))
+                    Spacer(Modifier.width(12.dp))
+                    Column(Modifier.weight(1f)) {
+                        Text(lang.tr("Поддержать автора", "Підтримати автора"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text("donatello.to/n1xeooo", color = c.accent, fontSize = 14.sp)
+                    }
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(-90f))
+                }
+
                 Text(
                     t("Источники данных", "Джерела даних", "Data sources", "Datenquellen", "データの出典", "مصادر البيانات", "מקורות הנתונים"),
                     color = c.textPrimary,
@@ -214,3 +233,6 @@ fun AboutOverlay(onClose: () -> Unit) {
         }
     }
 }
+
+/** Поддержка автора. */
+const val DONATE_URL = "https://donatello.to/n1xeooo"

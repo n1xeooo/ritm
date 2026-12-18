@@ -647,6 +647,13 @@ fun SettingsScreen(
                 ) { showDisclaimer = true }
                 if (showDisclaimer) DisclaimerDialog(onAccept = { showDisclaimer = false })
                 SettingNavRow(
+                    RitmIcon.STAR,
+                    lang.tr("Поддержать автора", "Підтримати автора"),
+                    lang.tr("Донат на Donatello", "Донат на Donatello")
+                ) {
+                    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(DONATE_URL))) }
+                }
+                SettingNavRow(
                     RitmIcon.SHARE,
                     lang.tr("Поделиться приложением", "Поділитися застосунком"),
                     lang.tr("Ссылка на скачивание для друзей и родных", "Посилання на завантаження для друзів і рідних")
