@@ -142,13 +142,13 @@ object ScheduleRepository {
         val lapka = if (lapkaDue) runCatching { repo!!.refresh(queue) }.getOrNull() ?: cached else cached
         val lapkaToday = lapka?.takeIf { it.schedule.today.dateIso == today.toString() }
 
-        // Аварийный режим по всей области (по свежей проверке «Лапки») важнее обычного графика.
-        // Местные аварии («локальні аварійні відключення») график не отменяют — показываем его.
-        if (lapkaToday != null && lapkaToday.schedule.isEmergency && lapkaToday.schedule.emergencyScope != "local" &&
-            nowMs - lapkaToday.lastCheckedAtMs < 2 * LAPKA_CHECK_MS) {
-            return lapkaToday
-        }
+        // Аварийный режим по всей области (по свежей проверке «Лапки»): график всё равно показываем,
+        // но с пометкой «аварийные» — баннер предупредит, что он может не действовать.
+        // Местные аварии («локальні аварійні відключення») не отмечаем: график действует.
+        val emergency = lapkaToday != null && lapkaToday.schedule.isEmergency &&
+            lapkaToday.schedule.emergencyScope != "local" && nowMs - lapkaToday.lastCheckedAtMs < 2 * LAPKA_CHECK_MS
         val poe = poeToday?.let { PoeSchedule.toSchedule(queue, it, poeTomorrow, now) }
+            ?.let { if (emergency) it.copy(isEmergency = true) else it }
         if (poe != null) {
             // Завтрашний облэнерго ещё не выложил, а у «Лапки» он уже есть — берём его.
             val schedule = if (poe.tomorrow == null && lapkaToday?.schedule?.tomorrow != null) {

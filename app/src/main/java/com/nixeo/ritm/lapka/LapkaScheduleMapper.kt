@@ -66,7 +66,7 @@ object LapkaScheduleMapper {
             parsedEpochMs = parseUpdatedAtEpoch(schedule.today.updatedAt, schedule.today.dateIso) ?: commonParsedEpoch,
             fallbackEpochMs = result.lastSuccessfulAtMs,
             existingVersions = existingVersions,
-            forceMaybe = schedule.isEmergency,
+            forceMaybe = false, // при авариях шкала графика всё равно видна; предупреждение — баннером
             isEmergency = schedule.isEmergency,
             regionName = schedule.regionName,
             operatorName = schedule.operatorName
