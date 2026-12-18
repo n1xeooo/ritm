@@ -467,9 +467,9 @@ private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
   .veh .dot { position:absolute; left:3px; top:3px; width:24px; height:24px; box-sizing:border-box; border-radius:50%;
               background:var(--c); border:2px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.35); }
   .veh .arr { position:absolute; left:3px; top:3px; width:24px; height:24px; }
-  .veh .arr::before { content:''; position:absolute; left:7px; top:5px; width:0; height:0;
-                      border-left:5px solid transparent; border-right:5px solid transparent; border-bottom:11px solid #fff;
-                      border-radius:2px; }
+  /* Стрелка навигатора: острый нос вперёд, выемка сзади — сразу видно, где перед, а где зад. */
+  .veh .arr::before { content:''; position:absolute; left:6px; top:5px; width:12px; height:13px; background:#fff;
+                      clip-path:polygon(50% 0, 100% 100%, 50% 72%, 0 100%); }
   .veh .stop { position:absolute; left:12px; top:12px; width:6px; height:6px; border-radius:50%; background:#fff; }
   .veh .tag { position:absolute; left:23px; top:-6px; min-width:18px; height:16px; padding:0 4px; box-sizing:border-box;
               border-radius:8px; background:#fff; color:var(--c); border:1.5px solid var(--c);
