@@ -243,6 +243,45 @@ object AlertTexts {
     fun notification(state: AlertState, lang: AppLanguage): String =
         "${announced(state.kindCode, lang)}, ${dot(state.level)} ${level(state.level, lang)}. ${advice(lang)}"
 
+    // Уведомления в духе официального приложения «Повітряна тривога»: коротко, где и что делать.
+
+    /** «🔴 Повітряна тривога!» */
+    fun startTitle(state: AlertState, lang: AppLanguage): String = "${dot(state.level)} ${kind(state.kindCode, lang)}!"
+
+    /** «Полтавський район. Негайно прямуйте до найближчого укриття!» (+ уровень, если жёлтый). */
+    fun startText(state: AlertState, lang: AppLanguage): String = buildString {
+        append(where(state.place, lang))
+        append(lang.tr("Немедленно пройдите в ближайшее укрытие!", "Негайно прямуйте до найближчого укриття!"))
+        if (state.level == AlertLevel.YELLOW) append(" ").append(lang.tr("Жёлтый уровень опасности.", "Жовтий рівень небезпеки."))
+    }
+
+    /** Смена уровня во время тревоги. */
+    fun levelTitle(state: AlertState, lang: AppLanguage): String = dot(state.level) + " " + when (state.level) {
+        AlertLevel.RED -> lang.tr("Уровень опасности повышен до красного", "Рівень небезпеки підвищено до червоного")
+        AlertLevel.YELLOW -> lang.tr("Уровень опасности снижен до жёлтого", "Рівень небезпеки знижено до жовтого")
+    }
+
+    fun levelText(state: AlertState, lang: AppLanguage): String =
+        where(state.place, lang) + kind(state.kindCode, lang) + lang.tr(" продолжается. Оставайтесь в укрытии.", " триває. Залишайтеся в укритті.")
+
+    /** «🟢 Відбій тривоги» */
+    fun endTitle(lang: AppLanguage): String = "🟢 " + lang.tr("Отбой тревоги", "Відбій тривоги")
+
+    /** «Відбій повітряної тривоги: Полтавський район. Будьте обережні!» */
+    fun endText(kindCode: String?, ukPlace: String?, lang: AppLanguage): String = buildString {
+        append(
+            when (kindCode) {
+                null, "", "air_raid" -> lang.tr("Отбой воздушной тревоги", "Відбій повітряної тривоги")
+                else -> lang.tr("Отбой: ", "Відбій: ") + kind(kindCode, lang).lowercase()
+            }
+        )
+        if (!ukPlace.isNullOrBlank()) append(": ").append(place(ukPlace, lang))
+        append(". ").append(lang.tr("Будьте осторожны!", "Будьте обережні!"))
+    }
+
+    private fun where(ukPlace: String, lang: AppLanguage): String =
+        if (ukPlace.isBlank()) "" else place(ukPlace, lang) + ". "
+
     /** Короткая строка «Повітряна тривога · Полтавська область · з 11:23». */
     fun line(code: String, ukPlace: String, since: String?, lang: AppLanguage): String = buildString {
         append(kind(code, lang)).append(" · ").append(place(ukPlace, lang))

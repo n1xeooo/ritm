@@ -11,6 +11,8 @@ object RitmNotifications {
     private const val CHANNEL_REMINDERS = "ritm_reminders"
     private const val CHANNEL_CHANGES = "ritm_changes"
     private const val CHANNEL_ALERTS = "ritm_alerts"
+    private const val CHANNEL_ALERTS_SINGLE = "ritm_alerts_single"
+    private const val CHANNEL_ALERTS_SILENT = "ritm_alerts_silent"
     private const val CHANNEL_CITY = "ritm_city"
     private const val CHANNEL_EMERGENCY = "ritm_emergency"
     private const val CHANNEL_UPDATES = "ritm_updates"
@@ -35,10 +37,21 @@ object RitmNotifications {
         showReminder(context, id, title, text, stringsFor(RitmStorage(context).language))
     }
 
-    /** Воздушная тревога — отдельный канал: его можно настроить отдельно от напоминаний о свете. */
-    fun showAlert(context: Context, id: Int, title: String, text: String) {
-        val nm = ensureChannels(context, stringsFor(RitmStorage(context).language))
-        notify(context, nm, CHANNEL_ALERTS, id, title, text)
+    /**
+     * Воздушная тревога — по выбранному способу: три вибрации, одна или беззвучно.
+     * Вибрацию канала Android после создания менять не даёт, поэтому на каждый способ — свой канал.
+     * Отбой спокойнее: одна вибрация (или беззвучно, если так выбрано).
+     */
+    fun showAlert(context: Context, id: Int, title: String, text: String, end: Boolean = false, relay: Boolean = true) {
+        val storage = RitmStorage(context)
+        val nm = ensureChannels(context, stringsFor(storage.language))
+        val mode = AlertSound.of(storage.alertSound)
+        val channel = when {
+            mode == AlertSound.SILENT -> CHANNEL_ALERTS_SILENT
+            end || mode == AlertSound.SINGLE -> CHANNEL_ALERTS_SINGLE
+            else -> CHANNEL_ALERTS
+        }
+        notify(context, nm, channel, id, title, text, relay)
     }
 
     /** Новости и новые сеансы кино — негромкий канал «Город». */
@@ -137,7 +150,7 @@ object RitmNotifications {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ALERTS,
-                l.tr("Воздушная тревога", "Повітряна тривога", "Air raid alert", "Luftalarm", "空襲警報", "إنذار غارة جوية", "אזעקת התקפה אווירית"),
+                l.tr("Тревога: три вибрации", "Тривога: три вібрації"),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = l.tr(
@@ -151,6 +164,30 @@ object RitmNotifications {
                 )
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 500, 250, 500, 250, 500)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ALERTS_SINGLE,
+                l.tr("Тревога: одна вибрация", "Тривога: одна вібрація"),
+                NotificationManager.IMPORTANCE_HIGH
+            ).apply {
+                description = l.tr("Тревога одной вибрацией; так же приходит отбой", "Тривога однією вібрацією; так само надходить відбій")
+                enableVibration(true)
+                vibrationPattern = longArrayOf(0, 600)
+                lockscreenVisibility = Notification.VISIBILITY_PUBLIC
+            }
+        )
+        nm.createNotificationChannel(
+            NotificationChannel(
+                CHANNEL_ALERTS_SILENT,
+                l.tr("Тревога: беззвучно", "Тривога: беззвучно"),
+                NotificationManager.IMPORTANCE_DEFAULT
+            ).apply {
+                description = l.tr("Только уведомление — без звука и вибрации", "Лише сповіщення — без звуку й вібрації")
+                setSound(null, null)
+                enableVibration(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
             }
         )
@@ -205,7 +242,8 @@ object RitmNotifications {
         channelId: String,
         id: Int,
         title: String,
-        text: String
+        text: String,
+        relay: Boolean = true
     ) {
         val launchIntent = Intent(context, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
@@ -226,10 +264,19 @@ object RitmNotifications {
             .build()
         nm.notify(id, notification)
         // Важное о свете и тревогах — ещё и в Telegram, если пользователь подключил своего бота.
-        if (channelId in TELEGRAM_CHANNELS) TelegramRelay.enqueue(context, title, text)
+        if (relay && channelId in TELEGRAM_CHANNELS) TelegramRelay.enqueue(context, title, text)
     }
 
     /** Какие уведомления дублировать в Telegram: о свете, графике, аварийных и тревогах (не новости). */
-    private val TELEGRAM_CHANNELS = setOf(CHANNEL_REMINDERS, CHANNEL_CHANGES, CHANNEL_EMERGENCY, CHANNEL_ALERTS)
+    private val TELEGRAM_CHANNELS = setOf(CHANNEL_REMINDERS, CHANNEL_CHANGES, CHANNEL_EMERGENCY, CHANNEL_ALERTS, CHANNEL_ALERTS_SINGLE, CHANNEL_ALERTS_SILENT)
 }
 
+
+/** Как уведомлять о тревоге. */
+enum class AlertSound(val key: String) {
+    TRIPLE("triple"), SINGLE("single"), SILENT("silent");
+
+    companion object {
+        fun of(key: String?): AlertSound = entries.firstOrNull { it.key == key } ?: TRIPLE
+    }
+}

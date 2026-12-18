@@ -34,19 +34,24 @@ object AlertsWatch {
         val fresh = fetch(lang) ?: return@withLock null
         val wasActive = storage.lastAlertActive
         val wasLevel = storage.lastAlertLevel
+        val wasKind = storage.lastAlertKind
+        val wasPlace = storage.lastAlertPlace
         storage.lastAlertActive = fresh.active
         storage.lastAlertLevel = if (fresh.active) fresh.level.name else null
+        if (fresh.active) {
+            storage.lastAlertKind = fresh.kindCode
+            storage.lastAlertPlace = fresh.place
+        }
         if (storage.notifyAlerts) {
             when {
-                fresh.active && (!wasActive || wasLevel != fresh.level.name) -> RitmNotifications.showAlert(
-                    context, ALERT_NOTIFICATION_ID,
-                    lang.tr("Тревога в Полтаве", "Тривога у Полтаві"),
-                    AlertTexts.notification(fresh, lang)
+                fresh.active && !wasActive -> RitmNotifications.showAlert(
+                    context, ALERT_NOTIFICATION_ID, AlertTexts.startTitle(fresh, lang), AlertTexts.startText(fresh, lang)
+                )
+                fresh.active && wasLevel != fresh.level.name -> RitmNotifications.showAlert(
+                    context, ALERT_NOTIFICATION_ID, AlertTexts.levelTitle(fresh, lang), AlertTexts.levelText(fresh, lang)
                 )
                 !fresh.active && wasActive -> RitmNotifications.showAlert(
-                    context, ALERT_NOTIFICATION_ID,
-                    lang.tr("Отбой тревоги в Полтаве", "Відбій тривоги у Полтаві"),
-                    lang.tr("Опасность миновала. Берегите себя.", "Небезпека минула. Бережіть себе.")
+                    context, ALERT_NOTIFICATION_ID, AlertTexts.endTitle(lang), AlertTexts.endText(wasKind, wasPlace, lang), end = true
                 )
             }
         }

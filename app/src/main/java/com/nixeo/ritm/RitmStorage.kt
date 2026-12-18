@@ -182,6 +182,19 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean("last_alert_active", false)
         set(v) = prefs.edit().putBoolean("last_alert_active", v).apply()
 
+    /** Как уведомлять о тревоге: triple / single / silent (см. AlertSound). */
+    var alertSound: String
+        get() = prefs.getString("alert_sound", "triple") ?: "triple"
+        set(v) = prefs.edit().putString("alert_sound", v).apply()
+
+    /** Вид и место последней тревоги — для текста отбоя. */
+    var lastAlertKind: String?
+        get() = prefs.getString("last_alert_kind", null)
+        set(v) = prefs.edit().putString("last_alert_kind", v).apply()
+    var lastAlertPlace: String?
+        get() = prefs.getString("last_alert_place", null)
+        set(v) = prefs.edit().putString("last_alert_place", v).apply()
+
     /** Уровень тревоги при прошлой проверке (RED/YELLOW) — чтобы сообщить о смене уровня один раз. */
     var lastAlertLevel: String?
         get() = prefs.getString("last_alert_level", null)

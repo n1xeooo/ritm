@@ -219,7 +219,7 @@ fun SettingsScreen(
         if (show("n_alerts")) item(key = "n_alerts") {
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги", "Тривоги"))
-                // Честно: push-сервера нет — в открытом приложении проверка каждые 20 с, в фоне — раз в ~15 мин.
+                // Push-сервера нет: на экране проверка каждые 20 с, в фоне (живая служба) — каждые 30 с.
                 SettingSwitch(
                     RitmIcon.WARNING,
                     t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
@@ -228,6 +228,30 @@ fun SettingsScreen(
                     vm::updateNotifyAlerts
                 )
                 if (vm.notifyAlerts) {
+                    Text(
+                        lang.tr("Как уведомлять", "Як сповіщати"),
+                        color = c.textSecondary, fontSize = 13.sp,
+                        modifier = Modifier.padding(start = 34.dp, top = 2.dp)
+                    )
+                    Spacer(Modifier.height(6.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 34.dp)) {
+                        listOf(
+                            AlertSound.TRIPLE to lang.tr("3 вибрации", "3 вібрації"),
+                            AlertSound.SINGLE to lang.tr("1 вибрация", "1 вібрація"),
+                            AlertSound.SILENT to lang.tr("Беззвучно", "Беззвучно")
+                        ).forEach { (mode, label) ->
+                            Chip(label, vm.alertSound == mode, { vm.updateAlertSound(mode) }, Modifier.weight(1f))
+                        }
+                    }
+                    Text(
+                        when (vm.alertSound) {
+                            AlertSound.TRIPLE -> lang.tr("Звук и три длинные вибрации. Отбой — одной.", "Звук і три довгі вібрації. Відбій — однією.")
+                            AlertSound.SINGLE -> lang.tr("Звук и одна вибрация — и для тревоги, и для отбоя.", "Звук і одна вібрація — і для тривоги, і для відбою.")
+                            AlertSound.SILENT -> lang.tr("Только уведомление в шторке, без звука и вибрации.", "Лише сповіщення в шторці, без звуку й вібрації.")
+                        },
+                        color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp,
+                        modifier = Modifier.padding(start = 34.dp, top = 6.dp, bottom = 4.dp)
+                    )
                     SettingSwitch(
                         RitmIcon.CLOCK,
                         lang.tr("Сразу, даже когда «Ритм» закрыт", "Одразу, навіть коли «Ритм» закритий"),

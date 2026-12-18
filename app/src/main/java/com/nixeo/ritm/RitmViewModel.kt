@@ -373,6 +373,22 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         storage.notifyTomorrowSummary = enabled
     }
 
+    var alertSound by mutableStateOf(AlertSound.of(storage.alertSound))
+        private set
+
+    /** Способ уведомления о тревоге; сразу показываем пример — так понятно, как это будет. */
+    fun updateAlertSound(mode: AlertSound) {
+        alertSound = mode
+        storage.alertSound = mode.key
+        val lang = language
+        RitmNotifications.showAlert(
+            getApplication(), ALERT_NOTIFICATION_ID,
+            lang.tr("ТЕСТ · ", "ТЕСТ · ") + AlertTexts.startTitle(testAlert(), lang),
+            lang.tr("Так будет приходить тревога. ", "Так надходитиме тривога. ") + AlertTexts.startText(testAlert(), lang),
+            relay = false // пример — только на этот телефон, не в Telegram
+        )
+    }
+
     fun updateBackgroundAlerts(enabled: Boolean) {
         backgroundAlerts = enabled
         storage.backgroundAlerts = enabled
@@ -994,8 +1010,9 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             RitmNotifications.showAlert(
                 getApplication(),
                 ALERT_NOTIFICATION_ID,
-                lang.tr("ТЕСТ · Тревога в Полтаве", "ТЕСТ · Тривога у Полтаві", "TEST · Alert in Poltava", "TEST · Alarm in Poltawa", "テスト · ポルタヴァで警報", "اختبار · إنذار في بولتافا", "בדיקה · אזעקה בפולטבה"),
-                AlertTexts.notification(testAlert(), lang)
+                lang.tr("ТЕСТ · ", "ТЕСТ · ") + AlertTexts.startTitle(testAlert(), lang),
+                AlertTexts.startText(testAlert(), lang),
+                relay = false
             )
         }
     }
