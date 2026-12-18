@@ -140,6 +140,15 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { vm.cityPollingLoop() }
         }
+        // График, пока приложение на экране: сразу при возврате и дальше каждые 2 минуты (сайт облэнерго без лимита).
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    if (vm.autoSyncEnabled && System.currentTimeMillis() - vm.lastSyncAtMs >= 2 * 60_000L) vm.runSync()
+                    kotlinx.coroutines.delay(30_000L)
+                }
+            }
+        }
 
         // Датчик света дома — живая подписка, пока приложение на экране: сообщение приходит в ту же секунду.
         lifecycleScope.launch {

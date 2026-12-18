@@ -437,7 +437,8 @@ class PowerSensorService : Service() {
 /**
  * Живая связь в фоне, даже когда «Ритм» закрыт (Android требует для этого тихое уведомление):
  *  - датчик света дома — одно соединение с ntfy, о свете узнаём за секунды;
- *  - воздушные тревоги — проверка каждые 30 с; пока отчёт не менялся, сервер отвечает пустым 304.
+ *  - воздушные тревоги — проверка каждые 30 с; пока отчёт не менялся, сервер отвечает пустым 304;
+ *  - график — каждые 5 минут с сайта облэнерго (если включено автообновление).
  * Каждая часть включается своим переключателем; если обе выключены — служба останавливается.
  */
 class SensorWatchService : Service() {
@@ -445,6 +446,7 @@ class SensorWatchService : Service() {
     private var job: kotlinx.coroutines.Job? = null
     private var jobTopic: String? = null
     private var alertsJob: kotlinx.coroutines.Job? = null
+    private var scheduleJob: kotlinx.coroutines.Job? = null
     private var last: SensorState? = null
     private var alert: AlertState? = null
 
@@ -503,6 +505,18 @@ class SensorWatchService : Service() {
             alertsJob = null
             alert = null
         }
+        // График: пока служба на связи — обновление каждые 5 минут с сайта облэнерго (без лимита запросов).
+        if (storage.autoSyncEnabled && scheduleJob == null) {
+            scheduleJob = scope.launch {
+                while (true) {
+                    kotlinx.coroutines.delay(SCHEDULE_PERIOD_MS)
+                    runCatching { RitmSyncWorker.runOnce(this@SensorWatchService) }
+                }
+            }
+        } else if (!storage.autoSyncEnabled) {
+            scheduleJob?.cancel()
+            scheduleJob = null
+        }
         refreshNotification()
         return START_STICKY
     }
@@ -560,6 +574,7 @@ class SensorWatchService : Service() {
         private const val CHANNEL = "ritm_sensor_watch"
         private const val NOTIFICATION_ID = 4602
         private const val ALERTS_PERIOD_MS = 30_000L
+        private const val SCHEDULE_PERIOD_MS = 5 * 60_000L
 
         private fun sensorTopic(storage: RitmStorage): String? =
             HomeSensor.watchTopic(storage)?.takeIf { HomeSensor.watchLive(storage) }

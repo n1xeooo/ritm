@@ -43,7 +43,13 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
     fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
     return listOf(
         DataSource(
-            t("Графики отключений света", "Графіки відключень світла", "Power outage schedules", "Abschaltpläne", "停電スケジュール", "جداول انقطاع الكهرباء", "לוחות הפסקות חשמל"),
+            lang.tr("Графики отключений света", "Графіки відключень світла"),
+            lang.tr("АТ «Полтаваоблэнерго» · poe.pl.ua", "АТ «Полтаваобленерго» · poe.pl.ua"),
+            "https://www.poe.pl.ua/disconnection/power-outages/",
+            lang.tr("Официальный график, проверка каждые 5 минут (на экране — каждые 2).", "Офіційний графік, перевірка кожні 5 хвилин (на екрані — кожні 2).")
+        ),
+        DataSource(
+            t("Запасной источник графиков", "Запасне джерело графіків", "Power outage schedules", "Abschaltpläne", "停電スケジュール", "جداول انقطاع الكهرباء", "לוחות הפסקות חשמל"),
             "«Лапки Світла» · api.lapka.help",
             com.nixeo.ritm.lapka.LapkaApi.BASE_URL,
             t("Сводят графики операторов в одном месте.", "Зводять графіки операторів в одному місці.", "Collects operator schedules in one place.", "Bündelt die Pläne der Netzbetreiber an einem Ort.", "電力会社のスケジュールを一か所にまとめます。", "يجمع جداول المشغّلين في مكان واحد.", "מרכז את לוחות הזמנים של חברות החשמל במקום אחד.")

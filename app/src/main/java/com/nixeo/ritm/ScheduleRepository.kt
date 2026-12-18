@@ -3,6 +3,7 @@ package com.nixeo.ritm
 import android.content.Context
 import com.nixeo.ritm.lapka.LapkaApi
 import com.nixeo.ritm.lapka.LapkaApiKeyStore
+import com.nixeo.ritm.lapka.LapkaLoadResult
 import com.nixeo.ritm.lapka.LapkaScheduleMapper
 import com.nixeo.ritm.lapka.LapkaScheduleRepository
 import java.time.Instant
@@ -10,7 +11,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Источник графика: Lapka API (плюс локальный демо-режим для ознакомления). */
+/** Источник графика: сайт АТ «Полтаваобленерго», запасной — Lapka API (плюс демо-режим для ознакомления). */
 object ScheduleRepository {
 
     data class SyncResult(
@@ -71,24 +72,12 @@ object ScheduleRepository {
         }
 
         val realCurrent = current.filterNot { it.isDemo }
+        if (realCurrent.size != current.size) storage.saveVersions(realCurrent)
+        // «Лапка» — запасной источник; без ключа работаем только с сайтом облэнерго.
         val key = resolveApiKey(context)
-        if (key.isBlank()) {
-            if (realCurrent.size != current.size) storage.saveVersions(realCurrent)
-            val msg = strings.tr(
-                "Не задан API-ключ: укажите в настройках или включите демо-режим",
-                "Не задано API-ключ: вкажіть у налаштуваннях або увімкніть демо-режим",
-                "No API key: add one in settings or turn on demo mode",
-                "Kein API-Schlüssel: in den Einstellungen eintragen oder Demo-Modus einschalten",
-                "APIキーがありません。設定で追加するか、デモモードをオンにしてください",
-                "لا يوجد مفتاح API: أضفه في الإعدادات أو فعّل الوضع التجريبي",
-                "אין מפתח API: הוסיפו בהגדרות או הפעילו מצב הדגמה"
-            )
-            return SyncResult(realCurrent, msg, false)
-        }
-
-        val repo = LapkaScheduleRepository(context, LapkaApi(apiKeyProvider = { key }))
+        val repo = key.takeIf { it.isNotBlank() }?.let { LapkaScheduleRepository(context, LapkaApi(apiKeyProvider = { it })) }
         val load = try {
-            repo.refresh(queue)
+            loadSchedule(repo, queue, isMain = queue == storage.selectedQueue)
         } catch (e: Exception) {
             return SyncResult(realCurrent, friendlySyncError(e, strings.lang), false)
         }
@@ -132,6 +121,45 @@ object ScheduleRepository {
             )
         }
     }
+
+    /**
+     * Откуда брать график:
+     *  1) сайт АТ «Полтаваобленерго» — официальный, без ключа и лимита, его можно проверять часто;
+     *  2) «Лапка» — если сайт не ответил; и раз в час по основной очереди, чтобы не пропустить аварийные
+     *     отключения (сайт облэнерго в аварийном режиме может показывать обычный график). У ключа «Лапки»
+     *     общий суточный лимит запросов на всех пользователей, поэтому без нужды её не спрашиваем.
+     */
+    private suspend fun loadSchedule(repo: LapkaScheduleRepository?, queue: String, isMain: Boolean): LapkaLoadResult {
+        val now = java.time.ZonedDateTime.now(KYIV_ZONE)
+        val today = now.toLocalDate()
+        val poeToday = PoeSchedule.day(today)
+        val poeTomorrow = if (poeToday != null) PoeSchedule.day(today.plusDays(1)) else null
+
+        val cached = repo?.getCached(queue)
+        val nowMs = System.currentTimeMillis()
+        val lapkaDue = repo != null &&
+            (poeToday == null || (isMain && nowMs - (cached?.lastCheckedAtMs ?: 0L) >= LAPKA_CHECK_MS))
+        val lapka = if (lapkaDue) runCatching { repo!!.refresh(queue) }.getOrNull() ?: cached else cached
+        val lapkaToday = lapka?.takeIf { it.schedule.today.dateIso == today.toString() }
+
+        // Аварийный режим по всей области (по свежей проверке «Лапки») важнее обычного графика.
+        // Местные аварии («локальні аварійні відключення») график не отменяют — показываем его.
+        if (lapkaToday != null && lapkaToday.schedule.isEmergency && lapkaToday.schedule.emergencyScope != "local" &&
+            nowMs - lapkaToday.lastCheckedAtMs < 2 * LAPKA_CHECK_MS) {
+            return lapkaToday
+        }
+        val poe = poeToday?.let { PoeSchedule.toSchedule(queue, it, poeTomorrow, now) }
+        if (poe != null) {
+            // Завтрашний облэнерго ещё не выложил, а у «Лапки» он уже есть — берём его.
+            val schedule = if (poe.tomorrow == null && lapkaToday?.schedule?.tomorrow != null) {
+                poe.copy(tomorrow = lapkaToday.schedule.tomorrow)
+            } else poe
+            return LapkaLoadResult(schedule, fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs)
+        }
+        return lapka ?: throw IllegalStateException("Сайт облэнерго не відповів, а збереженого графіка немає")
+    }
+
+    private const val LAPKA_CHECK_MS = 60 * 60_000L
 
     /**
      * Основная очередь и все места. Итог — по основной очереди (её график главный), а версии —
