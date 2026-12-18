@@ -606,7 +606,8 @@ fun SettingsScreen(
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),
-                    t("Примерно раз в 15 минут, когда есть интернет", "Приблизно раз на 15 хвилин, коли є інтернет", "About every 15 minutes when online", "Etwa alle 15 Minuten bei Internetverbindung", "オンライン時に約15分ごと", "كل 15 دقيقة تقريبًا عند الاتصال", "בערך כל 15 דקות כשיש אינטרנט"),
+                    (if (vm.liveService) lang.tr("С сайта облэнерго каждые 5 минут, на экране — каждые 2", "Із сайту обленерго кожні 5 хвилин, на екрані — кожні 2")
+                    else lang.tr("Примерно раз в 15 минут (чаще — со службой «Ритм на связи»), на экране — каждые 2", "Приблизно раз на 15 хвилин (частіше — зі службою «Ритм на зв'язку»), на екрані — кожні 2")),
                     vm.autoSyncEnabled,
                     vm::setAutoSync
                 )
@@ -1119,8 +1120,17 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
             MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),
                 "${vm.language.displayName} · $theme") { onOpenSection("appearance") }
             MenuDivider()
+            // Живая подпись: когда график последний раз обновился и обновляется ли сам.
+            val synced = vm.lastSyncAtMs.takeIf { it > 0 }?.let {
+                val t = java.time.Instant.ofEpochMilli(it).atZone(KYIV_ZONE)
+                val time = "%02d:%02d".format(t.hour, t.minute)
+                if (t.toLocalDate() == java.time.LocalDate.now(KYIV_ZONE)) lang.tr("обновлён в $time", "оновлено о $time")
+                else lang.tr("обновлён %02d.%02d", "оновлено %02d.%02d").format(t.dayOfMonth, t.monthValue)
+            } ?: lang.tr("ещё не обновлялся", "ще не оновлювався")
             MenuRow(RitmIcon.REFRESH, settingsSectionTitle("data", lang),
-                lang.tr("Автообновление и источник графика", "Автооновлення та джерело графіка")) { onOpenSection("data") }
+                synced.replaceFirstChar { it.uppercase() } + " · " +
+                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("сам каждые 5 мин", "сам кожні 5 хв") else lang.tr("сам раз в ~15 мин", "сам раз на ~15 хв")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
+            ) { onOpenSection("data") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.EYE, settingsSectionTitle("about", lang),

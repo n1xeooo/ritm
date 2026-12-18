@@ -376,6 +376,10 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     var alertSound by mutableStateOf(AlertSound.of(storage.alertSound))
         private set
 
+    /** Работает ли служба «Ритм на связи» (тревоги в фоне или датчик) — с ней график обновляется каждые 5 минут. */
+    val liveService: Boolean
+        get() = (notifyAlerts && backgroundAlerts) || (watchTopic != null && watchLive)
+
     /** Способ уведомления о тревоге; сразу показываем пример — так понятно, как это будет. */
     fun updateAlertSound(mode: AlertSound) {
         alertSound = mode
