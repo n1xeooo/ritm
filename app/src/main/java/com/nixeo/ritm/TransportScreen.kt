@@ -459,16 +459,13 @@ private fun transportMapHtml(lang: AppLanguage, dark: Boolean): String {
   .p { font-size:13px; line-height:1.45; }
   .p b { font-size:15px; display:block; margin-bottom:2px; }
   .p span { color:var(--sub); }
-  /* Машина — скруглённая табличка с номером; маленькая стрелка вокруг неё показывает, куда едет. */
-  .veh { width:44px; height:44px; position:relative; }
-  .veh .dir { position:absolute; left:0; top:0; width:44px; height:44px; }
-  .veh .dir::before { content:''; position:absolute; left:15px; top:0; width:0; height:0;
-                      border-left:7px solid transparent; border-right:7px solid transparent; border-bottom:9px solid var(--c);
-                      filter:drop-shadow(0 -1px 0 #fff) drop-shadow(0 1px 2px rgba(0,0,0,.35)); }
-  .veh .badge { position:absolute; left:50%; top:50%; transform:translate(-50%,-50%); min-width:26px; height:26px;
-                padding:0 5px; box-sizing:border-box; border-radius:8px; background:var(--c); border:2px solid #fff;
-                color:#fff; text-align:center; font:700 13px/22px system-ui, Roboto, sans-serif;
-                box-shadow:0 2px 6px rgba(0,0,0,.35); white-space:nowrap; }
+  /* Машина — «капля» с номером: острый кончик смотрит туда, куда едет; без направления — просто круг. */
+  .veh { width:36px; height:36px; position:relative; }
+  .veh .drop { position:absolute; left:7px; top:7px; width:22px; height:22px; box-sizing:border-box;
+               background:var(--c); border:2px solid #fff; box-shadow:0 1px 5px rgba(0,0,0,.32); }
+  .veh .num { position:absolute; left:0; top:0; width:36px; height:36px; color:#fff; text-align:center;
+              font:700 11px/36px system-ui, Roboto, sans-serif; letter-spacing:-.2px; white-space:nowrap; }
+  .veh .num.s { font-size:9.5px; }
 </style>
 </head><body class="__THEME__">
 <div id="map"></div>
@@ -619,12 +616,14 @@ function drawCars(list) {
     var rot = Math.round(heading || 0);
     var icon = L.divIcon({
       className: '',
-      iconSize: [44, 44],
-      iconAnchor: [22, 22],
-      popupAnchor: [0, -16],
+      iconSize: [36, 36],
+      iconAnchor: [18, 18],
+      popupAnchor: [0, -14],
+      // Острый угол квадрата со скруглёнными остальными — это кончик капли; изначально он смотрит
+      // на северо-запад (315°), поэтому поворот = курс + 45°.
       html: '<div class="veh" style="--c:' + colorOf(r) + '">' +
-            (hasDir ? '<div class="dir" style="transform:rotate(' + rot + 'deg)"></div>' : '') +
-            '<div class="badge">' + esc(num) + '</div></div>'
+            '<div class="drop" style="' + (hasDir ? 'border-radius:0 50% 50% 50%;transform:rotate(' + (rot + 45) + 'deg)' : 'border-radius:50%') + '"></div>' +
+            '<div class="num' + (String(num).length > 2 ? ' s' : '') + '">' + esc(num) + '</div></div>'
     });
     var board = String(r.CarName || '').split('_pt').join('');
     var when = r.Timestamp ? hhmmss(new Date(r.Timestamp * 1000)) : '';
