@@ -73,3 +73,31 @@ The **licensor** is the individual or entity offering these terms, and the **sof
 **Your licenses** are all the licenses granted to you for the software under these terms.
 
 **Use** means anything you do with the software requiring one of your licenses.
+
+---
+
+# Additional Terms
+
+These additional terms supplement the PolyForm Noncommercial License 1.0.0 above and apply to the software «Ритм» (Rytm) by nixeo. If an additional term conflicts with the license above, the additional term applies. Breaking any additional term counts as a violation of the license terms.
+
+## Attribution for Derivative Works and Forks
+
+Any fork, modified version, or other software that uses this software or any substantial part of it as its basis must state clearly and visibly that it is based on «Ритм» by nixeo, with a link to <https://github.com/n1xeooo/ritm>. The statement must appear in the project description (for example, the README) and, if the derivative software has a user interface, in an "About" section or equivalent screen.
+
+## No Religious or Ideological Association
+
+No one may associate, attribute, or present this software, its author, or any version of it as connected to, endorsing, or representing any religion, religious organization, political party, political movement, or ideology. This includes using the software, its name, or its interface to promote such a religion, organization, movement, or ideology. This term does not limit the personal beliefs of any user.
+
+---
+
+# Додаткові умови (українською)
+
+Ці додаткові умови доповнюють ліцензію PolyForm Noncommercial License 1.0.0, наведену вище, і стосуються програми «Ритм» автора nixeo. Якщо додаткова умова суперечить ліцензії вище, застосовується додаткова умова. Порушення будь-якої з додаткових умов вважається порушенням умов ліцензії. У разі розбіжностей між англійським і українським текстом переважає англійський.
+
+## Зазначення авторства для похідних робіт і форків
+
+Будь-який форк, змінена версія чи інша програма, створена на основі цієї програми або її істотної частини, повинна чітко й помітно зазначати, що вона створена на основі «Ритму» автора nixeo, з посиланням на <https://github.com/n1xeooo/ritm>. Це зазначення має бути в описі проєкту (наприклад, у README), а якщо похідна програма має інтерфейс користувача — також у розділі «Про застосунок» або на рівноцінному екрані.
+
+## Заборона пов'язувати з релігією чи ідеологією
+
+Забороняється пов'язувати, приписувати або представляти цю програму, її автора чи будь-яку її версію як таку, що має стосунок до будь-якої релігії, релігійної організації, політичної партії, політичного руху чи ідеології, підтримує або представляє їх. Це стосується також використання програми, її назви чи інтерфейсу для просування таких релігії, організації, руху чи ідеології. Ця умова не обмежує особистих переконань будь-якого користувача.
