@@ -15,6 +15,10 @@
   <img src="docs/screenshots/compare.png" width="200" alt="Порівняння двох графіків: коли світло є в обох">
   <img src="docs/screenshots/city.png" width="200" alt="Полтава: тривоги й укриття, транспорт, кіно">
 </p>
+<p align="center">
+  <img src="docs/screenshots/transport.png" width="200" alt="Транспорт наживо на мапі: куди їде кожна машина">
+  <img src="docs/screenshots/guide.png" width="200" alt="Знайомство: гід по всіх можливостях">
+</p>
 
 ## Можливості
 
