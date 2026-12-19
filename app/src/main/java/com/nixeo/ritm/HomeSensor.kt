@@ -467,10 +467,7 @@ class SensorWatchService : Service() {
         val storage = RitmStorage(this)
         val topic = sensorTopic(storage)
         val alertsOn = liveAlerts(storage)
-        if (topic == null && !alertsOn) {
-            stopSelf()
-            return START_NOT_STICKY
-        }
+        // Служба работает всегда: объявления автора и график должны приходить и при закрытом «Ритме».
         // Датчик: подключили другой — переподключаемся; выключили — отключаемся.
         if (topic != jobTopic || (topic != null && job == null)) {
             job?.cancel()
@@ -571,6 +568,7 @@ class SensorWatchService : Service() {
                 else -> lang.tr("дома нет света", "удома немає світла")
             } + (s?.battery?.let { b -> if (s.powerOn) " ⚡$b%" else " 🔋$b%" } ?: "")
         }
+        if (parts.isEmpty()) parts += lang.tr("графики и объявления — сразу", "графіки й оголошення — одразу")
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ritm)
             .setContentTitle(lang.tr("«Ритм» на связи", "«Ритм» на зв'язку"))
@@ -596,11 +594,8 @@ class SensorWatchService : Service() {
         fun sync(context: Context) {
             val storage = RitmStorage(context)
             val i = Intent(context, SensorWatchService::class.java)
-            if (sensorTopic(storage) != null || liveAlerts(storage)) {
-                runCatching { context.startForegroundService(i) }
-            } else {
-                context.stopService(i)
-            }
+            // Всегда: без службы в фоне не приходят объявления, а график обновляется лишь раз в ~15 минут.
+            runCatching { context.startForegroundService(i) }
         }
     }
 }
