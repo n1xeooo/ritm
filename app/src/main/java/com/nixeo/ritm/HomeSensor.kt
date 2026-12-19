@@ -438,7 +438,7 @@ class PowerSensorService : Service() {
  * Живая связь в фоне, даже когда «Ритм» закрыт (Android требует для этого тихое уведомление):
  *  - датчик света дома — одно соединение с ntfy, о свете узнаём за секунды;
  *  - воздушные тревоги — проверка каждые 30 с; пока отчёт не менялся, сервер отвечает пустым 304;
- *  - график — раз в минуту из «Лапки» (если включено автообновление).
+ *  - график — раз в 2 минуты из «Лапки» (если включено автообновление).
  * Каждая часть включается своим переключателем; если обе выключены — служба останавливается.
  */
 class SensorWatchService : Service() {
@@ -505,7 +505,7 @@ class SensorWatchService : Service() {
             alertsJob = null
             alert = null
         }
-        // График: пока служба на связи — обновление раз в минуту из «Лапки».
+        // График: пока служба на связи — обновление раз в 2 минуты из «Лапки».
         if (storage.autoSyncEnabled && scheduleJob == null) {
             scheduleJob = scope.launch {
                 while (true) {
@@ -574,7 +574,7 @@ class SensorWatchService : Service() {
         private const val CHANNEL = "ritm_sensor_watch"
         private const val NOTIFICATION_ID = 4602
         private const val ALERTS_PERIOD_MS = 30_000L
-        private const val SCHEDULE_PERIOD_MS = 60_000L
+        private const val SCHEDULE_PERIOD_MS = 2 * 60_000L
 
         private fun sensorTopic(storage: RitmStorage): String? =
             HomeSensor.watchTopic(storage)?.takeIf { HomeSensor.watchLive(storage) }

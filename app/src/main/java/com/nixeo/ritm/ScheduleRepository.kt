@@ -41,15 +41,18 @@ object ScheduleRepository {
     suspend fun sync(
         context: Context,
         storage: RitmStorage,
-        queueOverride: String? = null
+        queueOverride: String? = null,
+        /** Ручное обновление: спросить «Лапку» сразу, мимо минутного кэша. */
+        force: Boolean = false
     ): SyncResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
-        syncOnIo(context, storage, queueOverride)
+        syncOnIo(context, storage, queueOverride, force)
     }
 
     private suspend fun syncOnIo(
         context: Context,
         storage: RitmStorage,
-        queueOverride: String?
+        queueOverride: String?,
+        force: Boolean = false
     ): SyncResult {
         val current = storage.loadVersions()
         val queue = queueOverride?.takeIf { it in ALL_QUEUES } ?: storage.selectedQueue
@@ -77,7 +80,7 @@ object ScheduleRepository {
         val key = resolveApiKey(context)
         val repo = key.takeIf { it.isNotBlank() }?.let { LapkaScheduleRepository(context, LapkaApi(apiKeyProvider = { it })) }
         val load = try {
-            loadSchedule(repo, queue, isMain = queue == storage.selectedQueue)
+            loadSchedule(repo, queue, force)
         } catch (e: Exception) {
             return SyncResult(realCurrent, friendlySyncError(e, strings.lang), false)
         }
@@ -126,11 +129,11 @@ object ScheduleRepository {
      * График — только из «Лапки». Одну очередь спрашиваем не чаще раза в [LAPKA_CHECK_MS] (раз в минуту),
      * в остальное время — кэш. Не ответила — показываем последний сохранённый график.
      */
-    private suspend fun loadSchedule(repo: LapkaScheduleRepository?, queue: String, @Suppress("UNUSED_PARAMETER") isMain: Boolean): LapkaLoadResult {
+    private suspend fun loadSchedule(repo: LapkaScheduleRepository?, queue: String, force: Boolean): LapkaLoadResult {
         val today = java.time.LocalDate.now(KYIV_ZONE)
         val nowMs = System.currentTimeMillis()
         val cached = repo?.getCached(queue)
-        val cacheFresh = cached != null && cached.schedule.today.dateIso == today.toString() &&
+        val cacheFresh = !force && cached != null && cached.schedule.today.dateIso == today.toString() &&
             nowMs - cached.lastCheckedAtMs < LAPKA_CHECK_MS
         if (cacheFresh) return cached!!
         val lapka = if (repo != null) runCatching { repo.refresh(queue) }.getOrNull() else null

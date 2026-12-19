@@ -574,13 +574,14 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
     }
 
-    fun runSync() {
+    /** Обновить график; [force] — по жесту «потянуть вниз»: сразу, мимо минутного кэша. */
+    fun runSync(force: Boolean = false) {
         if (syncing) return
         refreshNews()
         viewModelScope.launch(crashGuard) {
             syncing = true
             try {
-                val result = ScheduleRepository.sync(getApplication(), storage)
+                val result = ScheduleRepository.sync(getApplication(), storage, force = force)
                 syncMessage = result.message
                 versions = result.versions
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {

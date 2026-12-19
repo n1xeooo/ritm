@@ -239,7 +239,7 @@ class MainActivity : ComponentActivity() {
                     }
                     "refresh" -> {
                         vm.selectTab(0)
-                        vm.runSync()
+                        vm.runSync(force = true)
                     }
                 }
                 vm.consumeShortcut()
@@ -324,7 +324,7 @@ class MainActivity : ComponentActivity() {
                                     syncMessage = vm.syncMessage,
                                     lastSyncAtMs = vm.lastSyncAtMs,
                                     demoMode = vm.demoMode,
-                                    onRefresh = vm::runSync,
+                                    onRefresh = { vm.runSync(force = true) },
                                     onSelectQueue = vm::selectQueue,
                                     onOpenQueuePicker = { showQueueSheet = true },
                                     onAddPlace = { showAddPlace = true },
@@ -414,7 +414,7 @@ class MainActivity : ComponentActivity() {
                                 displayMode = vm.displayMode,
                                 selectedDayOffset = vm.dayOffset,
                                 syncing = vm.syncing,
-                                onRefresh = vm::runSync,
+                                onRefresh = { vm.runSync(force = true) },
                                 onDayOffsetChange = vm::selectDayOffset,
                                 reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
                                 favorites = vm.favorites,
