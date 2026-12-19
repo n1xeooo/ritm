@@ -29,3 +29,4 @@ keystore.properties
 # Локальное состояние Android Studio (эмулятор, устройства этого компьютера)
 /.idea/deploymentTargetSelector.xml
 /.idea/deviceManager.xml
+/.idea/deviceHardwareInput.xml
