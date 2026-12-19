@@ -400,13 +400,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         SensorWatchService.sync(getApplication())
     }
 
-    var notifyAnnouncements by mutableStateOf(storage.notifyAnnouncements)
-
-    fun updateNotifyAnnouncements(enabled: Boolean) {
-        notifyAnnouncements = enabled
-        storage.notifyAnnouncements = enabled
-    }
-
     fun updateNotifyNews(enabled: Boolean) {
         notifyNews = enabled
         storage.notifyNews = enabled

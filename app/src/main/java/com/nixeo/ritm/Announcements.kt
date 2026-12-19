@@ -40,7 +40,6 @@ object Announcements {
         if (lastSeen < 0) emptyList() else posts.filter { it.id > lastSeen }
 
     suspend fun check(context: Context, storage: RitmStorage) = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) { lock.withLock {
-        if (!storage.notifyAnnouncements) return@withLock
         val html = runCatching { httpRequest(PREVIEW_URL, accept = "text/html", readTimeoutMs = 12_000) }.getOrNull() ?: return@withLock
         val posts = parse(html)
         val lastSeen = storage.prefs.getLong(KEY_LAST_ID, -1L)
