@@ -190,6 +190,8 @@ class MainActivity : ComponentActivity() {
             var showTransport by remember { mutableStateOf(false) }
             var showAddressFinder by remember { mutableStateOf(false) }
             var showAbout by remember { mutableStateOf(false) }
+            var showGames by rememberSaveable { mutableStateOf(false) }
+            var openGame by remember { mutableStateOf<MiniGame?>(null) }
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
             var showSensor by remember { mutableStateOf(false) }
@@ -288,6 +290,7 @@ class MainActivity : ComponentActivity() {
                             editing = editingOrder,
                             canEdit = vm.tab == 0 || vm.tab == 1,
                             onEditClick = { editingOrder = !editingOrder },
+                            onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
                             onNeedSchedules = vm::syncAllPlaces
                         )
 
@@ -426,6 +429,20 @@ class MainActivity : ComponentActivity() {
                         }
                     }
 
+                    // Мини-игры — по кнопке с геймпадом на главной.
+                    val closeGames = { if (openGame != null) openGame = null else showGames = false }
+                    BackHandler(enabled = showGames) { closeGames() }
+                    AnimatedVisibility(
+                        visible = showGames,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 10 },
+                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
+                    ) {
+                        FullScreenPage(title = openGame.title(strings.lang), onBack = closeGames) {
+                            GamesScreen(openGame) { openGame = it }
+                        }
+                    }
+
                     // Раздел настроек — своим экраном поверх меню.
                     AnimatedVisibility(
                         visible = settingsSection != null,
@@ -561,6 +578,8 @@ private fun Header(
     editing: Boolean,
     canEdit: Boolean,
     onEditClick: () -> Unit,
+    /** Кнопка мини-игр — только на главной (null — не показывать). */
+    onGamesClick: (() -> Unit)? = null,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
     onNeedSchedules: () -> Unit = {}
 ) {
@@ -664,6 +683,15 @@ private fun Header(
             }
         }
 
+        if (onGamesClick != null && !editing) {
+            Spacer(Modifier.width(8.dp))
+            IconChip(
+                icon = RitmIcon.GAMEPAD,
+                selected = false,
+                onClick = onGamesClick,
+                contentDescription = lang.tr("Игры", "Ігри")
+            )
+        }
         // Справа — «Порядок плиток» (настройки теперь вкладкой внизу). В режиме правки — «✓ Готово».
         if (canEdit || editing) {
             Spacer(Modifier.width(8.dp))

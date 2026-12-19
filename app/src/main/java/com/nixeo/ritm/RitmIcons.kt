@@ -69,7 +69,8 @@ enum class RitmIcon {
     KEY,
     GRID,
     PENCIL,
-    FILM
+    FILM,
+    GAMEPAD
 }
 
 private class IconPaths(
@@ -650,6 +651,25 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
             val tip = Path().apply { moveTo(4.6f, 15.2f); lineTo(3.8f, 20.2f); lineTo(8.8f, 19.4f) }
             drawPath(tip, color, style = st)
             drawLine(color, Offset(13.2f, 6.6f), Offset(17.4f, 10.8f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+        }
+
+        // Геймпад — мини-игры.
+        RitmIcon.GAMEPAD -> {
+            val body = Path().apply {
+                moveTo(7.2f, 7.4f); lineTo(16.8f, 7.4f)
+                cubicTo(19.6f, 7.4f, 21.2f, 9.6f, 21.6f, 13.2f)
+                cubicTo(22.0f, 16.6f, 20.6f, 18.4f, 18.8f, 18.4f)
+                cubicTo(17.2f, 18.4f, 16.4f, 16.2f, 15.0f, 15.4f); lineTo(9.0f, 15.4f)
+                cubicTo(7.6f, 16.2f, 6.8f, 18.4f, 5.2f, 18.4f)
+                cubicTo(3.4f, 18.4f, 2.0f, 16.6f, 2.4f, 13.2f)
+                cubicTo(2.8f, 9.6f, 4.4f, 7.4f, 7.2f, 7.4f); close()
+            }
+            drawPath(body, softTint)
+            drawPath(body, color, style = st)
+            drawLine(color, Offset(7.4f, 9.8f), Offset(7.4f, 13.4f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+            drawLine(color, Offset(5.6f, 11.6f), Offset(9.2f, 11.6f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+            drawCircle(color, radius = 1.15f, center = Offset(16.2f, 10.4f))
+            drawCircle(color, radius = 1.15f, center = Offset(18.0f, 12.8f))
         }
 
         // Хлопушка — кино.
