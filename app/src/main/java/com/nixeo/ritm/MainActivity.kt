@@ -140,12 +140,12 @@ class MainActivity : ComponentActivity() {
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) { vm.cityPollingLoop() }
         }
-        // График, пока приложение на экране: сразу при возврате и дальше каждые 2 минуты (сайт облэнерго без лимита).
+        // График, пока приложение на экране: сразу при возврате и дальше раз в минуту.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {
-                    if (vm.autoSyncEnabled && System.currentTimeMillis() - vm.lastSyncAtMs >= 2 * 60_000L) vm.runSync()
-                    kotlinx.coroutines.delay(30_000L)
+                    if (vm.autoSyncEnabled && System.currentTimeMillis() - vm.lastSyncAtMs >= 55_000L) vm.runSync()
+                    kotlinx.coroutines.delay(5_000L)
                 }
             }
         }

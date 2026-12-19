@@ -123,34 +123,22 @@ object ScheduleRepository {
     }
 
     /**
-     * Откуда брать график:
-     *  1) «Лапка» — основной источник. У её ключа общий суточный лимит запросов на всех пользователей,
-     *     поэтому одну очередь спрашиваем не чаще раза в [LAPKA_CHECK_MS], в остальное время — кэш;
-     *  2) сайт АТ «Полтаваобленерго» — запасной, если «Лапка» не ответила и свежего кэша нет.
+     * График — только из «Лапки». Одну очередь спрашиваем не чаще раза в [LAPKA_CHECK_MS] (раз в минуту),
+     * в остальное время — кэш. Не ответила — показываем последний сохранённый график.
      */
     private suspend fun loadSchedule(repo: LapkaScheduleRepository?, queue: String, @Suppress("UNUSED_PARAMETER") isMain: Boolean): LapkaLoadResult {
-        val now = java.time.ZonedDateTime.now(KYIV_ZONE)
-        val today = now.toLocalDate()
+        val today = java.time.LocalDate.now(KYIV_ZONE)
         val nowMs = System.currentTimeMillis()
-
         val cached = repo?.getCached(queue)
         val cacheFresh = cached != null && cached.schedule.today.dateIso == today.toString() &&
             nowMs - cached.lastCheckedAtMs < LAPKA_CHECK_MS
         if (cacheFresh) return cached!!
-
         val lapka = if (repo != null) runCatching { repo.refresh(queue) }.getOrNull() else null
-        if (lapka != null) return lapka
-
-        // «Лапка» не ответила — берём официальный сайт облэнерго.
-        val poeToday = PoeSchedule.day(today)
-        val poe = poeToday?.let {
-            PoeSchedule.toSchedule(queue, it, PoeSchedule.day(today.plusDays(1)), now)
-        }
-        if (poe != null) return LapkaLoadResult(poe, fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs)
-        return cached ?: throw IllegalStateException("«Лапка» і сайт обленерго не відповіли, а збереженого графіка немає")
+        return lapka ?: cached ?: throw IllegalStateException("«Лапка» не відповіла, а збереженого графіка немає")
     }
 
-    private const val LAPKA_CHECK_MS = 15 * 60_000L
+    // Чуть меньше минуты: проверка раз в минуту не пропускается из-за погрешности таймера.
+    private const val LAPKA_CHECK_MS = 55_000L
 
     /**
      * Основная очередь и все места. Итог — по основной очереди (её график главный), а версии —
