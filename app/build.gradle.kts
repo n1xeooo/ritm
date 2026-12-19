@@ -67,9 +67,11 @@ android {
     buildTypes {
         release {
             if (hasReleaseKey) signingConfig = signingConfigs.getByName("release")
-            // Без ужатия R8: полный APK, как в проверенной 1.2.2 (рефлексия библиотек не ломается).
+            // Оптимизация R8 на весь код: APK в несколько раз меньше и быстрее запускается.
+            // Правила для классов, которые библиотеки создают через рефлексию, — в src/main/keepRules.
+            // tools/release.ps1 перед публикацией проверяет запуск релизного APK на эмуляторе.
             optimization {
-                enable = false
+                enable = true
             }
         }
     }
