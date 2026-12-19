@@ -150,6 +150,16 @@ class MainActivity : ComponentActivity() {
             }
         }
 
+        // Объявления автора из Telegram-канала — каждые 10 секунд, пока приложение на экране.
+        lifecycleScope.launch {
+            repeatOnLifecycle(Lifecycle.State.STARTED) {
+                while (true) {
+                    runCatching { Announcements.check(applicationContext, RitmStorage(applicationContext)) }
+                    kotlinx.coroutines.delay(Announcements.POLL_MS)
+                }
+            }
+        }
+
         // Датчик света дома — живая подписка, пока приложение на экране: сообщение приходит в ту же секунду.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {

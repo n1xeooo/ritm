@@ -447,6 +447,7 @@ class SensorWatchService : Service() {
     private var jobTopic: String? = null
     private var alertsJob: kotlinx.coroutines.Job? = null
     private var scheduleJob: kotlinx.coroutines.Job? = null
+    private var announceJob: kotlinx.coroutines.Job? = null
     private var last: SensorState? = null
     private var alert: AlertState? = null
 
@@ -516,6 +517,15 @@ class SensorWatchService : Service() {
         } else if (!storage.autoSyncEnabled) {
             scheduleJob?.cancel()
             scheduleJob = null
+        }
+        // Объявления автора — отдельно и часто: страница Telegram-канала без лимита запросов.
+        if (announceJob == null) {
+            announceJob = scope.launch {
+                while (true) {
+                    runCatching { Announcements.check(this@SensorWatchService, storage) }
+                    kotlinx.coroutines.delay(Announcements.POLL_MS)
+                }
+            }
         }
         refreshNotification()
         return START_STICKY

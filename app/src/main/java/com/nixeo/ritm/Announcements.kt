@@ -16,6 +16,8 @@ data class AnnouncementPost(val id: Long, val text: String, val url: String)
  */
 object Announcements {
     const val CHANNEL = "wf2364"
+    /** Как часто проверять канал (в фоне через службу и пока приложение открыто). */
+    const val POLL_MS = 10_000L
     private const val PREVIEW_URL = "https://t.me/s/$CHANNEL"
     private const val KEY_LAST_ID = "announce_last_id"
     private const val NOTIFICATION_BASE = 7100
@@ -59,12 +61,12 @@ object Announcements {
             RitmNotifications.showAnnouncement(
                 context, NOTIFICATION_BASE, title,
                 l.tr("${fresh.size} новых объявлений", "${fresh.size} нових оголошень") + "\n" + fresh.last().text.ifBlank { "" },
-                "https://t.me/$CHANNEL", strings
+                null, strings
             )
         } else fresh.forEach { p ->
             RitmNotifications.showAnnouncement(
                 context, NOTIFICATION_BASE + (p.id % 1000).toInt(), title,
-                p.text.ifBlank { l.tr("Новое объявление", "Нове оголошення") }, p.url, strings
+                p.text.ifBlank { l.tr("Новое объявление", "Нове оголошення") }, null, strings
             )
         }
     } }

@@ -584,7 +584,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     /** Обновить график; [force] — по жесту «потянуть вниз»: сразу, мимо минутного кэша. */
     fun runSync(force: Boolean = false) {
         if (syncing) return
-        viewModelScope.launch(crashGuard) { runCatching { Announcements.check(getApplication(), storage) } }
         refreshNews()
         viewModelScope.launch(crashGuard) {
             syncing = true
