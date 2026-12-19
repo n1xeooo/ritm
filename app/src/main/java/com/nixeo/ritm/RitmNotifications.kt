@@ -28,6 +28,33 @@ object RitmNotifications {
         notify(context, nm, CHANNEL_UPDATES, UPDATE_NOTIFICATION_ID, title, text)
     }
 
+    /** Пост из канала объявлений; по нажатию открывается пост в Telegram (или приложение, если ссылки нет). */
+    fun showAnnouncement(context: Context, id: Int, title: String, text: String, url: String?, strings: RitmStrings) {
+        val nm = ensureChannels(context, strings)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_ANNOUNCE, strings.lang.tr("Объявления", "Оголошення"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = strings.lang.tr("Сообщения от автора «Ритма»", "Повідомлення від автора «Ритму»")
+            }
+        )
+        val intent = if (!url.isNullOrBlank()) Intent(Intent.ACTION_VIEW, android.net.Uri.parse(url))
+        else Intent(context, MainActivity::class.java)
+        intent.flags = Intent.FLAG_ACTIVITY_NEW_TASK
+        val pi = PendingIntent.getActivity(context, id, intent, PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE)
+        nm.notify(
+            id,
+            Notification.Builder(context, CHANNEL_ANNOUNCE)
+                .setSmallIcon(R.drawable.ic_stat_ritm)
+                .setContentTitle(title)
+                .setContentText(text)
+                .setStyle(Notification.BigTextStyle().bigText(text))
+                .setContentIntent(pi)
+                .setAutoCancel(true)
+                .build()
+        )
+    }
+
+    private const val CHANNEL_ANNOUNCE = "ritm_announcements"
+
     fun areNotificationsEnabled(context: Context): Boolean {
         val nm = context.getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         return nm.areNotificationsEnabled()

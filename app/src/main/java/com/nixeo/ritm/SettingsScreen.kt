@@ -480,6 +480,13 @@ fun SettingsScreen(
                     vm.notifyCinema,
                     vm::updateNotifyCinema
                 )
+                SettingSwitch(
+                    RitmIcon.BELL,
+                    lang.tr("Объявления", "Оголошення"),
+                    lang.tr("Сообщения от автора «Ритма»", "Повідомлення від автора «Ритму»"),
+                    vm.notifyAnnouncements,
+                    vm::updateNotifyAnnouncements
+                )
             }
         }
         if (show("n_test")) item(key = "n_test") {

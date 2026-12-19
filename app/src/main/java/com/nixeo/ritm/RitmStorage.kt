@@ -82,6 +82,11 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean(K_NOTIFY_ALERTS, true)
         set(v) = prefs.edit().putBoolean(K_NOTIFY_ALERTS, v).apply()
 
+    /** Объявления автора из Telegram-канала. */
+    var notifyAnnouncements: Boolean
+        get() = prefs.getBoolean("notify_announcements", true)
+        set(v) = prefs.edit().putBoolean("notify_announcements", v).apply()
+
     /** Новые новости в push-уведомлениях. */
     var notifyNews: Boolean
         get() = prefs.getBoolean(K_NOTIFY_NEWS, false)

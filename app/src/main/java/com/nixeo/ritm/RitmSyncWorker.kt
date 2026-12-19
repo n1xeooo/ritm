@@ -56,6 +56,7 @@ class RitmSyncWorker(context: Context, params: WorkerParameters) : CoroutineWork
             runCatching { MorningSummary.maybeNotify(context, storage) }
             runCatching { HomeSensor.checkAndNotify(context, storage) }
             runCatching { HomeSensor.backupCheck(context, storage) }
+            runCatching { Announcements.check(context, storage) }
             // Новая версия приложения — сам не чаще раза в 6 часов; сбой проверки не мешает графику.
             runCatching { UpdateChecker.checkInBackground(context, storage) }
         }

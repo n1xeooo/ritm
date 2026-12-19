@@ -400,6 +400,13 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         SensorWatchService.sync(getApplication())
     }
 
+    var notifyAnnouncements by mutableStateOf(storage.notifyAnnouncements)
+
+    fun updateNotifyAnnouncements(enabled: Boolean) {
+        notifyAnnouncements = enabled
+        storage.notifyAnnouncements = enabled
+    }
+
     fun updateNotifyNews(enabled: Boolean) {
         notifyNews = enabled
         storage.notifyNews = enabled
@@ -577,6 +584,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     /** Обновить график; [force] — по жесту «потянуть вниз»: сразу, мимо минутного кэша. */
     fun runSync(force: Boolean = false) {
         if (syncing) return
+        viewModelScope.launch(crashGuard) { runCatching { Announcements.check(getApplication(), storage) } }
         refreshNews()
         viewModelScope.launch(crashGuard) {
             syncing = true
