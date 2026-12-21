@@ -74,7 +74,7 @@
 
 | Що | Звідки |
 |---|---|
-| Графіки відключень | [Lapka API](https://api.lapka.help) (щохвилини) |
+| Графіки відключень | [Полтаваобленерго](https://www.poe.pl.ua/disconnection/power-outages/) — офіційний графік (щохвилини); запасне джерело — [Lapka API](https://api.lapka.help) |
 | Пошук черги за адресою | [Полтаваобленерго](https://www.poe.pl.ua) |
 | Повітряні тривоги | [alerts.in.ua](https://alerts.in.ua) |
 | Укриття | Реєстр ДСНС, портал «Полтава Цифрова»; карта © [учасники OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) |
