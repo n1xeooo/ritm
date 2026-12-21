@@ -57,4 +57,24 @@ class PoeScheduleTest {
         assertEquals(LapkaPowerState.OFF, s.today.hourlySlots[16])
         assertNull(s.tomorrow)
     }
+
+    // Случай с телефона автора: вчера «Лапка» сохранила версию «на завтра» (то есть на сегодня) со временем
+    // «из будущего». Свежий график облэнерго всё равно должен показываться на главной.
+    @Test
+    fun freshPoeBeatsYesterdaysFutureVersion() {
+        val day = PoeSchedule.parse(html, date)!!
+        val now = ZonedDateTime.of(2026, 12, 18, 16, 10, 0, 0, KYIV_ZONE)
+        val schedule = PoeSchedule.toSchedule("4.2", day, null, now)!!
+        val nowMs = System.currentTimeMillis()
+        val load = com.nixeo.ritm.lapka.LapkaLoadResult(schedule, fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs)
+        val fresh = com.nixeo.ritm.lapka.LapkaScheduleMapper.toScheduleVersions(load).first()
+        val stale = fresh.copy(
+            dayKey = "tomorrow",
+            queues = mapOf("4.2" to List(48) { SlotState.OUT }),
+            updatedAtEpochMillis = nowMs + 10 * 3600_000L
+        )
+        val mapped = com.nixeo.ritm.lapka.LapkaScheduleMapper.toScheduleVersions(load, listOf(stale))
+        val merged = ScheduleRepository.mergeVersions(mapped, listOf(stale), date)
+        assertEquals(fresh.queues, latestFor(merged, "4.2", date)!!.queues)
+    }
 }

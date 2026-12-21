@@ -127,7 +127,8 @@ object LapkaScheduleMapper {
         // к прежнему виду, а позже сохранена другая версия, например из «Лапки») — сейчас, чтобы показать
         // именно только что полученный график, а не устаревший.
         val latestExisting = existingVersions
-            .filter { !it.isDemo && it.dayKey == dayKey && it.dateLabel == dateLabel && queueId in it.queues }
+            // По дате, а не по dayKey: вчерашний «завтра» — это сегодняшний день, и главный экран выбирает по дате.
+            .filter { !it.isDemo && it.dateLabel == dateLabel && (queueId in it.queues || queueId in it.availableQueues) }
             .maxByOrNull { it.updatedAtEpochMillis }
         val nowMs = System.currentTimeMillis()
         val keepOld = existingMatch?.takeIf { it.updatedAtEpochMillis > 0L && it === latestExisting }?.updatedAtEpochMillis
