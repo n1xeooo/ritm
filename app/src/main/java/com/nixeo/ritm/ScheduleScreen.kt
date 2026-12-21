@@ -346,9 +346,9 @@ private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Un
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
-            .background(ritmTint(0.05f))
-            .padding(4.dp),
+            .clip(RoundedCornerShape(50))
+            .background(c.surface)
+            .padding(5.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
     ) {
         labels.forEachIndexed { i, label ->
@@ -356,18 +356,18 @@ private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Un
             Box(
                 Modifier
                     .weight(1f)
-                    .livePress(RoundedCornerShape(12.dp), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    .livePress(RoundedCornerShape(50), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSelect(i) }, rim = false)
-                    .background(if (active) c.accent.copy(alpha = 0.2f) else Color.Transparent)
-                    
-                    .padding(vertical = 10.dp),
+                    // ABC: выбранный день — тёмная «таблетка».
+                    .background(if (active) ritmInkColor() else Color.Transparent)
+                    .padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center
             ) {
                 Text(
                     label,
-                    color = if (active) c.accent else c.textSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
+                    color = if (active) (if (c.light) Color.White else AbcInk) else c.textSecondary,
+                    fontSize = 14.sp,
+                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal
                 )
             }
         }

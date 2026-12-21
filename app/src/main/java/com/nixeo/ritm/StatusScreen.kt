@@ -290,32 +290,25 @@ fun StatusScreen(
                     append(lang.tr("Осталось ", "Залишилось ", "Remaining ", "Noch ", "残り ", "المتبقي ", "נותרו ")).append(strings.formatDuration((a.secondsToNextChange / 60).toInt())).append(". ")
                     append(queueText)
                 }
+                // Цвет карточки — само состояние: нет света — лососевая, есть — лаймовая, возможно — лавандовая.
+                val heroTone = when (a.currentState) {
+                    SlotState.OUT -> CardTone.SALMON
+                    SlotState.ON -> CardTone.LIME
+                    SlotState.MAYBE -> CardTone.LAVENDER
+                }
                 GlassCard(
                     Modifier
                         .fillMaxWidth()
                         .semantics(mergeDescendants = true) { contentDescription = spoken },
-                    raised = true
+                    radius = 32.dp,
+                    tone = heroTone
                 ) {
-                    Column(
-                        Modifier.drawBehind {
-                            // Мягкое свечение цвета состояния из угла: статус читается ещё до текста.
-                            // Рисуем на всю карточку (за отступами); края обрезает форма GlassCard.
-                            val pad = 14.dp.toPx()
-                            drawRect(
-                                brush = Brush.radialGradient(
-                                    // На белом то же свечение выглядит розово-грязным — там оно вдвое слабее.
-                                    colors = listOf(stateColor.copy(alpha = if (c.light) 0.10f else 0.24f), Color.Transparent),
-                                    center = Offset(size.width * 0.1f, 0f),
-                                    radius = size.maxDimension * 0.8f
-                                ),
-                                topLeft = Offset(-pad, -pad),
-                                size = Size(size.width + pad * 2, size.height + pad * 2)
-                            )
-                        }
-                    ) {
+                    // Внутри цветной карточки свои цвета текста — берём их, а не внешние.
+                    @Suppress("NAME_SHADOWING") val c = LocalRitmColors.current
+                    Column {
                         // 1. Статус и свежесть данных. Какое это место — видно по выбранному месту над карточкой.
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            StatePill(strings.stateLabel(a.currentState), stateColor)
+                            StatePill(strings.stateLabel(a.currentState), c.textPrimary)
                             Spacer(Modifier.weight(1f))
                             if (freshness.isNotBlank() || syncing) {
                                 Text(
@@ -440,20 +433,23 @@ fun StatusScreen(
 
                         // Полный график (бывшая вкладка «Світло»): интервалы, завтра, сравнение, история версий.
                         Spacer(Modifier.height(10.dp))
+                        // Кнопка в духе ABC: тёмная «таблетка» с белым текстом (на тёмных тонах — наоборот).
+                        val btnBg = if (c.light) AbcInk else Color.White
+                        val btnFg = if (c.light) Color.White else AbcInk
                         Row(
                             Modifier.fillMaxWidth()
-                                .livePress(RoundedCornerShape(50), onOpenSchedule, glow = c.accent, glowAlpha = 0.22f)
-                                .background(c.accent.copy(alpha = 0.12f))
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
+                                .livePress(RoundedCornerShape(50), onOpenSchedule, glow = btnBg, glowAlpha = 0.22f)
+                                .background(btnBg)
+                                .padding(horizontal = 18.dp, vertical = 14.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RitmIconView(RitmIcon.CALENDAR, c.accent, Modifier.size(18.dp))
+                            RitmIconView(RitmIcon.CALENDAR, btnFg, Modifier.size(18.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 lang.tr("График, места и сравнение", "Графік, місця й порівняння"),
-                                color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)
+                                color = btnFg, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f)
                             )
-                            RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(16.dp).rotate(-90f))
+                            RitmIconView(RitmIcon.CHEVRON_DOWN, btnFg, Modifier.size(16.dp).rotate(-90f))
                         }
 
                         // Реальный свет дома — по датчику (второй телефон на зарядке).
@@ -618,14 +614,14 @@ private fun FitCountdownText(text: String, color: Color) {
         fun style(size: Float) = TextStyle(
             fontSize = size.sp,
             lineHeight = (size * 1.09f).sp,
-            fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-1).sp,
+            fontWeight = FontWeight.Medium,
+            letterSpacing = (-1.5).sp,
             fontFeatureSettings = "tnum"
         )
         val size = remember(maxPx, text.length, density.fontScale) {
             // Ширина «самого широкого» варианта той же длины — без дёрганья размера посекундно.
             val sample = text.map { if (it.isDigit()) '8' else it }.joinToString("")
-            var s = 46f
+            var s = 52f
             while (s > 26f && measurer.measure(sample, style(s)).size.width > maxPx) s -= 2f
             s
         }
@@ -780,23 +776,17 @@ private fun StatePill(text: String, color: Color) {
         animationSpec = infiniteRepeatable(tween(1100), RepeatMode.Reverse),
         label = "statePulseAlpha"
     )
-    Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
+    // В стиле ABC статус — крупный заголовок карточки, а не плашка.
+    Row(verticalAlignment = Alignment.CenterVertically) {
         Box(
             Modifier
-                .size(8.dp)
+                .size(10.dp)
                 .graphicsLayer { alpha = dotAlpha }
                 .clip(CircleShape)
                 .background(color)
         )
-        Spacer(Modifier.width(8.dp))
-        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(10.dp))
+        Text(text, color = color, fontSize = 26.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp, maxLines = 1)
     }
 }
 

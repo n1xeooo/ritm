@@ -72,23 +72,22 @@ fun Chip(
     modifier: Modifier = Modifier
 ) {
     val c = LocalRitmColors.current
+    // ABC: выбранный — сплошная тёмная «таблетка» (в тёмной теме — светлая), остальные — с обводкой.
+    val ink = ritmInkColor()
+    val selFg = if (c.light) Color.White else AbcInk
     Box(
         modifier = modifier
-            .livePress(RoundedCornerShape(50), onClick, glow = if (selected) Color.White else c.accent, rim = selected)
-            .background(if (selected) c.accent.copy(alpha = 0.22f) else ritmTint(0.06f))
-            .border(
-                width = if (selected) 1.dp else 0.dp,
-                color = if (selected) c.accent.copy(alpha = 0.5f) else Color.Transparent,
-                shape = RoundedCornerShape(50)
-            )
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            .livePress(RoundedCornerShape(50), onClick, glow = ink, glowAlpha = 0.12f, rim = false)
+            .background(if (selected) ink else Color.Transparent)
+            .border(1.dp, if (selected) ink else ink.copy(alpha = 0.22f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = if (selected) c.accent else c.textPrimary,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+            color = if (selected) selFg else c.textPrimary,
+            fontSize = 14.sp,
+            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
             maxLines = 1
         )
     }
@@ -99,8 +98,8 @@ fun SectionTitle(text: String) {
     Text(
         text = text,
         color = LocalRitmColors.current.textSecondary,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold
+        fontSize = 13.sp,
+        fontWeight = FontWeight.Medium
     )
 }
 

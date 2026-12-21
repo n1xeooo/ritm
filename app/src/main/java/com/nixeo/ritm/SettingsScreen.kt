@@ -540,17 +540,6 @@ fun SettingsScreen(
 
                 CardDivider()
                 SettingSwitch(
-                    RitmIcon.GLASS,
-                    t("Эффект жидкого стекла", "Ефект рідкого скла", "Liquid glass effect", "Flüssigglas-Effekt", "リキッドガラス効果", "تأثير الزجاج السائل", "אפקט זכוכית נוזלית"),
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                        t("Выключите на слабом телефоне", "Вимкніть на слабкому телефоні", "Turn off on slower phones", "Auf langsamen Handys ausschalten", "低性能の端末ではオフに", "أوقفه على الهواتف الضعيفة", "כבו בטלפונים חלשים")
-                    } else {
-                        t("Нужен Android 12 или новее", "Потрібен Android 12 або новіший", "Requires Android 12 or newer", "Erfordert Android 12 oder neuer", "Android 12 以降が必要", "يتطلب Android 12 أو أحدث", "דורש Android 12 ומעלה")
-                    },
-                    vm.glassEffect,
-                    vm::updateGlassEffect
-                )
-                SettingSwitch(
                     RitmIcon.MOON,
                     t("Чёрный фон в тёмной теме", "Чорний фон у темній темі", "Black background in dark theme", "Schwarzer Hintergrund im dunklen Design", "ダークテーマで黒背景", "خلفية سوداء في السمة الداكنة", "רקע שחור בערכה הכהה"),
                     t("Экономит заряд на OLED-экранах", "Економить заряд на OLED-екранах", "Saves battery on OLED screens", "Spart Akku bei OLED-Displays", "有機ELでバッテリーを節約", "يوفّر البطارية في شاشات OLED", "חוסך סוללה במסכי OLED"),
@@ -1111,14 +1100,14 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
     val places = vm.favorites.size
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GlassCard(Modifier.fillMaxWidth()) {
-            MenuRow(RitmIcon.HOUSE, settingsSectionTitle("queue_places", lang),
+            MenuRow(RitmIcon.HOUSE, CardTone.BLUE, settingsSectionTitle("queue_places", lang),
                 "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places") else "") { onOpenSection("queue_places") }
             MenuDivider()
-            MenuRow(RitmIcon.BELL, settingsSectionTitle("notifications", lang),
+            MenuRow(RitmIcon.BELL, CardTone.SALMON, settingsSectionTitle("notifications", lang),
                 lang.tr("Тревоги, свет, датчик, Telegram, город", "Тривоги, світло, датчик, Telegram, місто")) { onOpenSection("notifications") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
-            MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),
+            MenuRow(RitmIcon.DROP, CardTone.LAVENDER, settingsSectionTitle("appearance", lang),
                 "${vm.language.displayName} · $theme") { onOpenSection("appearance") }
             MenuDivider()
             // Живая подпись: когда график последний раз обновился и обновляется ли сам.
@@ -1128,37 +1117,38 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
                 if (t.toLocalDate() == java.time.LocalDate.now(KYIV_ZONE)) lang.tr("обновлён в $time", "оновлено о $time")
                 else lang.tr("обновлён %02d.%02d", "оновлено %02d.%02d").format(t.dayOfMonth, t.monthValue)
             } ?: lang.tr("ещё не обновлялся", "ще не оновлювався")
-            MenuRow(RitmIcon.REFRESH, settingsSectionTitle("data", lang),
+            MenuRow(RitmIcon.REFRESH, CardTone.LIME, settingsSectionTitle("data", lang),
                 synced.replaceFirstChar { it.uppercase() } + " · " +
                     if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("в фоне раз в 2 мин", "у фоні раз на 2 хв") else lang.tr("на экране раз в минуту", "на екрані щохвилини")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
             ) { onOpenSection("data") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
-            MenuRow(RitmIcon.EYE, settingsSectionTitle("about", lang),
+            MenuRow(RitmIcon.EYE, CardTone.BLUE, settingsSectionTitle("about", lang),
                 lang.tr("Версия ${UpdateChecker.installedDisplay} · источники · поделиться", "Версія ${UpdateChecker.installedDisplay} · джерела · поділитися")) { onOpenSection("about") }
             MenuDivider()
-            MenuRow(RitmIcon.SHARE, lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
+            MenuRow(RitmIcon.SHARE, CardTone.SALMON, lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
                 lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом"), onOpenBugReport)
         }
     }
 }
 
 @Composable
-private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: () -> Unit) {
+private fun MenuRow(icon: RitmIcon, tone: CardTone, title: String, subtitle: String, onClick: () -> Unit) {
     val c = LocalRitmColors.current
     Row(
         Modifier.fillMaxWidth()
-            .livePress(RoundedCornerShape(14.dp), onClick, glow = c.accent, glowAlpha = 0.16f, rim = false, growDp = 3f)
+            .livePress(RoundedCornerShape(18.dp), onClick, glow = c.accent, glowAlpha = 0.16f, rim = false, growDp = 3f)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
+        // Цветной кружок из палитры ABC — разделы различаются с первого взгляда.
         Box(
-            Modifier.size(34.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)),
+            Modifier.size(42.dp).clip(CircleShape).background(tone.bg),
             contentAlignment = Alignment.Center
-        ) { RitmIconView(icon, c.accent, Modifier.size(18.dp)) }
-        Spacer(Modifier.width(12.dp))
+        ) { RitmIconView(icon, tone.on, Modifier.size(20.dp)) }
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
+            Text(title, color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)
             Text(subtitle, color = c.textSecondary, fontSize = 12.sp, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
@@ -1168,7 +1158,7 @@ private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: ()
 
 @Composable
 private fun MenuDivider() {
-    Box(Modifier.fillMaxWidth().padding(start = 46.dp).height(1.dp).background(ritmTint(0.08f)))
+    Box(Modifier.fillMaxWidth().padding(start = 62.dp).height(1.dp).background(ritmTint(0.08f)))
 }
 
 /**

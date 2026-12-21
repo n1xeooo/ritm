@@ -614,34 +614,35 @@ private fun Header(
     Row(Modifier.heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
         OrbitArcLogo(accent = c.accent, modifier = Modifier.size(34.dp))
         Spacer(Modifier.width(8.dp))
-        Text(strings.appName, color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Text(strings.appName, color = c.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp)
         Spacer(Modifier.width(10.dp))
 
         // Глобальный выпадающий список очередей и мест: один на всех вкладках.
         Box(Modifier.weight(1f)) {
             Row(
                 modifier = Modifier
-                    .livePress(RoundedCornerShape(14.dp), {
+                    .livePress(RoundedCornerShape(50), {
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
                     }, glow = c.accent, rim = false)
-                    .background(c.accent.copy(alpha = 0.14f))
-                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                    // ABC: «таблетка» с тонкой обводкой.
+                    .border(1.dp, c.textPrimary.copy(alpha = 0.35f), RoundedCornerShape(50))
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
                 Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(currentState, c)))
                 Text(
                     text = queueText,
-                    color = c.accent,
-                    fontSize = 13.sp,
-                    fontWeight = FontWeight.SemiBold,
+                    color = c.textPrimary,
+                    fontSize = 14.sp,
+                    fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (placeLabel != null) Text(queue, color = c.accent.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1)
-                RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(14.dp))
+                if (placeLabel != null) Text(queue, color = c.textSecondary, fontSize = 12.sp, maxLines = 1)
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textPrimary, Modifier.size(14.dp))
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
@@ -727,17 +728,15 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
         RitmIcon.SLIDERS to LocalRitmStrings.current.tabSettings
     )
     val gap = 4.dp
+    // Панель вкладок в стиле ABC: тёмная «таблетка» в обеих темах.
+    val barColor = if (c.light) AbcInk else if (c.amoled) Color(0xFF1C1D20) else Color(0xFF2B2D31)
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
-            .height(62.dp)
-            .clip(RoundedCornerShape(22.dp))
-            .liquidGlass(
-                cornerRadius = 22.dp,
-                tint = if (c.light) Color(0x8CFFFFFF) else if (c.amoled) Color(0x99050810) else Color(0x6612223B),
-                fallback = androidx.compose.ui.graphics.SolidColor(c.textPrimary.copy(alpha = 0.05f))
-            )
-            .padding(5.dp)
+            .height(64.dp)
+            .clip(RoundedCornerShape(32.dp))
+            .background(barColor)
+            .padding(6.dp)
     ) {
         val count = items.size
         val tabWidth = (maxWidth - gap * (count - 1).toFloat()) / count.toFloat()
@@ -752,15 +751,15 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                 .offset { IntOffset(indicatorX.roundToPx(), 0) }
                 .width(tabWidth)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(17.dp))
-                .background(c.accent.copy(alpha = 0.2f))
+                .clip(RoundedCornerShape(26.dp))
+                .background(Color.White.copy(alpha = 0.14f))
         )
 
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             items.forEachIndexed { i, (icon, label) ->
                 val selectedTab = i == current
                 val tint by animateColorAsState(
-                    targetValue = if (selectedTab) c.accent else c.textSecondary,
+                    targetValue = if (selectedTab) Color.White else Color(0xFF9A9CA0),
                     animationSpec = tween(220),
                     label = "tabTint"
                 )
@@ -768,9 +767,9 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .livePress(RoundedCornerShape(17.dp), {
+                        .livePress(RoundedCornerShape(26.dp), {
                             if (!selectedTab) onSelect(i)
-                        }, glow = c.accent, glowAlpha = 0.2f, rim = false, growDp = 3f, role = Role.Tab)
+                        }, glow = Color.White, glowAlpha = 0.12f, rim = false, growDp = 3f, role = Role.Tab)
                         .semantics(mergeDescendants = true) {
                             this.selected = selectedTab
                         },
@@ -817,25 +816,24 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
                     Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp)
                         .onSizeChanged { backWidth = it.width }
                         .livePress(CircleShape, onBack, glow = c.accent, glowAlpha = 0.2f)
-                        .background(ritmTint(0.12f))
-                        .border(1.dp, ritmTint(0.2f), CircleShape)
+                        .background(c.surface)
                         .padding(start = 8.dp, end = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(20.dp).rotate(90f))
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textPrimary, Modifier.size(20.dp).rotate(90f))
                     Spacer(Modifier.width(2.dp))
-                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад"), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
                 }
                 // Одна строка: длинное название слегка уменьшается, а не переносится.
                 androidx.compose.foundation.text.BasicText(
                     title,
                     modifier = Modifier.padding(horizontal = sidePad),
                     style = androidx.compose.ui.text.TextStyle(
-                        color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
+                        color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     ),
                     maxLines = 1,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp)
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp)
                 )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }

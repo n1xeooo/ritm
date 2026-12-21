@@ -174,9 +174,16 @@ fun CityNowCard(
     val gps by gpsRepository.state.collectAsState()
     val onLine = remember(gps.routes) { PoltavaRoutes.lines(gps.routes).sumOf { it.online } }
 
-    GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.PIN, t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"))
+    // В стиле ABC — без общей подложки: заголовок и цветные плитки прямо на фоне.
+    Column(Modifier.fillMaxWidth()) {
+        Text(
+            t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"),
+            color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp,
+            modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+        )
         Spacer(Modifier.height(10.dp))
+        // Тёмная плитка на тёмном фоне не видна — там обычная карточка.
+        val inkTone = if (c.light) CardTone.INK else CardTone.PLAIN
         // Плитки — по две в ряд, в порядке из настроек («Порядок плиток»).
         val alertColor = when {
             !alert.configured -> null
@@ -198,6 +205,7 @@ fun CityNowCard(
                         ).joinToString(" · ")
                     }.orEmpty(),
                     loading = weather == null,
+                    tone = CardTone.BLUE,
                     modifier = mod
                 )
                 "air" -> NowTile(
@@ -206,6 +214,7 @@ fun CityNowCard(
                     valueColor = air?.second,
                     detail = weather?.aqi?.let { t("индекс ", "індекс ", "index ", "Index ", "指数 ", "المؤشر ", "מדד ") + it } ?: t("датчики молчат", "датчики мовчать", "no sensor data", "keine Messdaten", "センサーデータなし", "لا بيانات من المستشعرات", "אין נתוני חיישנים"),
                     loading = weather == null,
+                    tone = CardTone.LAVENDER,
                     modifier = mod
                 )
                 "alert" -> NowTile(
@@ -222,6 +231,7 @@ fun CityNowCard(
                         t("в Полтаве спокойно", "у Полтаві спокійно", "all quiet in Poltava", "ruhig in Poltawa", "ポルタヴァは平穏", "الهدوء يعمّ بولتافا", "שקט בפולטבה")
                     },
                     onClick = onOpenCity,
+                    tone = if (alert.active) CardTone.SALMON else CardTone.LIME,
                     modifier = mod
                 )
                 "transport" -> NowTile(
@@ -230,6 +240,7 @@ fun CityNowCard(
                     detail = t("на линии · карта", "на лінії · мапа", "in service · map", "in Betrieb · Karte", "運行中 · 地図", "في الخدمة · الخريطة", "בשירות · מפה"),
                     loading = gps.routes.isEmpty(),
                     onClick = onOpenTransport,
+                    tone = inkTone,
                     modifier = mod
                 )
             }
@@ -252,19 +263,21 @@ private fun NowTile(
     modifier: Modifier = Modifier,
     valueColor: Color? = null,
     loading: Boolean = false,
+    tone: CardTone = CardTone.PLAIN,
     onClick: (() -> Unit)? = null
-) {
+) = androidx.compose.runtime.CompositionLocalProvider(LocalRitmColors provides LocalRitmColors.current.forTone(tone)) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val spoken = if (loading) "$title: ${lang.tr("загрузка", "завантаження", "loading", "lädt", "読み込み中", "جارٍ التحميل", "טוען")}" else "$title: $value. $detail"
+    val shape = RoundedCornerShape(26.dp)
     Column(
         modifier
             .fillMaxHeight()
-            .heightIn(min = 84.dp)
-            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(18.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(18.dp)))
-            .background(ritmTint(0.07f))
+            .heightIn(min = 104.dp)
+            .then(if (onClick != null) Modifier.livePress(shape, onClick, rim = false) else Modifier.clip(shape))
+            .background(c.surface)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(12.dp)
+            .padding(16.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(title, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
@@ -289,9 +302,11 @@ private fun NowTile(
         } else {
             Text(
                 value,
-                color = valueColor ?: c.textPrimary,
-                fontSize = 22.sp,
-                fontWeight = FontWeight.Bold,
+                // На цветной плитке свой цвет значения не нужен — читается хуже, чем цвет текста.
+                color = if (c.tone != CardTone.PLAIN) c.textPrimary else valueColor ?: c.textPrimary,
+                fontSize = 26.sp,
+                fontWeight = FontWeight.Medium,
+                letterSpacing = (-0.5).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis
             )

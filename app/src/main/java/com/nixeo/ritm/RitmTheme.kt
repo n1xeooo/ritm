@@ -24,20 +24,41 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.luminance
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 
 /**
  * Акцентные цвета. [lightColor] — вариант для светлой темы: тот же оттенок, но насыщеннее и темнее,
  * чтобы текст и обводки читались на белом (а не просто затемнение до «грязного» цвета).
  */
 enum class AccentPreset(val title: String, val color: Color, val lightColor: Color) {
-    CYAN("Неон", Color(0xFF38BDF8), Color(0xFF0284C7)),
-    AMBER("Янтарь", Color(0xFFF59E0B), Color(0xFFD97706)),
-    EMERALD("Изумруд", Color(0xFF34D399), Color(0xFF059669)),
-    PINK("Розовый", Color(0xFFF472B6), Color(0xFFDB2777)),
-    ORANGE("Оранжевый", Color(0xFFFB923C), Color(0xFFEA580C))
+    // Индексы сохранены (хранятся в настройках), цвета — из палитры ABC.
+    CYAN("Синій", Color(0xFF8E9BF5), Color(0xFF4558C8)),
+    AMBER("Лосось", Color(0xFFFF8A66), Color(0xFFD9481F)),
+    EMERALD("Смарагд", Color(0xFF5BD69A), Color(0xFF1E8A4C)),
+    PINK("Лаванда", Color(0xFFC9A6F2), Color(0xFF7B4FC4)),
+    ORANGE("Графіт", Color(0xFFF4F4F2), Color(0xFF292B2D))
 }
+
+/** Цветные карточки в духе ABC: синяя, лососевая, лаймовая, лавандовая; PLAIN — обычная поверхность. */
+enum class CardTone(val bg: Color, val on: Color) {
+    PLAIN(Color.Unspecified, Color.Unspecified),
+    BLUE(Color(0xFF4558C8), Color.White),
+    SALMON(Color(0xFFEE5E37), Color.White),
+    LIME(Color(0xFFDDEB72), Color(0xFF292B2D)),
+    LAVENDER(Color(0xFFD8B9F2), Color(0xFF292B2D)),
+    INK(Color(0xFF292B2D), Color(0xFFF4F4F2))
+}
+
+/** Основной тёмный цвет ABC (Jet Black): текст в светлой теме, панель вкладок. */
+val AbcInk = Color(0xFF292B2D)
 
 data class RitmThemeColors(
     val amoled: Boolean,
@@ -49,10 +70,37 @@ data class RitmThemeColors(
     val warning: Color,
     val ok: Color,
     /** Светлая тема. По умолчанию выключена. */
-    val light: Boolean = false
+    val light: Boolean = false,
+    /** Фон экрана (одним цветом). */
+    val background: Color = Color.Black,
+    /** Обычная карточка. */
+    val surface: Color = Color(0xFF1E2023),
+    /** Вложенные плашки и чипы внутри карточки. */
+    val surfaceAlt: Color = Color(0xFF2A2C30),
+    /** Внутри цветной карточки (тон не PLAIN) — цвета уже подменены под тон. */
+    val tone: CardTone = CardTone.PLAIN
 ) {
-    /** Текст и значки на кнопках цвета акцента: в светлой теме акцент затемнён, поэтому белый. */
-    val onAccent: Color get() = if (light) Color.White else Color.Black
+    /** Текст и значки на кнопках цвета акцента: тёмный на светлом акценте и наоборот. */
+    val onAccent: Color get() = if (accent.luminance() > 0.5f) AbcInk else Color.White
+
+    /** Палитра для содержимого цветной карточки: текст и акцент — цвета «на тоне». */
+    fun forTone(t: CardTone): RitmThemeColors {
+        if (t == CardTone.PLAIN) return this
+        val darkText = t.on.luminance() < 0.5f
+        return copy(
+            textPrimary = t.on,
+            textSecondary = t.on.copy(alpha = 0.72f),
+            accent = t.on,
+            // На цветном фоне красный/зелёный теряются — состояния рисуем оттенками цвета текста.
+            ok = t.on,
+            danger = t.on.copy(alpha = 0.3f),
+            warning = t.on.copy(alpha = 0.6f),
+            light = darkText,
+            surface = t.bg,
+            surfaceAlt = t.on.copy(alpha = 0.12f).compositeOver(t.bg),
+            tone = t
+        )
+    }
 
     /**
      * Приглушённый вариант цвета состояния (прошедшая часть дня).
@@ -60,7 +108,8 @@ data class RitmThemeColors(
      * цвет смешивается с нейтральным серым и остаётся непрозрачным.
      */
     fun muted(color: Color): Color =
-        if (light) lerp(color, Color(0xFFD5DBE3), 0.84f) else color.copy(alpha = 0.35f)
+        if (tone != CardTone.PLAIN) color.copy(alpha = color.alpha * 0.4f)
+        else if (light)lerp(color, Color(0xFFE0E0DC), 0.8f) else color.copy(alpha = 0.35f)
 }
 
 /**
@@ -80,33 +129,36 @@ fun ThemeMode.isLight(systemDark: Boolean): Boolean = when (this) {
 fun buildRitmColors(amoled: Boolean, accentIndex: Int, light: Boolean = false): RitmThemeColors {
     val preset = AccentPreset.entries.getOrElse(accentIndex) { AccentPreset.CYAN }
     if (light) {
+        val bg = Color(0xFFF2F2EF)
         return RitmThemeColors(
             amoled = false,
-            bgBrush = Brush.verticalGradient(listOf(Color(0xFFEAF4FF), Color(0xFFD3E7FA), Color(0xFFF5F9FE))),
-            textPrimary = Color(0xFF0B1B2E),
-            textSecondary = Color(0xFF4A5F78),
+            bgBrush = SolidColor(bg),
+            textPrimary = AbcInk,
+            textSecondary = Color(0xFF6B6E73),
             accent = preset.lightColor,
-            // Чистые насыщенные цвета состояний: на белом они не выглядят блёкло и не путаются с акцентом.
-            danger = Color(0xFFDC2626),
-            warning = Color(0xFFCA8A04),
-            ok = Color(0xFF16A34A),
-            light = true
+            danger = Color(0xFFD9481F),
+            warning = Color(0xFFB07A00),
+            ok = Color(0xFF1E8A4C),
+            light = true,
+            background = bg,
+            surface = Color.White,
+            surfaceAlt = Color(0xFFEDEDEA)
         )
     }
+    val bg = if (amoled) Color.Black else Color(0xFF141517)
     return RitmThemeColors(
         amoled = amoled,
-        bgBrush = if (amoled) {
-            Brush.verticalGradient(listOf(Color(0xFF000000), Color(0xFF04070D), Color(0xFF000000)))
-        } else {
-            Brush.verticalGradient(listOf(Color(0xFF071122), Color(0xFF0E2240), Color(0xFF060E1C)))
-        },
-        textPrimary = Color(0xFFF8FAFC),
-        textSecondary = if (amoled) Color(0xFFA3B3C6) else Color(0xFFB6CCE4),
+        bgBrush = SolidColor(bg),
+        textPrimary = Color(0xFFF4F4F2),
+        textSecondary = Color(0xFFA3A6AB),
         accent = preset.color,
-        danger = Color(0xFFFF6B35),
-        warning = Color(0xFFFBBF24),
-        ok = Color(0xFF22C55E),
-        light = false
+        danger = Color(0xFFFF7A52),
+        warning = Color(0xFFF2C14E),
+        ok = Color(0xFF4ED18A),
+        light = false,
+        background = bg,
+        surface = if (amoled) Color(0xFF141518) else Color(0xFF1F2124),
+        surfaceAlt = if (amoled) Color(0xFF202226) else Color(0xFF2B2D31)
     )
 }
 
@@ -124,9 +176,11 @@ fun RitmRootTheme(
             onPrimary = colors.onAccent,
             outline = colors.textSecondary.copy(alpha = 0.55f),
             onSurfaceVariant = colors.textSecondary,
-            surfaceVariant = Color(0xFFD7E6F5),
-            background = Color(0xFFEAF4FF),
-            surface = Color(0xFFEAF4FF),
+            surfaceVariant = colors.surfaceAlt,
+            background = colors.background,
+            surface = colors.background,
+            surfaceContainer = colors.surface,
+            surfaceContainerHigh = colors.surface,
             onBackground = colors.textPrimary,
             onSurface = colors.textPrimary
         )
@@ -136,8 +190,11 @@ fun RitmRootTheme(
             onPrimary = colors.onAccent,
             outline = colors.textSecondary.copy(alpha = 0.45f),
             onSurfaceVariant = colors.textSecondary,
-            background = Color.Black,
-            surface = Color.Black,
+            surfaceVariant = colors.surfaceAlt,
+            background = colors.background,
+            surface = colors.background,
+            surfaceContainer = colors.surface,
+            surfaceContainerHigh = colors.surface,
             onBackground = colors.textPrimary,
             onSurface = colors.textPrimary
         )
@@ -156,43 +213,65 @@ fun RitmRootTheme(
     }
 }
 
-/** Стеклянная карточка. На AMOLED — почти чёрная с тонкой обводкой, на светлой — молочное стекло. */
+/**
+ * Карточка в стиле ABC: плоская, сильно скруглённая, без обводки.
+ * [tone] — цветная карточка (синяя, лососевая…); всё внутри получает подходящие цвета текста.
+ * [raised] оставлен для совместимости: «приподнятая» карточка — на вложенной поверхности.
+ */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    radius: Dp = 24.dp,
+    radius: Dp = 28.dp,
     raised: Boolean = false,
+    tone: CardTone = CardTone.PLAIN,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalRitmColors.current
     val shape = RoundedCornerShape(radius)
     val fill = when {
-        colors.light -> Brush.verticalGradient(listOf(Color(0xE6FFFFFF), Color(0xD9F2F8FF)))
-        colors.amoled && raised -> Brush.verticalGradient(listOf(Color(0xF2121926), Color(0xE6080C12)))
-        colors.amoled -> Brush.verticalGradient(listOf(Color(0xE60B1018), Color(0xD905080D)))
-        raised -> Brush.verticalGradient(listOf(Color(0xBA22395E), Color(0x8E12223B)))
-        else -> Brush.verticalGradient(listOf(Color(0x99172946), Color(0x780D192C)))
+        tone != CardTone.PLAIN -> tone.bg
+        // Карточка внутри цветной карточки — лёгкая подложка того же тона.
+        colors.tone != CardTone.PLAIN -> colors.surfaceAlt
+        // «Приподнятая» карточка в плоском стиле — такая же белая (серая на сером фоне смотрится грязно).
+        else -> colors.surface
     }
-    val border = when {
-        colors.light -> Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x332B6CB0)))
-        colors.amoled -> Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF)))
-        else -> Brush.verticalGradient(listOf(Color(0x66BAE6FD), Color(0x267DD3FC)))
+    CompositionLocalProvider(LocalRitmColors provides colors.forTone(tone)) {
+        Column(
+            modifier = modifier
+                .clip(shape)
+                .background(fill)
+                .padding(16.dp),
+            content = content
+        )
     }
-    // Тонировка поверх жидкого стекла: ровно столько, чтобы текст читался на цветном фоне.
-    val tint = when {
-        colors.light -> if (raised) Color(0x99FFFFFF) else Color(0x80FFFFFF)
-        colors.amoled -> if (raised) Color(0xA6050810) else Color(0x8C050810)
-        else -> if (raised) Color(0x73132443) else Color(0x5C0F1D36)
-    }
-    val glass = LocalGlassBackdrop.current != null && glassSupported
-    Column(
+}
+
+/** Пилюля с обводкой (как «Intermediate · 26 words» в ABC). */
+@Composable
+fun OutlinePill(text: String, modifier: Modifier = Modifier, color: Color = LocalRitmColors.current.textPrimary) {
+    androidx.compose.material3.Text(
+        text,
+        color = color,
+        fontSize = 12.sp,
+        maxLines = 1,
         modifier = modifier
-            .clip(shape)
-            .liquidGlass(cornerRadius = radius, tint = tint, fallback = fill)
-            .then(if (glass) Modifier else Modifier.border(BorderStroke(1.dp, border), shape))
-            .padding(14.dp),
-        content = content
+            .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
+            .padding(horizontal = 10.dp, vertical = 3.dp)
     )
+}
+
+/** Круглая кнопка-стрелка в углу карточки (чёрная на светлых тонах, белая на тёмных). */
+@Composable
+fun ArrowDot(modifier: Modifier = Modifier) {
+    val c = LocalRitmColors.current
+    val bg = if (c.light) AbcInk else Color.White
+    val fg = if (c.light) Color.White else AbcInk
+    androidx.compose.foundation.layout.Box(
+        modifier.size(32.dp).clip(CircleShape).background(bg),
+        contentAlignment = androidx.compose.ui.Alignment.Center
+    ) {
+        RitmIconView(RitmIcon.CHEVRON_DOWN, fg, Modifier.size(18.dp).rotate(-90f))
+    }
 }
 
 /** Логотип «Кольцо ритма». */
@@ -224,7 +303,7 @@ fun OrbitArcLogo(accent: Color, modifier: Modifier = Modifier) {
 @Composable
 @ReadOnlyComposable
 fun ritmInkColor(): Color =
-    if (LocalRitmColors.current.light) Color(0xFF0B1B2E) else Color.White
+    if (LocalRitmColors.current.light) AbcInk else Color.White
 
 /** Полупрозрачная подложка в цвете «чернил» (плашки, дорожки, фон чипов). */
 @Composable
