@@ -8,6 +8,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -174,16 +175,13 @@ fun CityNowCard(
     val gps by gpsRepository.state.collectAsState()
     val onLine = remember(gps.routes) { PoltavaRoutes.lines(gps.routes).sumOf { it.online } }
 
-    // В стиле ABC — без общей подложки: заголовок и цветные плитки прямо на фоне.
+    // Aura: заголовок раздела с подписью, ниже — стеклянные плитки со значком в цветном квадрате.
     Column(Modifier.fillMaxWidth()) {
-        Text(
+        AuraSectionTitle(
             t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"),
-            color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp,
-            modifier = Modifier.padding(start = 4.dp, top = 6.dp)
+            lang.tr("Погода, воздух, тревога и транспорт", "Погода, повітря, тривога й транспорт")
         )
         Spacer(Modifier.height(10.dp))
-        // Тёмная плитка на тёмном фоне не видна — там обычная карточка.
-        val inkTone = if (c.light) CardTone.INK else CardTone.PLAIN
         // Плитки — по две в ряд, в порядке из настроек («Порядок плиток»).
         val alertColor = when {
             !alert.configured -> null
@@ -205,7 +203,7 @@ fun CityNowCard(
                         ).joinToString(" · ")
                     }.orEmpty(),
                     loading = weather == null,
-                    tone = CardTone.BLUE,
+                    tone = CardTone.BLUE, icon = RitmIcon.DROP,
                     modifier = mod
                 )
                 "air" -> NowTile(
@@ -214,7 +212,7 @@ fun CityNowCard(
                     valueColor = air?.second,
                     detail = weather?.aqi?.let { t("индекс ", "індекс ", "index ", "Index ", "指数 ", "المؤشر ", "מדד ") + it } ?: t("датчики молчат", "датчики мовчать", "no sensor data", "keine Messdaten", "センサーデータなし", "لا بيانات من المستشعرات", "אין נתוני חיישנים"),
                     loading = weather == null,
-                    tone = CardTone.LAVENDER,
+                    tone = CardTone.LAVENDER, icon = RitmIcon.CHART,
                     modifier = mod
                 )
                 "alert" -> NowTile(
@@ -231,7 +229,7 @@ fun CityNowCard(
                         t("в Полтаве спокойно", "у Полтаві спокійно", "all quiet in Poltava", "ruhig in Poltawa", "ポルタヴァは平穏", "الهدوء يعمّ بولتافا", "שקט בפולטבה")
                     },
                     onClick = onOpenCity,
-                    tone = if (alert.active) CardTone.SALMON else CardTone.LIME,
+                    tone = if (alert.active) CardTone.SALMON else CardTone.LIME, icon = RitmIcon.WARNING,
                     modifier = mod
                 )
                 "transport" -> NowTile(
@@ -240,7 +238,7 @@ fun CityNowCard(
                     detail = t("на линии · карта", "на лінії · мапа", "in service · map", "in Betrieb · Karte", "運行中 · 地図", "في الخدمة · الخريطة", "בשירות · מפה"),
                     loading = gps.routes.isEmpty(),
                     onClick = onOpenTransport,
-                    tone = inkTone,
+                    tone = CardTone.BLUE, icon = RitmIcon.BUS,
                     modifier = mod
                 )
             }
@@ -264,28 +262,38 @@ private fun NowTile(
     valueColor: Color? = null,
     loading: Boolean = false,
     tone: CardTone = CardTone.PLAIN,
+    icon: RitmIcon = RitmIcon.STAR,
     onClick: (() -> Unit)? = null
-) = androidx.compose.runtime.CompositionLocalProvider(LocalRitmColors provides LocalRitmColors.current.forTone(tone)) {
+) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val spoken = if (loading) "$title: ${lang.tr("загрузка", "завантаження", "loading", "lädt", "読み込み中", "جارٍ التحميل", "טוען")}" else "$title: $value. $detail"
-    val shape = RoundedCornerShape(26.dp)
+    val shape = RoundedCornerShape(24.dp)
+    // Aura: стеклянная плитка с тонкой кромкой, цвет — только у квадратика со значком.
+    val glass = if (c.light) androidx.compose.ui.graphics.SolidColor(c.surface)
+    else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.surface.copy(alpha = 0.92f), c.surface.copy(alpha = 0.75f)))
     Column(
         modifier
             .fillMaxHeight()
-            .heightIn(min = 104.dp)
+            .heightIn(min = 120.dp)
             .then(if (onClick != null) Modifier.livePress(shape, onClick, rim = false) else Modifier.clip(shape))
-            .background(c.surface)
+            .background(glass)
+            .border(1.dp, if (c.light) Color(0x1A5A5EE0) else Color.White.copy(alpha = 0.07f), shape)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
-            .padding(16.dp)
+            .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(
+                Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tone.brush),
+                contentAlignment = Alignment.Center
+            ) { RitmIconView(icon, Color.White, Modifier.size(18.dp)) }
+            Spacer(Modifier.width(10.dp))
             Text(title, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
             if (onClick != null) {
                 RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
             }
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(12.dp))
         if (loading) {
             // Скелет: мягко пульсирующие плашки на месте значения и подписи.
             val pulse = rememberInfiniteTransition(label = "tileSkeleton")
@@ -303,9 +311,9 @@ private fun NowTile(
             Text(
                 value,
                 // На цветной плитке свой цвет значения не нужен — читается хуже, чем цвет текста.
-                color = if (c.tone != CardTone.PLAIN) c.textPrimary else valueColor ?: c.textPrimary,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Medium,
+                color = valueColor ?: c.textPrimary,
+                fontSize = 24.sp,
+                fontWeight = FontWeight.SemiBold,
                 letterSpacing = (-0.5).sp,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

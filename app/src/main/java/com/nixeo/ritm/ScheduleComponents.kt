@@ -72,14 +72,14 @@ fun Chip(
     modifier: Modifier = Modifier
 ) {
     val c = LocalRitmColors.current
-    // ABC: выбранный — сплошная тёмная «таблетка» (в тёмной теме — светлая), остальные — с обводкой.
-    val ink = ritmInkColor()
-    val selFg = if (c.light) Color.White else AbcInk
+    // Aura: выбранный — фиалковая «таблетка» (на цветной карточке — белая), остальные — тихая подложка.
+    val onTone = c.tone != CardTone.PLAIN
+    val selBg = if (onTone) Color.White else c.accent
+    val selFg = if (onTone) AbcInk else Color.White
     Box(
         modifier = modifier
-            .livePress(RoundedCornerShape(50), onClick, glow = ink, glowAlpha = 0.12f, rim = false)
-            .background(if (selected) ink else Color.Transparent)
-            .border(1.dp, if (selected) ink else ink.copy(alpha = 0.22f), RoundedCornerShape(50))
+            .livePress(RoundedCornerShape(50), onClick, glow = selBg, glowAlpha = 0.18f, rim = false)
+            .background(if (selected) selBg else if (onTone) Color.White.copy(alpha = 0.14f) else c.surfaceAlt)
             .padding(horizontal = 10.dp, vertical = 10.dp),
         contentAlignment = Alignment.Center
     ) {

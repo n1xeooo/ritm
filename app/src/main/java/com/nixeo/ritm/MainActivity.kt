@@ -40,6 +40,8 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -359,6 +361,15 @@ class MainActivity : ComponentActivity() {
                                     homeSensor = vm.sensorState,
                                     sensorWatching = vm.watchTopic != null,
                                     homeOrder = vm.cardOrder(OrderArea.HOME),
+                                    quickActions = {
+                                        QuickActionsRow(
+                                            onSchedule = { vm.selectDayOffset(0); showSchedule = true },
+                                            onTomorrow = { vm.selectDayOffset(1); showSchedule = true },
+                                            onShelter = { shelterMap = false },
+                                            onTransport = { showTransport = true },
+                                            onCinema = { showCinema = true }
+                                        )
+                                    },
                                     onOpenSchedule = { showSchedule = true },
                                     cityNow = {
                                         CityNowCard(
@@ -399,7 +410,7 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        BottomTabs(current = vm.tab, onSelect = vm::selectTab)
+                        BottomTabs(current = vm.tab, onSelect = vm::selectTab, onCenter = { showSchedule = true }, onShelter = { shelterMap = false })
                     }
 
                     if (showTransport) {
@@ -611,38 +622,48 @@ private fun Header(
     val queueText = placeLabel ?: "${strings.queueTitle} $queue"
 
     // Высота как у кнопки справа — шапка не «прыгает» на вкладках, где кнопки нет.
-    Row(Modifier.heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
-        OrbitArcLogo(accent = c.accent, modifier = Modifier.size(34.dp))
-        Spacer(Modifier.width(8.dp))
-        Text(strings.appName, color = c.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp)
-        Spacer(Modifier.width(10.dp))
+    // Приветствие по времени суток — как «Good Afternoon, Martina!» в Aura.
+    val hour = java.time.LocalTime.now(KYIV_ZONE).hour
+    val greeting = when (hour) {
+        in 5..10 -> lang.tr("Доброе утро", "Доброго ранку")
+        in 11..17 -> lang.tr("Добрый день", "Добрий день")
+        in 18..22 -> lang.tr("Добрый вечер", "Добрий вечір")
+        else -> lang.tr("Доброй ночи", "Доброї ночі")
+    }
+
+    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        // «Аватар» — логотип в круге с фиалковой кромкой.
+        Box(
+            Modifier.size(46.dp).clip(CircleShape).background(c.surface)
+                .border(2.dp, Brush.linearGradient(listOf(Color(0xFF6F73EE), Color(0xFFC0A6FF))), CircleShape),
+            contentAlignment = Alignment.Center
+        ) { OrbitArcLogo(accent = c.accent, modifier = Modifier.size(26.dp)) }
+        Spacer(Modifier.width(12.dp))
 
         // Глобальный выпадающий список очередей и мест: один на всех вкладках.
         Box(Modifier.weight(1f)) {
-            Row(
+            Column(
                 modifier = Modifier
-                    .livePress(RoundedCornerShape(50), {
+                    .livePress(RoundedCornerShape(14.dp), {
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
                     }, glow = c.accent, rim = false)
-                    // ABC: «таблетка» с тонкой обводкой.
-                    .border(1.dp, c.textPrimary.copy(alpha = 0.35f), RoundedCornerShape(50))
-                    .padding(horizontal = 12.dp, vertical = 7.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp)
+                    .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(currentState, c)))
-                Text(
-                    text = queueText,
-                    color = c.textPrimary,
-                    fontSize = 14.sp,
-                    fontWeight = FontWeight.Medium,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f, fill = false)
-                )
-                if (placeLabel != null) Text(queue, color = c.textSecondary, fontSize = 12.sp, maxLines = 1)
-                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textPrimary, Modifier.size(14.dp))
+                Text("$greeting,", color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        text = queueText,
+                        color = c.textPrimary,
+                        fontSize = 19.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.weight(1f, fill = false)
+                    )
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(currentState, c)))
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp))
+                }
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
@@ -717,77 +738,78 @@ private fun Header(
 }
 
 @Composable
-private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
+private fun BottomTabs(current: Int, onSelect: (Int) -> Unit, onCenter: () -> Unit, onShelter: () -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     val lang = LocalRitmStrings.current.lang
-    val items = listOf(
-        RitmIcon.HOUSE to (lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי")),
-        // Город — «Полтава»: тревога и укрытия, энергосистема, транспорт, места, кино.
-        RitmIcon.PIN to lang.tr("Полтава", "Полтава"),
-        RitmIcon.SLIDERS to LocalRitmStrings.current.tabSettings
+    // Панель Aura: значки без подписей (подпись — только у выбранной вкладки), в центре — приподнятая
+    // фиалковая кнопка «Графік». Справа от неё — укрытия (быстро при тревоге) и настройки.
+    data class Item(val icon: RitmIcon, val label: String, val tab: Int?, val action: (() -> Unit)? = null)
+    val left = listOf(
+        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0),
+        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1)
     )
-    val gap = 4.dp
-    // Панель вкладок в стиле ABC: тёмная «таблетка» в обеих темах.
-    val barColor = if (c.light) AbcInk else if (c.amoled) Color(0xFF1C1D20) else Color(0xFF2B2D31)
-    BoxWithConstraints(
-        Modifier
-            .fillMaxWidth()
-            .height(64.dp)
-            .clip(RoundedCornerShape(32.dp))
-            .background(barColor)
-            .padding(6.dp)
-    ) {
-        val count = items.size
-        val tabWidth = (maxWidth - gap * (count - 1).toFloat()) / count.toFloat()
-        val indicatorX by animateDpAsState(
-            targetValue = (tabWidth + gap) * current.toFloat(),
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
-            label = "tabIndicator"
-        )
-
-        Box(
+    val right = listOf(
+        Item(RitmIcon.CROSSHAIR, lang.tr("Укрытия", "Укриття"), null, onShelter),
+        Item(RitmIcon.SLIDERS, LocalRitmStrings.current.tabSettings, 2)
+    )
+    val barBg = if (c.light) Color.White else if (c.amoled) Color(0xFF0E1130) else Color(0xFF141942)
+    val idle = if (c.light) Color(0xFF8A8FB8) else Color(0xFF7D83B8)
+    Box(Modifier.fillMaxWidth().height(78.dp), contentAlignment = Alignment.BottomCenter) {
+        Row(
             Modifier
-                .offset { IntOffset(indicatorX.roundToPx(), 0) }
-                .width(tabWidth)
-                .fillMaxHeight()
-                .clip(RoundedCornerShape(26.dp))
-                .background(Color.White.copy(alpha = 0.14f))
-        )
-
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
-            items.forEachIndexed { i, (icon, label) ->
-                val selectedTab = i == current
-                val tint by animateColorAsState(
-                    targetValue = if (selectedTab) Color.White else Color(0xFF9A9CA0),
-                    animationSpec = tween(220),
-                    label = "tabTint"
-                )
+                .fillMaxWidth()
+                .height(64.dp)
+                .clip(RoundedCornerShape(32.dp))
+                .background(barBg)
+                .border(1.dp, if (c.light) Color(0x1A5A5EE0) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(32.dp))
+                .padding(horizontal = 6.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            @Composable
+            fun TabItem(item: Item, modifier: Modifier) {
+                val selectedTab = item.tab != null && item.tab == current
+                val tint by animateColorAsState(if (selectedTab) c.accent else idle, tween(220), label = "tabTint")
                 Column(
-                    modifier = Modifier
-                        .weight(1f)
+                    modifier = modifier
                         .fillMaxHeight()
                         .livePress(RoundedCornerShape(26.dp), {
-                            if (!selectedTab) onSelect(i)
-                        }, glow = Color.White, glowAlpha = 0.12f, rim = false, growDp = 3f, role = Role.Tab)
-                        .semantics(mergeDescendants = true) {
-                            this.selected = selectedTab
-                        },
+                            if (item.action != null) item.action.invoke()
+                            else if (!selectedTab) onSelect(item.tab!!)
+                        }, glow = c.accent, glowAlpha = 0.14f, rim = false, growDp = 3f, role = Role.Tab)
+                        .semantics(mergeDescendants = true) { this.selected = selectedTab },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
                 ) {
-                    RitmIconView(icon, tint, Modifier.size(20.dp), contentDescription = label)
-                    Spacer(Modifier.height(2.dp))
-                    Text(
-                        text = label,
-                        color = tint,
-                        fontSize = 10.sp,
-                        fontWeight = if (selectedTab) FontWeight.SemiBold else FontWeight.Normal,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
+                    RitmIconView(item.icon, tint, Modifier.size(22.dp), contentDescription = item.label)
+                    AnimatedVisibility(visible = selectedTab) {
+                        Text(
+                            item.label, color = tint, fontSize = 9.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold,
+                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)
+                        )
+                    }
                 }
             }
+            left.forEach { TabItem(it, Modifier.weight(1f)) }
+            Spacer(Modifier.width(72.dp))
+            right.forEach { TabItem(it, Modifier.weight(1f)) }
+        }
+        // Центральная кнопка выступает над панелью, как в Aura.
+        Box(
+            Modifier
+                .align(Alignment.TopCenter)
+                .size(60.dp)
+                .clip(CircleShape)
+                .background(Brush.linearGradient(listOf(Color(0xFF6F73EE), Color(0xFFA59BFF))))
+                .border(3.dp, barBg, CircleShape)
+                .livePress(CircleShape, {
+                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                    onCenter()
+                }, glow = Color.White, glowAlpha = 0.2f, rim = false)
+                .semantics { contentDescription = lang.tr("График", "Графік") },
+            contentAlignment = Alignment.Center
+        ) {
+            RitmIconView(RitmIcon.CALENDAR, Color.White, Modifier.size(26.dp))
         }
     }
 }

@@ -1099,6 +1099,23 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
     }
     val places = vm.favorites.size
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        // «Профиль», как в Aura: логотип в круге, название и версия — на градиентной карточке.
+        GlassCard(Modifier.fillMaxWidth(), tone = CardTone.BLUE) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(
+                    Modifier.size(58.dp).clip(CircleShape).background(Color.White.copy(alpha = 0.16f)),
+                    contentAlignment = Alignment.Center
+                ) { OrbitArcLogo(accent = Color.White, modifier = Modifier.size(34.dp)) }
+                Spacer(Modifier.width(14.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(strings.appName, color = Color.White, fontSize = 22.sp, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        lang.tr("Полтава · версия ${UpdateChecker.installedDisplay}", "Полтава · версія ${UpdateChecker.installedDisplay}"),
+                        color = Color.White.copy(alpha = 0.75f), fontSize = 13.sp
+                    )
+                }
+            }
+        }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.HOUSE, CardTone.BLUE, settingsSectionTitle("queue_places", lang),
                 "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places") else "") { onOpenSection("queue_places") }
@@ -1143,7 +1160,7 @@ private fun MenuRow(icon: RitmIcon, tone: CardTone, title: String, subtitle: Str
     ) {
         // Цветной кружок из палитры ABC — разделы различаются с первого взгляда.
         Box(
-            Modifier.size(42.dp).clip(CircleShape).background(tone.bg),
+            Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(tone.brush),
             contentAlignment = Alignment.Center
         ) { RitmIconView(icon, tone.on, Modifier.size(20.dp)) }
         Spacer(Modifier.width(14.dp))

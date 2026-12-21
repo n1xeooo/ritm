@@ -53,6 +53,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInParent
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -119,6 +121,8 @@ fun StatusScreen(
     onOpenArticle: (NewsItem) -> Unit = {},
     currencyText: String? = null,
     cityNow: (@Composable () -> Unit)? = null,
+    /** Ряд ярлыков Aura над карточкой света. */
+    quickActions: (@Composable () -> Unit)? = null,
     homeOrder: List<String> = OrderArea.HOME.defaults,
     onOpenSchedule: () -> Unit = {}
 ) {
@@ -290,18 +294,17 @@ fun StatusScreen(
                     append(lang.tr("Осталось ", "Залишилось ", "Remaining ", "Noch ", "残り ", "المتبقي ", "נותרו ")).append(strings.formatDuration((a.secondsToNextChange / 60).toInt())).append(". ")
                     append(queueText)
                 }
-                // Цвет карточки — само состояние: нет света — лососевая, есть — лаймовая, возможно — лавандовая.
-                val heroTone = when (a.currentState) {
-                    SlotState.OUT -> CardTone.SALMON
-                    SlotState.ON -> CardTone.LIME
-                    SlotState.MAYBE -> CardTone.LAVENDER
-                }
+                // Карточка-иллюстрация Aura: пейзаж показывает состояние (горят ли окна), текст — белый поверх.
+                val sceneState = a.currentState
+                // Где в карточке проходит горизонт (px) — меряется по промежутку под таймером.
+                val horizon = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
                 GlassCard(
                     Modifier
                         .fillMaxWidth()
                         .semantics(mergeDescendants = true) { contentDescription = spoken },
-                    radius = 32.dp,
-                    tone = heroTone
+                    radius = 30.dp,
+                    tone = CardTone.INK,
+                    backdrop = { drawPowerScene(sceneState, horizon.floatValue) }
                 ) {
                     // Внутри цветной карточки свои цвета текста — берём их, а не внешние.
                     @Suppress("NAME_SHADOWING") val c = LocalRitmColors.current
@@ -387,7 +390,13 @@ fun StatusScreen(
                             TipColumn(tip, Modifier.fillMaxWidth(0.45f).widthIn(max = 170.dp))
                         }
 
-                        Spacer(Modifier.height(14.dp))
+                        // Окно в пейзаж: здесь стоят дома; низ этого промежутка — линия горизонта.
+                        val pad = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toPx() }
+                        Spacer(
+                            Modifier.fillMaxWidth().height(84.dp).onGloballyPositioned {
+                                horizon.floatValue = pad + it.positionInParent().y + it.size.height - pad * 0.9f
+                            }
+                        )
 
                         // 3. День одной полоской с отметкой «сейчас».
                         // Ось времени всегда слева направо, даже в арабском и иврите — как часы на табло.
@@ -468,6 +477,9 @@ fun StatusScreen(
                     }
                 }
             }
+
+            // Ярлыки — сразу под баннерами, над всем остальным.
+            if (quickActions != null) item(key = "quick_actions") { quickActions() }
 
             // Остальное — в порядке из настроек («Порядок плиток»); баннеры выше всегда остаются сверху.
             homeOrder.forEach { id ->
@@ -786,7 +798,11 @@ private fun StatePill(text: String, color: Color) {
                 .background(color)
         )
         Spacer(Modifier.width(10.dp))
-        Text(text, color = color, fontSize = 26.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.5).sp, maxLines = 1)
+        // Заголовок с засечками — как «The Ocean Moon» на карточке Aura.
+        Text(
+            text, color = color, fontSize = 30.sp, fontWeight = FontWeight.Medium,
+            fontFamily = androidx.compose.ui.text.font.FontFamily.Serif, maxLines = 1
+        )
     }
 }
 

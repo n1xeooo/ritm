@@ -65,10 +65,12 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 - `StatusScreen.kt` (главная), `ScheduleScreen.kt` (график), `CityScreen.kt` (Полтава), `SettingsScreen.kt`.
 - `Games.kt` — мини-игры (Під'єднай, Злови світло, Реакція) с тремя уровнями сложности.
 - `RitmNotifications.kt` — каналы и показ уведомлений; `RitmStorage.kt` — настройки (SharedPreferences `ritm_prefs`).
-- Дизайн в стиле ABC (плоский фон, крупные заголовки, цветные карточки, тёмная панель вкладок) — `RitmTheme.kt`:
-  `GlassCard(tone = CardTone.BLUE / SALMON / LIME / LAVENDER / INK)` подменяет цвета текста внутри карточки;
-  внутри цветной карточки берите `LocalRitmColors.current` заново, а не внешний `c`. Жидкого стекла больше нет
-  (`LiquidGlass.kt` — только плоские обёртки с прежними именами).
+- Дизайн в стиле Aura (ночное небо со звёздами и фиалковым свечением, стеклянные карточки, градиентные карточки,
+  приветствие в шапке, ряд ярлыков `QuickActionsRow`, иллюстрация-пейзаж в карточке света `drawPowerScene`,
+  панель вкладок со значками и центральной кнопкой «Графік») — `RitmTheme.kt`, `AuraHome.kt`, `LiquidGlass.kt` (фон).
+  `GlassCard(tone = CardTone.BLUE / SALMON / LIME / LAVENDER / INK)` — градиент с белым текстом (имена тонов
+  остались от прежнего дизайна); внутри цветной карточки берите `LocalRitmColors.current` заново, а не внешний `c`.
+  Вкладки снизу: Головна, Полтава, [Графік], Укриття, Налаштування.
 - `LivePress.kt` — «живые» кнопки (`Modifier.livePress`, `LiveButton`); `RitmIcons.kt` — свои иконки на Canvas.
 - `UpdateChecker.kt` / `UpdateInstaller.kt` — обновление из GitHub-релизов.
 
