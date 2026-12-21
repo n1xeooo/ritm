@@ -8,26 +8,23 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import org.json.JSONObject
 import java.net.HttpURLConnection
 import java.net.URL
-import java.net.URLEncoder
 import java.time.LocalDate
 import java.time.ZonedDateTime
-import java.time.format.DateTimeFormatter
 
 /**
  * График почасовых отключений прямо с сайта АТ «Полтаваобленерго» (poe.pl.ua) — без ключа и без
  * суточного лимита, поэтому его можно проверять часто. Тот же запрос, что делает страница
- * «Графік погодинних відключень»: POST /customs/newgpv-info.php с датой → HTML-таблица, где у каждой
- * очереди 48 получасовых ячеек с подписью вида «4.2: 15:30–16:00 — «Вимкнено», електроенергія відсутня».
- * Пустой ответ — графика на эту дату ещё нет (завтрашний публикуют вечером).
+ * «Графік погодинних відключень» (динамический, с учётом объёма ГПВ по часам): GET /customs/dynamicgpv-info.php →
+ * HTML-таблица на сегодня, где у каждой очереди 48 получасовых ячеек с подписью вида
+ * «4.2: 15:30–16:00 — «Вимкнено», електроенергія відсутня». Дату страница не принимает: завтра — из «Лапки».
  *
  * Ячейки «Час, необхідний для перемикань» считаются светом — так их считает и сам облэнерго
  * в списке «Періоди відключень за чергами», и «Лапка».
  */
 object PoeSchedule {
-    private const val URL_GPV = "https://www.poe.pl.ua/customs/newgpv-info.php"
+    private const val URL_GPV = "https://www.poe.pl.ua/customs/dynamicgpv-info.php"
     private const val CACHE_MS = 50_000L
 
     /** День графика: для каждой очереди 48 получасов, true — света нет. */
@@ -36,7 +33,6 @@ object PoeSchedule {
     private val lock = Mutex()
     private val cache = HashMap<LocalDate, Pair<Long, Day?>>()
     private val cellRx = Regex("""title="(\d\.\d): (\d{2}):(\d{2})–\d{2}:\d{2} — ([^"]+)"""")
-    private val dateFormat = DateTimeFormatter.ofPattern("dd-MM-yyyy")
 
     /**
      * График на дату. Один запрос отдаёт все очереди, поэтому ответ минуту держится в памяти:
@@ -52,26 +48,32 @@ object PoeSchedule {
     }
 
     private suspend fun fetch(date: LocalDate): Day? = withContext(Dispatchers.IO) {
+        // Динамическая страница облэнерго — только на сегодня (дату не принимает); завтра берётся из «Лапки».
+        if (date != LocalDate.now(KYIV_ZONE)) return@withContext null
         runCatching {
-            val payload = JSONObject().put("date_in", date.format(dateFormat)).toString()
             val conn = (URL(URL_GPV).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8_000
                 readTimeout = 20_000
-                requestMethod = "POST"
-                doOutput = true
                 setRequestProperty("User-Agent", "RitmApp/1.0 (Android)")
-                setRequestProperty("X-Requested-With", "XMLHttpRequest")
-                setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
             }
             try {
-                conn.outputStream.use { it.write(("seldate=" + URLEncoder.encode(payload, "UTF-8")).toByteArray()) }
                 if (conn.responseCode !in 200..299) return@runCatching null
-                parse(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }, date)
+                val html = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                // Сразу после полуночи страница ещё может показывать вчерашний день — такой график не берём.
+                if (!mentionsDate(html, date)) return@runCatching null
+                parse(html, date)
             } finally {
                 conn.disconnect()
             }
         }.getOrNull()
     }
+
+    private val monthsGenitive = listOf("січня", "лютого", "березня", "квітня", "травня", "червня",
+        "липня", "серпня", "вересня", "жовтня", "листопада", "грудня")
+
+    /** Есть ли на странице дата вида «21 грудня 2026». */
+    internal fun mentionsDate(html: String, date: LocalDate): Boolean =
+        "${date.dayOfMonth} ${monthsGenitive[date.monthValue - 1]} ${date.year}" in html
 
     /** Разбор таблицы; на странице она дважды (широкая и для телефона) — берём первые 48 ячеек очереди. */
     internal fun parse(html: String, date: LocalDate): Day? {

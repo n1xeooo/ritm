@@ -2,7 +2,9 @@ package com.nixeo.ritm
 
 import com.nixeo.ritm.lapka.LapkaPowerState
 import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -56,5 +58,12 @@ class PoeScheduleTest {
         assertEquals(LapkaPowerState.PARTIAL, s.today.hourlySlots[3])
         assertEquals(LapkaPowerState.OFF, s.today.hourlySlots[16])
         assertNull(s.tomorrow)
+    }
+
+    @Test
+    fun recognisesPageDate() {
+        val d = LocalDate.of(2026, 12, 21)
+        assertTrue(PoeSchedule.mentionsDate("<p>21 грудня 2026 року</p>", d))
+        assertFalse(PoeSchedule.mentionsDate("<p>20 грудня 2026 року</p>", d))
     }
 }
