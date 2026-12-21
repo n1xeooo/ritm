@@ -572,55 +572,46 @@ private fun Header(
     // Коротко: название места, а если его нет — «Черга 3.1».
     val queueText = placeLabel ?: "${strings.queueTitle} $queue"
 
-    // Cubee: слева и справа — круглые кнопки (или пустое место той же ширины), по центру — название раздела
-    // строчными буквами с градиентом, под ним — место/очередь с точкой состояния. Нажатие — выбор очереди.
+    // Talkie: слева — «пилюля» очереди (как флажок языка), справа — кнопка игр; ниже на вкладках — крупный заголовок.
     val title = when (tab) {
-        0 -> lang.tr("ритм", "ритм")
-        3 -> lang.tr("свет", "світло")
-        1 -> lang.tr("полтава", "полтава")
-        else -> lang.tr("профиль", "профіль")
+        3 -> lang.tr("Свет", "Світло")
+        1 -> lang.tr("Полтава", "Полтава")
+        2 -> lang.tr("Профиль", "Профіль")
+        else -> null
     }
-    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.size(44.dp)) {
-            if (onGamesClick != null && !editing) {
-                RoundIconButton(RitmIcon.GAMEPAD, onGamesClick, contentDescription = lang.tr("Игры", "Ігри"))
-            }
-        }
-        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
-            Column(
+    Column {
+    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.weight(1f)) {
+            Row(
                 modifier = Modifier
+                    .clip(RoundedCornerShape(16.dp))
                     .livePress(RoundedCornerShape(16.dp), {
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
-                    }, glow = c.accent, rim = false)
-                    .padding(horizontal = 10.dp, vertical = 2.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
+                    }, rim = false)
+                    .background(c.surface)
+                    .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
+                verticalAlignment = Alignment.CenterVertically
             ) {
+                TonedIcon(RitmIcon.PIN, toneFor(currentState), size = 32)
+                Spacer(Modifier.width(8.dp))
                 Text(
-                    text = title,
-                    style = androidx.compose.ui.text.TextStyle(
-                        brush = c.numberBrush, fontSize = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.6).sp
-                    ),
-                    maxLines = 1
+                    text = queueText,
+                    color = c.textPrimary,
+                    fontSize = 15.sp,
+                    fontWeight = FontWeight.Bold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.widthIn(max = 190.dp)
                 )
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
-                    Box(Modifier.size(7.dp).clip(CircleShape).background(stateColor(currentState, c)))
-                    Text(
-                        text = queueText,
-                        color = c.textSecondary,
-                        fontSize = 12.sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.widthIn(max = 200.dp)
-                    )
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(13.dp))
-                }
+                Spacer(Modifier.width(4.dp))
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(15.dp))
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
-                shape = RoundedCornerShape(18.dp),
-                containerColor = if (c.light) Color(0xFFF6FAF7) else Color(0xFF0F1A15),
+                shape = RoundedCornerShape(20.dp),
+                containerColor = c.surface,
                 modifier = Modifier.widthIn(min = 230.dp)
             ) {
                 entries.forEach { s ->
@@ -665,15 +656,23 @@ private fun Header(
                 )
             }
         }
-        Box(Modifier.size(44.dp)) {
-            // Справа — «Порядок плиток»; в режиме правки — «✓ Готово».
-            if (canEdit || editing) {
-                RoundIconButton(
-                    if (editing) RitmIcon.CHECK else RitmIcon.PENCIL, onEditClick,
-                    contentDescription = if (editing) lang.tr("Готово", "Готово") else lang.tr("Порядок плиток", "Порядок плиток")
-                )
-            }
+        if (onGamesClick != null && !editing) {
+            RoundIconButton(RitmIcon.GAMEPAD, onGamesClick, contentDescription = lang.tr("Игры", "Ігри"))
         }
+        if (canEdit || editing) {
+            Spacer(Modifier.width(8.dp))
+            RoundIconButton(
+                if (editing) RitmIcon.CHECK else RitmIcon.PENCIL, onEditClick,
+                contentDescription = if (editing) lang.tr("Готово", "Готово") else lang.tr("Порядок плиток", "Порядок плиток")
+            )
+        }
+    }
+    if (title != null) {
+        Text(
+            title, color = c.textPrimary, fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp,
+            modifier = Modifier.padding(start = 2.dp, top = 6.dp)
+        )
+    }
     }
 }
 
@@ -682,51 +681,44 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     val lang = LocalRitmStrings.current.lang
-    // Cubee: плавающая матовая капсула с квадратными кнопками; выбранная — белая с тёмным значком.
-    data class Item(val icon: RitmIcon, val label: String, val tab: Int)
+    // Talkie: белая панель с подписями; у каждого раздела свой цвет, выбранный — значок в пастельном квадрате.
+    data class Item(val icon: RitmIcon, val label: String, val tab: Int, val tone: CardTone)
     val items = listOf(
-        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0),
-        Item(RitmIcon.CHART, lang.tr("Свет", "Світло"), 3),
-        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1),
-        Item(RitmIcon.SLIDERS, LocalRitmStrings.current.tabSettings, 2)
+        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0, CardTone.SALMON),
+        Item(RitmIcon.BULB, lang.tr("Свет", "Світло"), 3, CardTone.SUN),
+        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1, CardTone.BLUE),
+        Item(RitmIcon.STAR, lang.tr("Профиль", "Профіль"), 2, CardTone.LAVENDER)
     )
-    val barShape = RoundedCornerShape(24.dp)
-    Box(Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.Center) {
-        Row(
-            Modifier
-                .clip(barShape)
-                .background(if (c.light) Color.White.copy(alpha = 0.92f) else Color(0xFF13201A).copy(alpha = 0.94f))
-                .border(
-                    1.dp,
-                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFB9F7D3).copy(alpha = if (c.light) 0.5f else 0.22f), Color.Transparent)),
-                    barShape
-                )
-                .padding(6.dp),
-            horizontalArrangement = Arrangement.spacedBy(6.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            items.forEach { item ->
-                val selectedTab = item.tab == current
-                val selBg = if (c.light) InkDark else Color.White
-                val selFg = if (c.light) Color.White else InkDark
-                val idle = if (c.light) Color.Black.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.06f)
-                val bg by animateColorAsState(if (selectedTab) selBg else idle, tween(220), label = "tabBg")
-                val fg by animateColorAsState(if (selectedTab) selFg else c.textSecondary, tween(220), label = "tabFg")
-                val shape = RoundedCornerShape(17.dp)
-                Box(
-                    Modifier
-                        .size(52.dp)
-                        .clip(shape)
-                        .background(bg)
-                        .livePress(shape, {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            if (!selectedTab) onSelect(item.tab)
-                        }, glow = c.accent, glowAlpha = 0.14f, rim = false, role = Role.Tab)
-                        .semantics(mergeDescendants = true) { this.selected = selectedTab },
-                    contentAlignment = Alignment.Center
-                ) {
-                    RitmIconView(item.icon, fg, Modifier.size(22.dp), contentDescription = item.label)
+    Row(
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        items.forEach { item ->
+            val selectedTab = item.tab == current
+            val toneBg = if (c.light) item.tone.bg else item.tone.darkBg
+            val toneInk = if (c.light) item.tone.bg2 else androidx.compose.ui.graphics.lerp(item.tone.bg2, Color.White, 0.35f)
+            val bg by animateColorAsState(if (selectedTab) toneBg else Color.Transparent, tween(220), label = "tabBg")
+            val fg by animateColorAsState(if (selectedTab) toneInk else c.textSecondary, tween(220), label = "tabFg")
+            Column(
+                Modifier
+                    .weight(1f)
+                    .clip(RoundedCornerShape(18.dp))
+                    .livePress(RoundedCornerShape(18.dp), {
+                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                        if (!selectedTab) onSelect(item.tab)
+                    }, rim = false, role = Role.Tab)
+                    .semantics(mergeDescendants = true) { this.selected = selectedTab }
+                    .padding(vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Box(Modifier.size(width = 48.dp, height = 32.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) {
+                    RitmIconView(item.icon, fg, Modifier.size(20.dp), contentDescription = item.label)
                 }
+                Spacer(Modifier.height(3.dp))
+                Text(
+                    item.label, color = if (selectedTab) c.textPrimary else c.textSecondary, fontSize = 11.sp,
+                    fontWeight = if (selectedTab) FontWeight.Bold else FontWeight.Medium, maxLines = 1
+                )
             }
         }
     }
@@ -751,29 +743,20 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
             var backWidth by remember { mutableStateOf(0) }
             val sidePad = with(androidx.compose.ui.platform.LocalDensity.current) { backWidth.toDp() } + 8.dp
             Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
-                // Заметная кнопка «‹ Назад»: пилюля с фоном, живой отклик на палец.
-                Row(
-                    Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp)
-                        .onSizeChanged { backWidth = it.width }
-                        .livePress(CircleShape, onBack, glow = c.accent, glowAlpha = 0.2f)
-                        .background(c.surface)
-                        .padding(start = 8.dp, end = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textPrimary, Modifier.size(20.dp).rotate(90f))
-                    Spacer(Modifier.width(2.dp))
-                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Medium)
+                // Talkie: белый кружок со стрелкой «назад».
+                Box(Modifier.align(Alignment.CenterStart).onSizeChanged { backWidth = it.width }) {
+                    RoundIconButton(RitmIcon.CHEVRON_DOWN, onBack, rotate = 90f, contentDescription = LocalRitmStrings.current.lang.tr("Назад", "Назад"))
                 }
                 // Одна строка: длинное название слегка уменьшается, а не переносится.
                 androidx.compose.foundation.text.BasicText(
                     title,
                     modifier = Modifier.padding(horizontal = sidePad),
                     style = androidx.compose.ui.text.TextStyle(
-                        color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp,
+                        color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     ),
                     maxLines = 1,
-                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 22.sp)
+                    autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 14.sp, maxFontSize = 20.sp)
                 )
             }
             Box(Modifier.weight(1f).fillMaxWidth()) { content() }

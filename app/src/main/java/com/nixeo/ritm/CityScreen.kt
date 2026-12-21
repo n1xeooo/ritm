@@ -79,8 +79,10 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val yellow = state.level == AlertLevel.YELLOW
-    val background = if (yellow) c.warning else c.danger
-    val textColor = if (yellow) Color.Black else Color.White
+    // Talkie: пастельная плашка (жёлтая или коралловая) и тёмный текст.
+    val tone = if (yellow) CardTone.SUN else CardTone.SALMON
+    val background = if (c.light) tone.bg else tone.darkBg
+    val textColor = c.textPrimary
 
     val prefix = buildString {
         if (state.test) append(lang.tr("ТЕСТ · ", "ТЕСТ · ", "TEST · ", "TEST · ", "テスト · ", "اختبار · ", "בדיקה · "))
@@ -107,12 +109,12 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
         modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(14.dp)))
-            .background(background.copy(alpha = 0.95f))
+            .background(background)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RitmIconView(RitmIcon.WARNING, textColor, Modifier.size(18.dp))
+        TonedIcon(RitmIcon.WARNING, tone, size = 28)
         Spacer(Modifier.width(8.dp))
         Text(
             text = text,

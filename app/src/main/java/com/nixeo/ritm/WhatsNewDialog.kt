@@ -87,7 +87,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
+                colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = c.onButton)
             ) {
                 Text(lang.tr("Понятно", "Зрозуміло"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }

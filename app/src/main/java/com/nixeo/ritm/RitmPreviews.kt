@@ -58,32 +58,6 @@ private fun sampleVersions(): List<ScheduleVersion> {
     )
 }
 
-@Preview(name = "Статус — AMOLED", widthDp = 390, heightDp = 820)
-@Composable
-fun StatusScreenAmoledPreview() {
-    val colors = buildRitmColors(amoled = true, accentIndex = 0)
-    RitmRootTheme(colors, ruStrings()) {
-        Box(Modifier.fillMaxSize().background(colors.bgBrush).safeDrawingPadding().padding(16.dp)) {
-            StatusScreen(
-                versions = sampleVersions(),
-                queue = "4.2",
-                favorites = listOf(FavoritePlace("4.2", "Дом"), FavoritePlace("2.1", "Работа")),
-                displayMode = 0,
-                syncing = false,
-                syncMessage = null,
-                lastSyncAtMs = System.currentTimeMillis() - 180_000L,
-                demoMode = false,
-                onRefresh = {},
-                onSelectQueue = {},
-                onOpenQueuePicker = {},
-                onSyncAllPlaces = {},
-                onEnableDemo = {},
-                onShare = { _, _, _ -> }
-            )
-        }
-    }
-}
-
 @Preview(name = "График — Glass", widthDp = 390, heightDp = 820)
 @Composable
 fun ScheduleScreenGlassPreview() {

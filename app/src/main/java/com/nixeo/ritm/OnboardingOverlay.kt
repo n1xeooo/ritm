@@ -201,7 +201,7 @@ fun OnboardingOverlay(
                                 LiveButton(
                                     onClick = { showAddressFinder = true },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
+                                    colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = c.onButton)
                                 ) {
                                     RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
@@ -349,8 +349,8 @@ fun OnboardingOverlay(
                         .weight(1f)
                         .height(52.dp),
                     colors = ButtonDefaults.buttonColors(
-                        containerColor = c.accent,
-                        contentColor = c.onAccent
+                        containerColor = c.button,
+                        contentColor = c.onButton
                     )
                 ) {
                     Text(

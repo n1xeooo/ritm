@@ -133,13 +133,13 @@ fun IconChip(
         modifier = modifier
             // ABC: круглая кнопка; выбранная — сплошная тёмная.
             .livePress(androidx.compose.foundation.shape.CircleShape, onClick, rim = false)
-            .background(if (selected || spinning) ritmInkColor() else c.surface)
+            .background(if (selected || spinning) c.button else c.surface)
             .padding(10.dp),
         contentAlignment = Alignment.Center
     ) {
         RitmIconView(
             icon = icon,
-            color = if (selected || spinning) (if (c.light) Color.White else InkDark) else c.textPrimary,
+            color = if (selected || spinning) c.onButton else c.textPrimary,
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer { rotationZ = rotation },

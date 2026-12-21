@@ -13,7 +13,7 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 - Тесты и debug-сборка: `.\gradlew.bat testDebugUnitTest assembleDebug --console=plain -q`
 - adb: `$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe`, эмулятор `Medium_Phone_API_37.0`.
 - Проход по экранам эмулятора: `tools\emu-walk.ps1 "start;tap:x,y;sleep:ms;shot:имя;back;swipe"` (снимки в `build\emu`),
-  склейка снимков: `tools\emu-sheet.ps1 -Out all -Names a,b`. Вкладки внизу: Головна (312,2232), Світло (464,2232), Полтава (616,2232), Налаштування (768,2232).
+  склейка снимков: `tools\emu-sheet.ps1 -Out all -Names a,b`. Вкладки внизу: Головна (166,2225), Світло (415,2225), Полтава (664,2225), Профіль (913,2225).
 - Release-сборка подписана другим ключом, чем debug: чтобы поставить debug поверх release (и наоборот) — сначала `adb uninstall com.nixeo.ritm`.
 - R8 включён (`optimization { enable = true }`), правила для рефлексии — `app/src/main/keepRules/rules.keep`.
   Сжатый код может падать там, где debug работает: перед выпуском проверяйте экраны на **release**-сборке.
@@ -65,19 +65,19 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 - `StatusScreen.kt` (главная), `ScheduleScreen.kt` (график), `CityScreen.kt` (Полтава), `SettingsScreen.kt`.
 - `Games.kt` — мини-игры (Під'єднай, Злови світло, Реакція) с тремя уровнями сложности.
 - `RitmNotifications.kt` — каналы и показ уведомлений; `RitmStorage.kt` — настройки (SharedPreferences `ritm_prefs`).
-- Дизайн в стиле Cubee (behance: «Cubee, a Mobile App for Home Energy»): почти чёрный фон с изумрудным свечением снизу
-  (в светлой теме — мятный туман), полупрозрачные зеленоватые плитки с тонкой кромкой, крупные светлые числа с градиентом
-  `GlowNumber`, дуга `ArcGauge`, сегменты `SegmentedTabs`, «куб энергии» `EnergyCube`, ступенчатый график `StepChart` —
-  `RitmTheme.kt`, `CubeeHome.kt`, `LiquidGlass.kt` (фон). `GlassCard(tone = CardTone.BLUE / SALMON / LIME / LAVENDER / INK)` —
-  тёмная плитка со свечением изумрудным / коралловым / янтарным / бирюзовым / без него, белый текст в обеих темах (имена
-  тонов остались от прежних дизайнов); внутри такой карточки берите `LocalRitmColors.current` заново, а не внешний `c`.
-  Цвета состояний: свет есть — зелёный, нет — коралловый, «возможно» — жёлтый.
-  Шапка: по центру название раздела строчными («ритм», «світло», «полтава», «профіль») и очередь — нажатие открывает выбор.
-  Экраны вкладок — `CubeeScreens.kt`: `HomeDashboard` (только свет + одно важное уведомление), `LightAnalytics` (День/Місця),
-  `CityDevices` (Зараз/Новини/Енергосистема), `ProfileScreen`. Старые `StatusScreen`, `CityScreen`, меню `SettingsScreen` вкладками
-  больше не показываются; `ScheduleScreen` открывается из «Світла» кнопкой «Порівняння й точність графіка», разделы настроек — из профиля.
-  Вкладки снизу — плавающая капсула квадратных кнопок: Головна (tab 0), Світло (tab 3, график), Полтава (1), Налаштування (2).
-  Сервисы города — плитки-аккордеон (открытая широкая, остальные узкие с вертикальной подписью).
+- Дизайн в стиле Talkie (behance: «Talkie — Language Learning app»): светлый пастельный фон, плоские карточки без рамок
+  и свечения, крупный жирный шрифт, оливковые кнопки (`c.button` / `c.onButton`, они же `primary` в Material), коралловый
+  акцент и свой персонаж — огонёк «Іскра» (`SparkBuddy`, настроение `moodFor(state, alert)`: свет есть — радуется,
+  нет — спит, «возможно» — волнуется, тревога — испуган). Тема — `RitmTheme.kt`, детали — `TalkieKit.kt`
+  (`OliveButton`, `TonedIcon`, `StatPill`, `SegmentedTabs`, `HourBars`), экраны вкладок — `TalkieScreens.kt`.
+  `GlassCard(tone = CardTone.BLUE / SALMON / LIME / LAVENDER / SUN / INK)` — пастельная карточка: небесная / коралловая /
+  салатовая / лавандовая / жёлтая / тёмно-оливковая (имена тонов остались от прежних дизайнов); `tone.bg` — заливка
+  в светлой теме, `tone.darkBg` — в тёмной, `tone.bg2` — «чернила» тона. Внутри карточки берите `LocalRitmColors.current` заново.
+  Цвета состояний: свет есть — зелёный, нет — коралловый, «возможно» — жёлтый; `toneFor(state)` — пастельный тон по состоянию.
+  Шапка: слева «пилюля» очереди (нажатие — выбор), справа игры; на вкладках кроме главной — крупный заголовок.
+  Вкладки снизу — белая панель с подписями: Головна (tab 0), Світло (tab 3), Полтава (1), Профіль (2).
+  Экраны: `HomeDashboard`, `LightAnalytics` (Сьогодні/Завтра/Місця), `CityDevices` (Місто/Новини/Укренерго), `ProfileScreen`.
+  Подробный график (`ScheduleScreen`) — из «Світла», строка «Порівняння й точність»; разделы настроек — из профиля.
 - `LivePress.kt` — «живые» кнопки (`Modifier.livePress`, `LiveButton`); `RitmIcons.kt` — свои иконки на Canvas.
 - `UpdateChecker.kt` / `UpdateInstaller.kt` — обновление из GitHub-релизов.
 

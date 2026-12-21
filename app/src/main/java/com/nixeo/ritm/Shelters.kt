@@ -491,7 +491,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
                     enabled = !locating,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White)
+                    colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = c.onButton)
                 ) {
                     Text(
                         when {

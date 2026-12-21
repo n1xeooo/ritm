@@ -101,7 +101,8 @@ fun MiniGame?.title(lang: AppLanguage): String = when (this) {
 private val ConnectTint = Color(0xFFF59E0B)
 private val CatchTint = Color(0xFF22C55E)
 private val ReactionTint = Color(0xFFEF4444)
-private val Night = Brush.verticalGradient(listOf(Color(0xFF0B1730), Color(0xFF060A16)))
+// Игровое поле — тёмно-оливковое, как кнопки Talkie: на нём видны огни, звёзды и белый текст.
+private val Night = Brush.verticalGradient(listOf(Color(0xFF4E5649), Color(0xFF2B3028)))
 
 /** Экран «Ігри»: список, а внутри — выбранная игра. Всё работает без интернета. */
 @Composable
