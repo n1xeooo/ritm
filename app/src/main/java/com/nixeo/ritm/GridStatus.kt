@@ -79,6 +79,8 @@ object GridStatus {
     fun levelOf(text: String): GridLevel {
         val t = text.lowercase()
         return when {
+            // «Аварійні … скасовано / припинено» — отбой аварийных, а не новые.
+            "аварійн" in t && ("скасов" in t || "припин" in t || "завершен" in t || "не застосов" in t) -> GridLevel.OK
             // Аварийные — только если касаются Полтавщины или всей страны: про Харьков в Полтаве пугать незачем.
             "аварійн" in t && (mentionsPoltava(t) || isNationwide(t)) -> GridLevel.EMERGENCY
             "аварійн" in t -> GridLevel.UNKNOWN
@@ -89,6 +91,18 @@ object GridStatus {
             else -> GridLevel.UNKNOWN
         }
     }
+
+    /**
+     * Действуют ли сейчас аварийные отключения: смотрим самое свежее сообщение за [EMERGENCY_WINDOW_MS]
+     * с понятным итогом. Аварийные — пока Укренерго не написал о другом (графики, стабильно, отмена).
+     */
+    fun emergencyNow(posts: List<GridPost>, nowMs: Long = System.currentTimeMillis()): Boolean =
+        posts.filter { it.atMs > 0 && nowMs - it.atMs < EMERGENCY_WINDOW_MS }
+            .sortedByDescending { it.atMs }
+            .firstOrNull { levelOf(it.text) != GridLevel.UNKNOWN }
+            ?.let { levelOf(it.text) == GridLevel.EMERGENCY } ?: false
+
+    private const val EMERGENCY_WINDOW_MS = 12 * 3600 * 1000L
 
     /** Сообщение про всю страну или большинство областей. */
     private fun isNationwide(t: String): Boolean = listOf(
