@@ -102,24 +102,26 @@ object ScheduleRepository {
             notifyEmergency(context, queue, realCurrent, merged, today, storage, strings)
         }
 
+        // Откуда график: «· обленерго» или запасной источник с причиной — видно в настройках после «Оновити зараз».
+        val sourceNote = " · " + (lastSource ?: "обленерго")
         return when {
             load.refreshError != null -> SyncResult(
                 merged,
                 strings.tr("Нет связи, показан сохранённый график", "Немає зв'язку, показано збережений графік",
                     "No connection, showing the saved schedule", "Keine Verbindung, gespeicherter Plan wird angezeigt",
-                    "接続なし。保存済みのスケジュールを表示中", "لا اتصال، يُعرض الجدول المحفوظ", "אין חיבור, מוצג הלו״ז השמור"),
+                    "接続なし。保存済みのスケジュールを表示中", "لا اتصال، يُعرض الجدول المحفوظ", "אין חיבור, מוצג הלו״ז השמור") + sourceNote,
                 false
             )
             load.notModified -> SyncResult(
                 merged,
                 strings.tr("График актуален", "Графік актуальний", "Schedule is up to date", "Plan ist aktuell",
-                    "スケジュールは最新です", "الجدول محدّث", "הלו״ז עדכני"),
+                    "スケジュールは最新です", "الجدول محدّث", "הלו״ז עדכני") + sourceNote,
                 true
             )
             else -> SyncResult(
                 merged,
                 strings.tr("График обновлён", "Графік оновлено", "Schedule updated", "Plan aktualisiert",
-                    "スケジュールを更新しました", "تم تحديث الجدول", "הלו״ז עודכן"),
+                    "スケジュールを更新しました", "تم تحديث الجدول", "הלו״ז עודכן") + sourceNote,
                 true
             )
         }
@@ -144,6 +146,7 @@ object ScheduleRepository {
             if (isMain) refreshGridIfDue(storage, nowMs)
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
+                lastSource = null
                 return LapkaLoadResult(
                     if (emergency) schedule.copy(isEmergency = true) else schedule,
                     fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs
@@ -153,6 +156,8 @@ object ScheduleRepository {
         // Сайт облэнерго не ответил — запасной источник «Лапка», затем последний сохранённый график.
         val cached = repo?.getCached(queue)
         val lapka = if (repo != null) runCatching { repo.refresh(queue) }.getOrNull() else null
+        val why = PoeSchedule.lastError ?: "немає графіка"
+        lastSource = if (lapka != null) "«Лапка» — сайт обленерго: $why" else "збережений — сайт обленерго: $why"
         return lapka ?: cached ?: throw IllegalStateException("Сайт обленерго не відповів, а збереженого графіка немає")
     }
 
@@ -164,6 +169,9 @@ object ScheduleRepository {
     }
 
     private const val GRID_CHECK_MS = 10 * 60_000L
+
+    /** Откуда взят последний график, если не с облэнерго (для диагностики); null — с сайта облэнерго. */
+    @Volatile private var lastSource: String? = null
     private const val K_GRID_CHECKED = "grid_checked_at"
 
     /**

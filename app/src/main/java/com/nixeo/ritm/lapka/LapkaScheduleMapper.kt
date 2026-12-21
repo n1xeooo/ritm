@@ -123,8 +123,14 @@ object LapkaScheduleMapper {
 
         // Время версии: из источника; если его нет (сайт облэнерго) — когда эту версию впервые увидели:
         // у неизменившегося графика время сохраняется, у нового — момент обнаружения.
+        // Старое время оставляем, только если эта версия и так последняя за день. Иначе (график вернулся
+        // к прежнему виду, а позже сохранена другая версия, например из «Лапки») — сейчас, чтобы показать
+        // именно только что полученный график, а не устаревший.
+        val latestExisting = existingVersions
+            .filter { !it.isDemo && it.dayKey == dayKey && it.dateLabel == dateLabel && queueId in it.queues }
+            .maxByOrNull { it.updatedAtEpochMillis }
         val siteEpochMs = parsedEpochMs
-            ?: existingMatch?.takeIf { it.updatedAtEpochMillis > 0L }?.updatedAtEpochMillis
+            ?: existingMatch?.takeIf { it.updatedAtEpochMillis > 0L && it === latestExisting }?.updatedAtEpochMillis
             ?: fallbackEpochMs.takeIf { it > 0L }
 
         val updatedTimeLabel = if (siteEpochMs != null) {

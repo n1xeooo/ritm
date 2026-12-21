@@ -51,6 +51,9 @@ object PoeSchedule {
         fresh
     }
 
+    /** Почему сайт не отдал график в последний раз (для диагностики в настройках); null — всё в порядке. */
+    @Volatile var lastError: String? = null
+
     private suspend fun fetch(date: LocalDate): Day? = withContext(Dispatchers.IO) {
         runCatching {
             val payload = JSONObject().put("date_in", date.format(dateFormat)).toString()
@@ -65,12 +68,14 @@ object PoeSchedule {
             }
             try {
                 conn.outputStream.use { it.write(("seldate=" + URLEncoder.encode(payload, "UTF-8")).toByteArray()) }
-                if (conn.responseCode !in 200..299) return@runCatching null
-                parse(conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }, date)
+                val code = conn.responseCode
+                if (code !in 200..299) { lastError = "HTTP $code"; return@runCatching null }
+                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                parse(body, date).also { if (it == null && date == LocalDate.now(KYIV_ZONE)) lastError = "порожня відповідь (${body.length} Б)" else if (it != null) lastError = null }
             } finally {
                 conn.disconnect()
             }
-        }.getOrNull()
+        }.onFailure { lastError = it.javaClass.simpleName + (it.message?.let { m -> ": " + m.take(80) } ?: "") }.getOrNull()
     }
 
     /** Разбор таблицы; на странице она дважды (широкая и для телефона) — берём первые 48 ячеек очереди. */
