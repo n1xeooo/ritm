@@ -255,7 +255,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
+            .scrimIn()
             .clickable(interactionSource = outer, indication = null, onClick = onClose)
             .imePadding(),
         contentAlignment = Alignment.Center
@@ -264,6 +264,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
             Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.9f)
+                .expandIn()
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)

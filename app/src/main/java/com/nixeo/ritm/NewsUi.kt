@@ -150,7 +150,7 @@ fun ArticleOverlay(article: NewsItem, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
+            .scrimIn()
             .clickable(interactionSource = outerInteraction, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center
     ) {
@@ -158,6 +158,7 @@ fun ArticleOverlay(article: NewsItem, onClose: () -> Unit) {
             Modifier
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.84f)
+                .expandIn()
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)

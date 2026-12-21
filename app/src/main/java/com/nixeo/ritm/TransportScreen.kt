@@ -138,7 +138,7 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .background(Color.Black.copy(alpha = 0.5f))
+            .scrimIn()
             .clickable(interactionSource = outerInteraction, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center
     ) {
@@ -146,6 +146,7 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
             Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.92f)
+                .expandIn()
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)
