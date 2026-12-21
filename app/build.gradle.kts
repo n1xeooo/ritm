@@ -15,7 +15,7 @@ val keystoreProps = Properties().apply {
 val hasReleaseKey = keystoreProps.getProperty("storeFile")?.let { rootProject.file(it).exists() } == true
 
 // Текущая версия приложения. Не правьте вручную — её меняет tools/release.ps1.
-val appVersionName = "1.3.4b"
+val appVersionName = "1.3.4c"
 // 1.2.3 → 102030, 1.2.3a → 102031 (буква — исправленный выпуск той же версии).
 val appVersionCode = Regex("""(\d+)\.(\d+)\.(\d+)([a-i]?)""").matchEntire(appVersionName)!!.destructured.let { (a, b, c, s) ->
     val p = listOf(a, b, c).map { it.toInt() }
