@@ -226,6 +226,8 @@ private fun CinemaSummaryCard(
 /** Отдельное окно с полным расписанием кино поверх приложения. */
 @Composable
 fun CinemaOverlay(vm: RitmViewModel, onClose: () -> Unit) {
+    val overlayAnim = rememberOverlayAnim()
+    @Suppress("NAME_SHADOWING") val onClose = overlayAnim.closing(onClose)
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     BackHandler(onBack = onClose)
@@ -236,7 +238,7 @@ fun CinemaOverlay(vm: RitmViewModel, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .scrimIn()
+            .scrimIn(overlayAnim)
             .clickable(interactionSource = outerInteraction, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center
     ) {
@@ -244,7 +246,7 @@ fun CinemaOverlay(vm: RitmViewModel, onClose: () -> Unit) {
             Modifier
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.88f)
-                .expandIn()
+                .expandIn(overlayAnim)
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)

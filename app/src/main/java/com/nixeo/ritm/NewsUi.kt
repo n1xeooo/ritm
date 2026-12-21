@@ -135,6 +135,8 @@ fun newsTimeLabel(publishedMs: Long, nowMs: Long, lang: AppLanguage): String {
  */
 @Composable
 fun ArticleOverlay(article: NewsItem, onClose: () -> Unit) {
+    val overlayAnim = rememberOverlayAnim()
+    @Suppress("NAME_SHADOWING") val onClose = overlayAnim.closing(onClose)
     val c = LocalRitmColors.current
     var webView by remember { mutableStateOf<WebView?>(null) }
 
@@ -150,7 +152,7 @@ fun ArticleOverlay(article: NewsItem, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .scrimIn()
+            .scrimIn(overlayAnim)
             .clickable(interactionSource = outerInteraction, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center
     ) {
@@ -158,7 +160,7 @@ fun ArticleOverlay(article: NewsItem, onClose: () -> Unit) {
             Modifier
                 .fillMaxWidth(0.94f)
                 .fillMaxHeight(0.84f)
-                .expandIn()
+                .expandIn(overlayAnim)
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)

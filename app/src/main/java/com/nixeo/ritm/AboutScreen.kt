@@ -108,6 +108,8 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
 /** Окно «О приложении и источниках»: версия, предупреждение, откуда данные (с переходом на сайт). */
 @Composable
 fun AboutOverlay(onClose: () -> Unit) {
+    val overlayAnim = rememberOverlayAnim()
+    @Suppress("NAME_SHADOWING") val onClose = overlayAnim.closing(onClose)
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
     val lang = strings.lang
@@ -122,7 +124,7 @@ fun AboutOverlay(onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .scrimIn()
+            .scrimIn(overlayAnim)
             .clickable(interactionSource = outer, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center
     ) {
@@ -130,7 +132,7 @@ fun AboutOverlay(onClose: () -> Unit) {
             Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.9f)
-                .expandIn()
+                .expandIn(overlayAnim)
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)

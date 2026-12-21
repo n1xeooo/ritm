@@ -311,6 +311,8 @@ private enum class ShelterFilter { ALL, OPEN }
 /** Окно с картой укрытий: фильтры, пункты незламності, «где я» и три ближайших укрытия. */
 @Composable
 fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () -> Unit) {
+    val overlayAnim = rememberOverlayAnim()
+    @Suppress("NAME_SHADOWING") val onClose = overlayAnim.closing(onClose)
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
@@ -367,7 +369,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
     Box(
         Modifier
             .fillMaxSize()
-            .scrimIn()
+            .scrimIn(overlayAnim)
             .clickable(interactionSource = outerInteraction, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center
     ) {
@@ -375,7 +377,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
             Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.92f)
-                .expandIn()
+                .expandIn(overlayAnim)
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)

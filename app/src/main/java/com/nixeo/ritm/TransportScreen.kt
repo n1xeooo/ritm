@@ -121,6 +121,8 @@ fun TransportSummaryCard(repository: GpsRealtimeRepository, onOpen: () -> Unit, 
 /** Окно транспорта: сначала список маршрутов, после выбора — карта этого маршрута. */
 @Composable
 fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
+    val overlayAnim = rememberOverlayAnim()
+    @Suppress("NAME_SHADOWING") val onClose = overlayAnim.closing(onClose)
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val state by repository.state.collectAsState()
@@ -138,7 +140,7 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
     Box(
         Modifier
             .fillMaxSize()
-            .scrimIn()
+            .scrimIn(overlayAnim)
             .clickable(interactionSource = outerInteraction, indication = null, onClick = onClose),
         contentAlignment = Alignment.Center
     ) {
@@ -146,7 +148,7 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
             Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.92f)
-                .expandIn()
+                .expandIn(overlayAnim)
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)

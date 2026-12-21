@@ -191,6 +191,8 @@ object PoeAddressRepository {
  */
 @Composable
 fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose: () -> Unit) {
+    val overlayAnim = rememberOverlayAnim()
+    @Suppress("NAME_SHADOWING") val onClose = overlayAnim.closing(onClose)
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
@@ -255,7 +257,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
     Box(
         Modifier
             .fillMaxSize()
-            .scrimIn()
+            .scrimIn(overlayAnim)
             .clickable(interactionSource = outer, indication = null, onClick = onClose)
             .imePadding(),
         contentAlignment = Alignment.Center
@@ -264,7 +266,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
             Modifier
                 .fillMaxWidth(0.96f)
                 .fillMaxHeight(0.9f)
-                .expandIn()
+                .expandIn(overlayAnim)
                 .clip(shape)
                 .background(c.bgBrush)
                 .border(1.dp, ritmTint(0.18f), shape)
