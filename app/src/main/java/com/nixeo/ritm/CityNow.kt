@@ -145,7 +145,7 @@ object WeatherRepository {
     }
 }
 
-private fun formatTemp(t: Double): String {
+internal fun formatTemp(t: Double): String {
     val r = t.roundToInt()
     return when {
         r > 0 -> "+$r°"
@@ -273,7 +273,7 @@ private fun Modifier.verticalText(): Modifier = this
     }
 
 @Composable
-private fun NowTile(
+internal fun NowTile(
     title: String,
     value: String,
     detail: String,

@@ -152,7 +152,7 @@ private fun GridPostRow(post: GridPost, full: Boolean, lang: AppLanguage, onOpen
 }
 
 /** «12 хв тому», «3 год тому» или дата. */
-private fun timeAgo(atMs: Long, lang: AppLanguage): String {
+internal fun timeAgo(atMs: Long, lang: AppLanguage): String {
     if (atMs <= 0) return ""
     val min = ((System.currentTimeMillis() - atMs) / 60_000L).coerceAtLeast(0)
     return when {

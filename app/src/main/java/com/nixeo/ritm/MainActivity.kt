@@ -199,6 +199,7 @@ class MainActivity : ComponentActivity() {
             var shelterMap by remember { mutableStateOf<Boolean?>(null) }
             var showCinema by remember { mutableStateOf(false) }
             var showTransport by remember { mutableStateOf(false) }
+            var showLightDetails by rememberSaveable { mutableStateOf(false) }
             var showAddressFinder by remember { mutableStateOf(false) }
             var showAbout by remember { mutableStateOf(false) }
             var showGames by rememberSaveable { mutableStateOf(false) }
@@ -300,7 +301,7 @@ class MainActivity : ComponentActivity() {
                             onOtherQueue = { showQueueSheet = true },
                             onAddPlace = { showAddPlace = true },
                             editing = editingOrder,
-                            canEdit = vm.tab == 0 || vm.tab == 1,
+                            canEdit = false,
                             onEditClick = { editingOrder = !editingOrder },
                             onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
                             onNeedSchedules = vm::syncAllPlaces,
@@ -321,119 +322,41 @@ class MainActivity : ComponentActivity() {
                             },
                             label = "tabs"
                         ) { t ->
-                            // В режиме правки вместо вкладки — её карточки плашками, которые можно перетаскивать.
-                            androidx.compose.animation.Crossfade(
-                                targetState = editingOrder && (t == 0 || t == 1),
-                                animationSpec = tween(220),
-                                label = "orderEdit"
-                            ) { editing ->
-                            if (editing) {
-                                CardOrderEditor(vm = vm, area = if (t == 0) OrderArea.HOME else OrderArea.CITY)
-                            } else when (t) {
-                                0 -> StatusScreen(
-                                    versions = vm.versions,
-                                    queue = vm.queue,
-                                    favorites = vm.favorites,
-                                    displayMode = vm.displayMode,
-                                    syncing = vm.syncing,
-                                    syncMessage = vm.syncMessage,
-                                    lastSyncAtMs = vm.lastSyncAtMs,
-                                    demoMode = vm.demoMode,
-                                    onRefresh = { vm.runSync(force = true) },
-                                    onSelectQueue = vm::selectQueue,
+                            // Новый интерфейс: каждая вкладка — свой экран, собранный заново (CubeeScreens.kt).
+                            when (t) {
+                                0 -> HomeDashboard(
+                                    vm = vm,
+                                    onOpenLight = { vm.selectTab(3) },
                                     onOpenQueuePicker = { showQueueSheet = true },
-                                    onAddPlace = { showAddPlace = true },
-                                    onSyncAllPlaces = vm::syncAllPlaces,
-                                    onEnableDemo = { vm.setDemoEnabled(true) },
-                                    showDemoOffer = !vm.hasAnyApiKey(),
-                                    news = vm.news,
-                                    newsLoading = vm.newsLoading,
-                                    onOpenArticle = { openArticle = it },
-                                    currencyText = vm.currencyText,
-                                    batteryHint = vm.batteryHint,
                                     onFixBattery = { BatteryOptimization.openSettings(context) },
-                                    onDismissBattery = vm::dismissBatteryHint,
-                                    update = vm.availableUpdate,
-                                    updateState = UpdateUiState(vm.updateProgress, vm.updateReady, vm.updateError),
-                                    onUpdate = vm::startUpdate,
-                                    onCancelUpdate = vm::cancelUpdateDownload,
-                                    onDismissUpdate = vm::dismissUpdate,
-                                    recentReport = vm.recentReport,
-                                    onReport = vm::reportPower,
-                                    showReports = vm.powerReportsEnabled,
-                                    homeSensor = vm.sensorState,
-                                    sensorWatching = vm.watchTopic != null,
-                                    homeOrder = vm.cardOrder(OrderArea.HOME),
-                                    quickActions = {
-                                        QuickChipsRow(
-                                            listOf(
-                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.CALENDAR, strings.lang.tr("Завтра", "Завтра"), { vm.selectDayOffset(1); vm.selectTab(3) }),
-                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.HOUSE, strings.lang.tr("Укрытия", "Укриття"), { shelterMap = false }),
-                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.BUS, strings.lang.tr("Транспорт", "Транспорт"), { showTransport = true }),
-                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.FILM, strings.lang.tr("Кино", "Кіно"), { showCinema = true }),
-                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.SEARCH, strings.lang.tr("Очередь по адресу", "Черга за адресою"), {
-                                                    finderForPlace = false
-                                                    showAddressFinder = true
-                                                    })
-                                            )
-                                        )
-                                    },
-                                    onOpenSchedule = { vm.selectTab(3) },
-                                    cityNow = {
-                                        CityNowCard(
-                                            weather = vm.weather,
-                                            alert = vm.shownAlert,
-                                            gpsRepository = vm.gpsRepository,
-                                            onOpenCity = { vm.selectTab(1) },
-                                            onOpenTransport = { showTransport = true },
-                                            order = vm.cardOrder(OrderArea.NOW)
-                                        )
-                                    },
-                                    onShare = { dateLabel, slots, isEmergency ->
-                                        val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
-                                        shareScheduleText(context, shareTitle, text)
-                                    }
+                                    onFindShelter = { shelterMap = true }
                                 )
-                                1 -> CityScreen(
+                                1 -> CityDevices(
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
                                     onOpenCinema = { showCinema = true },
-                                    onOpenTransport = { showTransport = true }
+                                    onOpenTransport = { showTransport = true },
+                                    onOpenArticle = { openArticle = it }
                                 )
-                                3 -> ScheduleScreen(
-                                    versions = vm.versions,
-                                    queue = vm.queue,
-                                    placeLabel = currentPlaceLabel,
-                                    displayMode = vm.displayMode,
-                                    selectedDayOffset = vm.dayOffset,
-                                    syncing = vm.syncing,
-                                    onRefresh = { vm.runSync(force = true) },
-                                    onDayOffsetChange = vm::selectDayOffset,
-                                    reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
-                                    favorites = vm.favorites,
-                                    compareLoading = vm.compareLoading,
-                                    onLoadCompare = vm::loadCompareQueue,
+                                3 -> LightAnalytics(
+                                    vm = vm,
                                     onShare = { dateLabel, slots, isEmergency ->
                                         val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
                                         shareScheduleText(context, shareTitle, text)
                                     },
-                                    placesCard = { PlacesCard(vm = vm) }
+                                    onAddPlace = { showAddPlace = true },
+                                    onOpenDetails = { showLightDetails = true }
                                 )
-                                else -> SettingsScreen(
+                                else -> ProfileScreen(
                                     vm = vm,
-                                    section = null,
                                     onOpenSection = { settingsSection = it },
-                                    onOpenQueuePicker = { showAddPlace = true },
+                                    onOpenBugReport = { showBugReport = true },
                                     onFindByAddress = {
                                         finderForPlace = false
                                         showAddressFinder = true
                                     },
-                                    onOpenAbout = { showAbout = true },
-                                    onOpenBugReport = { showBugReport = true },
-                                    onOpenTelegram = { showTelegram = true },
-                                    onOpenSensor = { showSensor = true }
+                                    onOpenQueuePicker = { showQueueSheet = true }
                                 )
-                            }
                             }
                         }
 
@@ -444,6 +367,37 @@ class MainActivity : ComponentActivity() {
                         TransportOverlay(repository = vm.gpsRepository, onClose = { showTransport = false })
                     }
 
+
+                    // Подробный график: сравнение с другой очередью и точность — из «Світла».
+                    BackHandler(enabled = showLightDetails) { showLightDetails = false }
+                    AnimatedVisibility(
+                        visible = showLightDetails,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 10 },
+                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
+                    ) {
+                        FullScreenPage(title = strings.lang.tr("Подробно", "Детально"), onBack = { showLightDetails = false }) {
+                            ScheduleScreen(
+                                versions = vm.versions,
+                                queue = vm.queue,
+                                placeLabel = currentPlaceLabel,
+                                displayMode = vm.displayMode,
+                                selectedDayOffset = vm.dayOffset,
+                                syncing = vm.syncing,
+                                onRefresh = { vm.runSync(force = true) },
+                                onDayOffsetChange = vm::selectDayOffset,
+                                reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
+                                favorites = vm.favorites,
+                                compareLoading = vm.compareLoading,
+                                onLoadCompare = vm::loadCompareQueue,
+                                onShare = { dateLabel, slots, isEmergency ->
+                                    val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
+                                    shareScheduleText(context, shareTitle, text)
+                                },
+                                placesCard = { PlacesCard(vm = vm) }
+                            )
+                        }
+                    }
 
                     // Мини-игры — по кнопке с геймпадом на главной.
                     val closeGames = { if (openGame != null) openGame = null else showGames = false }
@@ -624,7 +578,7 @@ private fun Header(
         0 -> lang.tr("ритм", "ритм")
         3 -> lang.tr("свет", "світло")
         1 -> lang.tr("полтава", "полтава")
-        else -> lang.tr("настройки", "налаштування")
+        else -> lang.tr("профиль", "профіль")
     }
     Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(44.dp)) {
