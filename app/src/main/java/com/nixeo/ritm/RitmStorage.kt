@@ -82,6 +82,11 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean(K_NOTIFY_ALERTS, true)
         set(v) = prefs.edit().putBoolean(K_NOTIFY_ALERTS, v).apply()
 
+    /** Откуда брать график: [SOURCE_POE] (сайт облэнерго, по умолчанию) или [SOURCE_LAPKA]; второй — запасной. */
+    var scheduleSource: String
+        get() = prefs.getString("schedule_source", SOURCE_POE) ?: SOURCE_POE
+        set(v) = prefs.edit().putString("schedule_source", v).apply()
+
     /** Новые новости в push-уведомлениях. */
     var notifyNews: Boolean
         get() = prefs.getBoolean(K_NOTIFY_NEWS, false)
@@ -417,7 +422,7 @@ class RitmStorage(context: Context) {
         return out
     }
 
-    private companion object {
+    companion object {
         const val K_QUEUE = "queue"
         const val K_AMOLED = "amoled"
         const val K_ACCENT = "accent"
@@ -435,6 +440,8 @@ class RitmStorage(context: Context) {
         const val K_LAST_SYNC = "last_sync_ms"
         const val K_FAVORITES = "favorites_v1"
         const val K_VERSIONS = "versions_v2"
+        const val SOURCE_POE = "poe"
+        const val SOURCE_LAPKA = "lapka"
         const val K_NOTIFY_ALERTS = "notify_alerts"
         const val K_NOTIFY_NEWS = "notify_news"
         const val K_NOTIFY_CINEMA = "notify_cinema"

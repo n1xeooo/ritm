@@ -240,6 +240,13 @@ fun OnboardingOverlay(
                                     )
                                 )
                             }
+                            // Источник графика — сразу в настройки: облэнерго или «Лапка» (второй — запасной).
+                            GlassCard(Modifier.fillMaxWidth()) {
+                                val ctx = androidx.compose.ui.platform.LocalContext.current
+                                val store = remember { RitmStorage(ctx) }
+                                var source by remember { mutableStateOf(store.scheduleSource) }
+                                ScheduleSourcePicker(source) { source = it; store.scheduleSource = it }
+                            }
                         }
 
                         else -> {

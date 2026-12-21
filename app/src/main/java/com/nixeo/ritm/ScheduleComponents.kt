@@ -118,3 +118,35 @@ fun StatusPillBadge(text: String, color: Color, modifier: Modifier = Modifier) {
     }
 }
 
+
+/**
+ * Выбор источника графика: сайт облэнерго или «Лапка». Второй всегда остаётся запасным.
+ * Используется в настройках и на экране знакомства.
+ */
+@Composable
+fun ScheduleSourcePicker(value: String, onChange: (String) -> Unit) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    Column {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            RitmIconView(RitmIcon.REFRESH, c.textSecondary, Modifier.size(20.dp))
+            Spacer(Modifier.width(14.dp))
+            Text(lang.tr("Откуда брать график", "Звідки брати графік"), color = c.textPrimary, fontSize = 15.sp)
+        }
+        Spacer(Modifier.height(8.dp))
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            Chip(lang.tr("Облэнерго", "Обленерго"), value == RitmStorage.SOURCE_POE, { onChange(RitmStorage.SOURCE_POE) }, Modifier.weight(1f))
+            Chip("«Лапка»", value == RitmStorage.SOURCE_LAPKA, { onChange(RitmStorage.SOURCE_LAPKA) }, Modifier.weight(1f))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(
+            if (value == RitmStorage.SOURCE_LAPKA)
+                lang.tr("«Лапки Света» — сводка графиков операторов. Не ответит — возьмём с сайта облэнерго.",
+                    "«Лапки Світла» — зведення графіків операторів. Не відповість — візьмемо із сайту обленерго.")
+            else
+                lang.tr("Официальный сайт Полтаваоблэнерго. Не ответит — возьмём из «Лапки».",
+                    "Офіційний сайт Полтаваобленерго. Не відповість — візьмемо з «Лапки»."),
+            color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp
+        )
+    }
+}

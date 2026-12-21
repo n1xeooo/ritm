@@ -148,13 +148,30 @@ object ScheduleRepository {
         val now = java.time.ZonedDateTime.now(KYIV_ZONE)
         val today = now.toLocalDate()
         val nowMs = System.currentTimeMillis()
+
+        // Пользователь выбрал «Лапку» главным источником: она — не чаще раза в минуту (лимит ключей),
+        // «потянуть вниз» — сразу; не ответила — сайт облэнерго.
+        if (storage.scheduleSource == RitmStorage.SOURCE_LAPKA && repo != null) {
+            val cached = repo.getCached(queue)
+            if (!force && cached != null && cached.schedule.today.dateIso == today.toString() &&
+                nowMs - cached.lastCheckedAtMs < LAPKA_MIN_MS
+            ) {
+                lastSource = "«Лапка»"
+                return cached
+            }
+            runCatching { repo.refresh(queue) }.getOrNull()?.let {
+                lastSource = "«Лапка»"
+                return it
+            }
+        }
+
         val poeToday = PoeSchedule.day(today, force)
         if (poeToday != null) {
             val poeTomorrow = PoeSchedule.day(today.plusDays(1), force)
             if (isMain) refreshGridIfDue(storage, nowMs)
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
-                lastSource = null
+                lastSource = if (storage.scheduleSource == RitmStorage.SOURCE_LAPKA) "обленерго — «Лапка» не відповіла" else null
                 return LapkaLoadResult(
                     if (emergency) schedule.copy(isEmergency = true) else schedule,
                     fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs
@@ -163,7 +180,7 @@ object ScheduleRepository {
         }
         // Сайт облэнерго не ответил — запасной источник «Лапка», затем последний сохранённый график.
         val cached = repo?.getCached(queue)
-        val lapka = if (repo != null) runCatching { repo.refresh(queue) }.getOrNull() else null
+        val lapka = if (repo != null && storage.scheduleSource != RitmStorage.SOURCE_LAPKA) runCatching { repo.refresh(queue) }.getOrNull() else null
         val why = PoeSchedule.lastError ?: "немає графіка"
         lastSource = if (lapka != null) "«Лапка» — сайт обленерго: $why" else "збережений — сайт обленерго: $why"
         return lapka ?: cached ?: throw IllegalStateException("Сайт обленерго не відповів, а збереженого графіка немає")
@@ -177,6 +194,7 @@ object ScheduleRepository {
     }
 
     private const val GRID_CHECK_MS = 10 * 60_000L
+    private const val LAPKA_MIN_MS = 55_000L
 
     /** Откуда взят последний график, если не с облэнерго (для диагностики); null — с сайта облэнерго. */
     @Volatile private var lastSource: String? = null
