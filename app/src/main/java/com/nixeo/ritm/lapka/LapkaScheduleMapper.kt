@@ -129,9 +129,17 @@ object LapkaScheduleMapper {
         val latestExisting = existingVersions
             .filter { !it.isDemo && it.dayKey == dayKey && it.dateLabel == dateLabel && queueId in it.queues }
             .maxByOrNull { it.updatedAtEpochMillis }
-        val siteEpochMs = parsedEpochMs
-            ?: existingMatch?.takeIf { it.updatedAtEpochMillis > 0L && it === latestExisting }?.updatedAtEpochMillis
-            ?: fallbackEpochMs.takeIf { it > 0L }
+        val nowMs = System.currentTimeMillis()
+        val keepOld = existingMatch?.takeIf { it.updatedAtEpochMillis > 0L && it === latestExisting }?.updatedAtEpochMillis
+        val siteEpochMs = when {
+            // Время из источника не бывает в будущем (у «Лапки» встречался сдвиг часового пояса).
+            parsedEpochMs != null -> minOf(parsedEpochMs, nowMs)
+            keepOld != null -> minOf(keepOld, nowMs)
+            // Только что полученный график — всегда позже любой сохранённой версии этого дня,
+            // даже если у старой версии время по ошибке «из будущего»: показываться должен он.
+            fallbackEpochMs > 0L -> maxOf(fallbackEpochMs, (latestExisting?.updatedAtEpochMillis ?: 0L) + 1)
+            else -> null
+        }
 
         val updatedTimeLabel = if (siteEpochMs != null) {
             Instant.ofEpochMilli(siteEpochMs)

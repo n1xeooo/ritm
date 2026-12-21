@@ -74,8 +74,16 @@ object ScheduleRepository {
             )
         }
 
-        val realCurrent = current.filterNot { it.isDemo }
-        if (realCurrent.size != current.size) storage.saveVersions(realCurrent)
+        // Версии со временем «из будущего» (сдвиг часового пояса у старых данных «Лапки») приводим к «сейчас»:
+        // иначе такая версия навсегда перебивала бы свежий график.
+        val nowMs = System.currentTimeMillis()
+        val realCurrent = current.filterNot { it.isDemo }.map { v ->
+            if (v.updatedAtEpochMillis > nowMs + 60_000L) v.copy(
+                updatedAtEpochMillis = nowMs,
+                updatedAt = Instant.ofEpochMilli(nowMs).atZone(KYIV_ZONE).format(timeFmt)
+            ) else v
+        }
+        if (realCurrent != current) storage.saveVersions(realCurrent)
         // «Лапка» — запасной источник; без ключа работаем только с сайтом облэнерго.
         val key = resolveApiKey(context)
         val repo = key.takeIf { it.isNotBlank() }?.let { LapkaScheduleRepository(context, LapkaApi(apiKeyProvider = { it })) }
