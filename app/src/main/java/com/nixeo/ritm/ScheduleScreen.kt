@@ -358,8 +358,8 @@ private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Un
                     .weight(1f)
                     .livePress(RoundedCornerShape(50), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSelect(i) }, rim = false)
-                    // Aura: выбранный день — белая «таблетка» (в светлой теме — фиалковая).
-                    .background(if (active) (if (c.light) c.accent else Color.White) else Color.Transparent)
+                    // LGrow: выбранный день — белая «таблетка» (в светлой теме — чёрная).
+                    .background(if (active) (if (c.light) AbcInk else Color.White) else Color.Transparent)
                     .padding(vertical = 11.dp),
                 contentAlignment = Alignment.Center
             ) {

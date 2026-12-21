@@ -31,6 +31,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
@@ -177,9 +179,8 @@ fun CityNowCard(
 
     // Aura: заголовок раздела с подписью, ниже — стеклянные плитки со значком в цветном квадрате.
     Column(Modifier.fillMaxWidth()) {
-        AuraSectionTitle(
-            t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"),
-            lang.tr("Погода, воздух, тревога и транспорт", "Погода, повітря, тривога й транспорт")
+        SectionHeading(
+            t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו")
         )
         Spacer(Modifier.height(10.dp))
         // Плитки — по две в ряд, в порядке из настроек («Порядок плиток»).
@@ -212,7 +213,7 @@ fun CityNowCard(
                     valueColor = air?.second,
                     detail = weather?.aqi?.let { t("индекс ", "індекс ", "index ", "Index ", "指数 ", "المؤشر ", "מדד ") + it } ?: t("датчики молчат", "датчики мовчать", "no sensor data", "keine Messdaten", "センサーデータなし", "لا بيانات من المستشعرات", "אין נתוני חיישנים"),
                     loading = weather == null,
-                    tone = CardTone.LAVENDER, icon = RitmIcon.CHART,
+                    tone = CardTone.LIME, icon = RitmIcon.CHART,
                     modifier = mod
                 )
                 "alert" -> NowTile(
@@ -229,7 +230,7 @@ fun CityNowCard(
                         t("в Полтаве спокойно", "у Полтаві спокійно", "all quiet in Poltava", "ruhig in Poltawa", "ポルタヴァは平穏", "الهدوء يعمّ بولتافا", "שקט בפולטבה")
                     },
                     onClick = onOpenCity,
-                    tone = if (alert.active) CardTone.SALMON else CardTone.LIME, icon = RitmIcon.WARNING,
+                    tone = if (alert.active) CardTone.SALMON else CardTone.BLUE, icon = RitmIcon.WARNING,
                     modifier = mod
                 )
                 "transport" -> NowTile(
@@ -238,7 +239,7 @@ fun CityNowCard(
                     detail = t("на линии · карта", "на лінії · мапа", "in service · map", "in Betrieb · Karte", "運行中 · 地図", "في الخدمة · الخريطة", "בשירות · מפה"),
                     loading = gps.routes.isEmpty(),
                     onClick = onOpenTransport,
-                    tone = CardTone.BLUE, icon = RitmIcon.BUS,
+                    tone = CardTone.LAVENDER, icon = RitmIcon.BUS,
                     modifier = mod
                 )
             }
@@ -269,31 +270,33 @@ private fun NowTile(
     val lang = LocalRitmStrings.current.lang
     val spoken = if (loading) "$title: ${lang.tr("загрузка", "завантаження", "loading", "lädt", "読み込み中", "جارٍ التحميل", "טוען")}" else "$title: $value. $detail"
     val shape = RoundedCornerShape(24.dp)
-    // Aura: стеклянная плитка с тонкой кромкой, цвет — только у квадратика со значком.
-    val glass = if (c.light) androidx.compose.ui.graphics.SolidColor(c.surface)
-    else androidx.compose.ui.graphics.Brush.verticalGradient(listOf(c.surface.copy(alpha = 0.92f), c.surface.copy(alpha = 0.75f)))
+    // LGrow: тёмная плитка, значок в круге цвета тона, числа — точечным табло, мягкое свечение снизу.
+    val glowColor = if (tone == CardTone.PLAIN) LgBlue else tone.bg2
     Column(
         modifier
             .fillMaxHeight()
-            .heightIn(min = 120.dp)
+            .heightIn(min = 128.dp)
             .then(if (onClick != null) Modifier.livePress(shape, onClick, rim = false) else Modifier.clip(shape))
-            .background(glass)
-            .border(1.dp, if (c.light) Color(0x1A5A5EE0) else Color.White.copy(alpha = 0.07f), shape)
+            .drawBehind {
+                drawRect(c.surface)
+                drawBottomGlow(glowColor, if (c.light) 0.10f else 0.28f)
+            }
+            .border(1.dp, if (c.light) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f), shape)
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(14.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Box(
-                Modifier.size(34.dp).clip(RoundedCornerShape(11.dp)).background(tone.brush),
+                Modifier.size(32.dp).clip(CircleShape).background(glowColor.copy(alpha = 0.18f)),
                 contentAlignment = Alignment.Center
-            ) { RitmIconView(icon, Color.White, Modifier.size(18.dp)) }
+            ) { RitmIconView(icon, glowColor.takeIf { !c.light || tone != CardTone.LIME } ?: glowColor, Modifier.size(17.dp)) }
             Spacer(Modifier.width(10.dp))
-            Text(title, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            CapsLabel(title, Modifier.weight(1f))
             if (onClick != null) {
                 RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
             }
         }
-        Spacer(Modifier.height(12.dp))
+        Spacer(Modifier.weight(1f).heightIn(min = 14.dp))
         if (loading) {
             // Скелет: мягко пульсирующие плашки на месте значения и подписи.
             val pulse = rememberInfiniteTransition(label = "tileSkeleton")
@@ -303,22 +306,29 @@ private fun NowTile(
                 animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
                 label = "tileSkeletonAlpha"
             )
-            Spacer(Modifier.height(6.dp))
-            Box(Modifier.width(56.dp).height(20.dp).clip(RoundedCornerShape(6.dp)).background(ritmTint(a)))
+            Box(Modifier.width(56.dp).height(22.dp).clip(RoundedCornerShape(6.dp)).background(ritmTint(a)))
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth(0.8f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(ritmTint(a)))
         } else {
-            Text(
-                value,
-                // На цветной плитке свой цвет значения не нужен — читается хуже, чем цвет текста.
-                color = valueColor ?: c.textPrimary,
-                fontSize = 24.sp,
-                fontWeight = FontWeight.SemiBold,
-                letterSpacing = (-0.5).sp,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-            Text(detail, color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            // Числа (температура, сколько машин) — точечным табло; слова — обычным шрифтом.
+            val dotOk = value.isNotEmpty() && value.all { it.isDigit() || it in "+-−°,. " }
+            if (dotOk) {
+                androidx.compose.runtime.CompositionLocalProvider(
+                    androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
+                ) { DotMatrixText(value.replace(" ", ""), dot = 4.dp, color = valueColor ?: c.textPrimary) }
+            } else {
+                Text(
+                    value,
+                    color = valueColor ?: c.textPrimary,
+                    fontSize = 22.sp,
+                    fontWeight = FontWeight.Bold,
+                    letterSpacing = (-0.3).sp,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+            Spacer(Modifier.height(6.dp))
+            Text(detail, color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }

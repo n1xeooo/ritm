@@ -1160,9 +1160,9 @@ private fun MenuRow(icon: RitmIcon, tone: CardTone, title: String, subtitle: Str
     ) {
         // Цветной кружок из палитры ABC — разделы различаются с первого взгляда.
         Box(
-            Modifier.size(42.dp).clip(RoundedCornerShape(14.dp)).background(tone.brush),
+            Modifier.size(42.dp).clip(CircleShape).background(tone.bg2.copy(alpha = 0.18f)),
             contentAlignment = Alignment.Center
-        ) { RitmIconView(icon, tone.on, Modifier.size(20.dp)) }
+        ) { RitmIconView(icon, tone.bg2, Modifier.size(20.dp)) }
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Medium, maxLines = 1)

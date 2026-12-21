@@ -294,187 +294,52 @@ fun StatusScreen(
                     append(lang.tr("Осталось ", "Залишилось ", "Remaining ", "Noch ", "残り ", "المتبقي ", "נותרו ")).append(strings.formatDuration((a.secondsToNextChange / 60).toInt())).append(". ")
                     append(queueText)
                 }
-                // Карточка-иллюстрация Aura: пейзаж показывает состояние (горят ли окна), текст — белый поверх.
-                val sceneState = a.currentState
-                // Где в карточке проходит горизонт (px) — меряется по промежутку под таймером.
-                val horizon = remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
-                GlassCard(
-                    Modifier
-                        .fillMaxWidth()
-                        .semantics(mergeDescendants = true) { contentDescription = spoken },
-                    radius = 30.dp,
-                    tone = CardTone.INK,
-                    backdrop = { drawPowerScene(sceneState, horizon.floatValue) }
-                ) {
-                    // Внутри цветной карточки свои цвета текста — берём их, а не внешние.
-                    @Suppress("NAME_SHADOWING") val c = LocalRitmColors.current
-                    Column {
-                        // 1. Статус и свежесть данных. Какое это место — видно по выбранному месту над карточкой.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            StatePill(strings.stateLabel(a.currentState), c.textPrimary)
-                            Spacer(Modifier.weight(1f))
-                            if (freshness.isNotBlank() || syncing) {
-                                Text(
-                                    text = if (syncing) strings.refreshing else freshness,
-                                    color = c.textSecondary.copy(alpha = 0.8f),
-                                    fontSize = 11.sp,
-                                    maxLines = 1,
-                                    overflow = TextOverflow.Ellipsis,
-                                    modifier = Modifier.padding(start = 8.dp)
-                                )
-                            }
-                        }
-
-                        // Давно не обновлялись (нет сети?) — заметно предупреждаем: расчёт может быть неактуален.
-                        val staleSince = if (syncing) null else PowerSnapshot.staleLabel(lastSyncAtMs, nowMinuteMs)
-                        if (staleSince != null) {
-                            Spacer(Modifier.height(8.dp))
-                            Row(
-                                Modifier
-                                    .fillMaxWidth()
-                                    .livePress(RoundedCornerShape(12.dp), onRefresh, rim = false)
-                                    .background(c.warning.copy(alpha = 0.14f))
-                                    .padding(horizontal = 10.dp, vertical = 7.dp),
-                                verticalAlignment = Alignment.CenterVertically
-                            ) {
-                                RitmIconView(RitmIcon.WARNING, c.warning, Modifier.size(16.dp))
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    lang.tr(
-                                        "Данные от $staleSince — могут быть неактуальны. Нажмите, чтобы обновить.",
-                                        "Дані від $staleSince — можуть бути неактуальні. Натисніть, щоб оновити.",
-                                        "Data from $staleSince — may be out of date. Tap to refresh.",
-                                        "Daten von $staleSince — evtl. veraltet. Zum Aktualisieren tippen.",
-                                        "$staleSince 時点のデータです。古い可能性があります。タップして更新。",
-                                        "بيانات من $staleSince — قد تكون قديمة. انقر للتحديث.",
-                                        "נתונים מ‑$staleSince — ייתכן שאינם עדכניים. הקישו לרענון."
-                                    ),
-                                    color = c.textPrimary,
-                                    fontSize = 12.sp,
-                                    lineHeight = 16.sp
-                                )
-                            }
-                        }
-
-                        Spacer(Modifier.height(10.dp))
-
-                        // 2. Главная цифра — сколько осталось; справа — что будет после ближайшего переключения.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Column(Modifier.weight(1f)) {
-                                // Шрифт подбирается под ширину: на узких экранах и с крупным
-                                // системным шрифтом «3:37:05» не обрезается, а становится мельче.
-                                FitCountdownText(
-                                    text = heroCountdown(a.secondsToNextChange),
-                                    color = c.textPrimary
-                                )
-                                Text(
-                                    text = targetTimeText.replaceFirstChar { it.uppercase() },
-                                    color = c.textPrimary.copy(alpha = 0.85f),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.SemiBold
-                                )
-                            }
-                            // Справа — не повтор цифр, а что сделать сейчас (зарядить, беречь холод…).
-                            val tip = heroTip(
-                                currentState = a.currentState,
-                                nextState = a.nextState,
-                                minutesToChange = a.secondsToNextChange / 60,
-                                changeTime = a.nextChangeTime,
-                                currentIntervalMinutes = a.currentIntervalTotalMinutes,
-                                next = upcoming.firstOrNull(),
-                                lang = lang,
-                                variant = tipSeed
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            // Подсказка не шире 45% карточки — иначе на узком экране она отнимает место у таймера.
-                            TipColumn(tip, Modifier.fillMaxWidth(0.45f).widthIn(max = 170.dp))
-                        }
-
-                        // Окно в пейзаж: здесь стоят дома; низ этого промежутка — линия горизонта.
-                        val pad = with(androidx.compose.ui.platform.LocalDensity.current) { 16.dp.toPx() }
-                        Spacer(
-                            Modifier.fillMaxWidth().height(84.dp).onGloballyPositioned {
-                                horizon.floatValue = pad + it.positionInParent().y + it.size.height - pad * 0.9f
-                            }
-                        )
-
-                        // 3. День одной полоской с отметкой «сейчас».
-                        // Ось времени всегда слева направо, даже в арабском и иврите — как часы на табло.
-                        androidx.compose.runtime.CompositionLocalProvider(
-                            androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
-                        ) {
-                            Column {
-                                HeroDayBar(runs, now, Modifier.fillMaxWidth().height(10.dp))
-                                Spacer(Modifier.height(4.dp))
-                                Row(Modifier.fillMaxWidth()) {
-                                    listOf("00", "06", "12", "18", "24").forEachIndexed { i, label ->
-                                        if (i > 0) Spacer(Modifier.weight(1f))
-                                        Text(label, color = c.textSecondary.copy(alpha = 0.7f), fontSize = 11.sp)
-                                    }
-                                }
-                            }
-                        }
-
-                        Spacer(Modifier.height(12.dp))
-
-                        // 4. Итог дня — компактно («13,5 год»), чтобы обе плашки всегда помещались в строку.
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            StatChip(
-                                color = c.ok,
-                                text = lang.tr(
-                                    "${compactHours(a.hoursOn, lang)} света", "${compactHours(a.hoursOn, lang)} світла",
-                                    "${compactHours(a.hoursOn, lang)} with power", "${compactHours(a.hoursOn, lang)} mit Strom",
-                                    "通電 ${compactHours(a.hoursOn, lang)}", "${compactHours(a.hoursOn, lang)} كهرباء",
-                                    "${compactHours(a.hoursOn, lang)} עם חשמל"
-                                )
-                            )
-                            Spacer(Modifier.width(6.dp))
-                            StatChip(
-                                color = c.danger,
-                                text = lang.tr(
-                                    "${compactHours(a.hoursOut, lang)} без света", "${compactHours(a.hoursOut, lang)} без світла",
-                                    "${compactHours(a.hoursOut, lang)} without", "${compactHours(a.hoursOut, lang)} ohne Strom",
-                                    "停電 ${compactHours(a.hoursOut, lang)}", "${compactHours(a.hoursOut, lang)} انقطاع",
-                                    "${compactHours(a.hoursOut, lang)} בלי חשמל"
-                                )
-                            )
-                        }
-
-                        // Полный график (бывшая вкладка «Світло»): интервалы, завтра, сравнение, история версий.
-                        Spacer(Modifier.height(10.dp))
-                        // Кнопка в духе ABC: тёмная «таблетка» с белым текстом (на тёмных тонах — наоборот).
-                        val btnBg = if (c.light) AbcInk else Color.White
-                        val btnFg = if (c.light) Color.White else AbcInk
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .livePress(RoundedCornerShape(50), onOpenSchedule, glow = btnBg, glowAlpha = 0.22f)
-                                .background(btnBg)
-                                .padding(horizontal = 18.dp, vertical = 14.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RitmIconView(RitmIcon.CALENDAR, btnFg, Modifier.size(18.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                lang.tr("График, места и сравнение", "Графік, місця й порівняння"),
-                                color = btnFg, fontSize = 15.sp, fontWeight = FontWeight.Medium, modifier = Modifier.weight(1f)
-                            )
-                            RitmIconView(RitmIcon.CHEVRON_DOWN, btnFg, Modifier.size(16.dp).rotate(-90f))
-                        }
-
-                        // Реальный свет дома — по датчику (второй телефон на зарядке).
-                        if (sensorWatching) {
-                            Spacer(Modifier.height(10.dp))
-                            HomeSensorRow(homeSensor)
-                        }
-
-                        // 5. Сверка с реальностью (если включена): «как у вас сейчас?» — одна отметка в касание.
-                        if (showReports) {
-                            Spacer(Modifier.height(12.dp))
-                            Box(Modifier.fillMaxWidth().height(1.dp).background(ritmTint(0.08f)))
-                            Spacer(Modifier.height(10.dp))
-                            ReportRow(recentReport = recentReport, onReport = onReport)
-                        }
+                // LGrow: бенто из карточек — «Зараз» с точечным табло, «Далі» и индикатор часов, совет, по часам.
+                val tip = heroTip(
+                    currentState = a.currentState,
+                    nextState = a.nextState,
+                    minutesToChange = a.secondsToNextChange / 60,
+                    changeTime = a.nextChangeTime,
+                    currentIntervalMinutes = a.currentIntervalTotalMinutes,
+                    next = upcoming.firstOrNull(),
+                    lang = lang,
+                    variant = tipSeed
+                )
+                val staleSince = if (syncing) null else PowerSnapshot.staleLabel(lastSyncAtMs, nowMinuteMs)
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    PowerNowCard(
+                        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = spoken },
+                        title = strings.stateLabel(a.currentState),
+                        state = a.currentState,
+                        countdown = heroCountdown(a.secondsToNextChange),
+                        caption = targetTimeText.replaceFirstChar { it.uppercase() },
+                        freshness = if (syncing) strings.refreshing else freshness,
+                        runs = runs,
+                        now = now,
+                        onText = lang.tr("Свет · ", "Світло · ") + compactHours(a.hoursOn, lang),
+                        outText = lang.tr("Без света · ", "Без світла · ") + compactHours(a.hoursOut, lang),
+                        staleText = staleSince?.let {
+                            lang.tr("Данные от $it — могут быть неактуальны. Нажмите, чтобы обновить.",
+                                "Дані від $it — можуть бути неактуальні. Натисніть, щоб оновити.")
+                        },
+                        onRefresh = onRefresh,
+                        onOpenSchedule = onOpenSchedule
+                    )
+                    BentoRow {
+                        val what = when (a.nextState) {
+                            SlotState.OUT -> lang.tr("отключение", "вимкнення")
+                            SlotState.ON -> lang.tr("включение", "увімкнення")
+                            else -> lang.tr("смена состояния", "зміна стану")
+                        } + if (a.crossesMidnight) lang.tr(" · завтра", " · завтра") else ""
+                        NextChangeTile(bentoCell(), a.nextChangeTime, what)
+                        DayGaugeTile(bentoCell(), a.hoursOn, lang.tr("часов", "годин"))
                     }
+                    TipTile(tip)
+                    // Реальный свет дома — по датчику (второй телефон на зарядке).
+                    if (sensorWatching) GlassCard(Modifier.fillMaxWidth()) { HomeSensorRow(homeSensor) }
+                    // Сверка с реальностью (если включена): «как у вас сейчас?» — одна отметка в касание.
+                    if (showReports) GlassCard(Modifier.fillMaxWidth()) { ReportRow(recentReport = recentReport, onReport = onReport) }
+                    DayHeatmapCard(slots, tomorrowSlots, nowSlot)
                 }
             }
 

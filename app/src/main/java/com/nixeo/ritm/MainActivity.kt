@@ -362,12 +362,17 @@ class MainActivity : ComponentActivity() {
                                     sensorWatching = vm.watchTopic != null,
                                     homeOrder = vm.cardOrder(OrderArea.HOME),
                                     quickActions = {
-                                        QuickActionsRow(
-                                            onSchedule = { vm.selectDayOffset(0); showSchedule = true },
-                                            onTomorrow = { vm.selectDayOffset(1); showSchedule = true },
-                                            onShelter = { shelterMap = false },
-                                            onTransport = { showTransport = true },
-                                            onCinema = { showCinema = true }
+                                        QuickChipsRow(
+                                            listOf(
+                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.CALENDAR, strings.lang.tr("Завтра", "Завтра"), { vm.selectDayOffset(1); showSchedule = true }),
+                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.HOUSE, strings.lang.tr("Укрытия", "Укриття"), { shelterMap = false }),
+                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.BUS, strings.lang.tr("Транспорт", "Транспорт"), { showTransport = true }),
+                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.FILM, strings.lang.tr("Кино", "Кіно"), { showCinema = true }),
+                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.SEARCH, strings.lang.tr("Очередь по адресу", "Черга за адресою"), {
+                                                    finderForPlace = false
+                                                    showAddressFinder = true
+                                                    })
+                                            )
                                         )
                                     },
                                     onOpenSchedule = { showSchedule = true },
@@ -622,24 +627,12 @@ private fun Header(
     val queueText = placeLabel ?: "${strings.queueTitle} $queue"
 
     // Высота как у кнопки справа — шапка не «прыгает» на вкладках, где кнопки нет.
-    // Приветствие по времени суток — как «Good Afternoon, Martina!» в Aura.
-    val hour = java.time.LocalTime.now(KYIV_ZONE).hour
-    val greeting = when (hour) {
-        in 5..10 -> lang.tr("Доброе утро", "Доброго ранку")
-        in 11..17 -> lang.tr("Добрый день", "Добрий день")
-        in 18..22 -> lang.tr("Добрый вечер", "Добрий вечір")
-        else -> lang.tr("Доброй ночи", "Доброї ночі")
-    }
+    // LGrow: сверху мелким капсом дата («ВОСКРЕСЕНЬЕ, 21 ДЕКАБРЯ»), под ней крупно — очередь.
+    val today = java.time.LocalDate.now(KYIV_ZONE)
+    val locale = if (lang == AppLanguage.RU) java.util.Locale("ru") else java.util.Locale("uk")
+    val dateCaps = today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).uppercase(locale)
 
     Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        // «Аватар» — логотип в круге с фиалковой кромкой.
-        Box(
-            Modifier.size(46.dp).clip(CircleShape).background(c.surface)
-                .border(2.dp, Brush.linearGradient(listOf(Color(0xFF6F73EE), Color(0xFFC0A6FF))), CircleShape),
-            contentAlignment = Alignment.Center
-        ) { OrbitArcLogo(accent = c.accent, modifier = Modifier.size(26.dp)) }
-        Spacer(Modifier.width(12.dp))
-
         // Глобальный выпадающий список очередей и мест: один на всех вкладках.
         Box(Modifier.weight(1f)) {
             Column(
@@ -650,19 +643,20 @@ private fun Header(
                     }, glow = c.accent, rim = false)
                     .padding(horizontal = 4.dp, vertical = 2.dp)
             ) {
-                Text("$greeting,", color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                CapsLabel(dateCaps)
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(
                         text = queueText,
                         color = c.textPrimary,
-                        fontSize = 19.sp,
-                        fontWeight = FontWeight.SemiBold,
+                        fontSize = 24.sp,
+                        fontWeight = FontWeight.Bold,
+                        letterSpacing = (-0.4).sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false)
                     )
-                    Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(currentState, c)))
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp))
+                    Box(Modifier.size(9.dp).clip(CircleShape).background(stateColor(currentState, c)))
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp))
                 }
             }
             androidx.compose.material3.DropdownMenu(
@@ -742,74 +736,45 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit, onCenter: () -> Un
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     val lang = LocalRitmStrings.current.lang
-    // Панель Aura: значки без подписей (подпись — только у выбранной вкладки), в центре — приподнятая
-    // фиалковая кнопка «Графік». Справа от неё — укрытия (быстро при тревоге) и настройки.
-    data class Item(val icon: RitmIcon, val label: String, val tab: Int?, val action: (() -> Unit)? = null)
-    val left = listOf(
-        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0),
-        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1)
-    )
-    val right = listOf(
+    // LGrow: компактная чёрная «капсула» по центру, кнопки-кружки; выбранная — белый круг с тёмным значком.
+    data class Item(val icon: RitmIcon, val label: String, val tab: Int?, val action: (() -> Unit)?)
+    val items = listOf(
+        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0, null),
+        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1, null),
+        Item(RitmIcon.CALENDAR, lang.tr("График", "Графік"), null, onCenter),
         Item(RitmIcon.CROSSHAIR, lang.tr("Укрытия", "Укриття"), null, onShelter),
-        Item(RitmIcon.SLIDERS, LocalRitmStrings.current.tabSettings, 2)
+        Item(RitmIcon.SLIDERS, LocalRitmStrings.current.tabSettings, 2, null)
     )
-    val barBg = if (c.light) Color.White else if (c.amoled) Color(0xFF0E1130) else Color(0xFF141942)
-    val idle = if (c.light) Color(0xFF8A8FB8) else Color(0xFF7D83B8)
-    Box(Modifier.fillMaxWidth().height(78.dp), contentAlignment = Alignment.BottomCenter) {
+    Box(Modifier.fillMaxWidth().height(68.dp), contentAlignment = Alignment.Center) {
         Row(
             Modifier
-                .fillMaxWidth()
-                .height(64.dp)
-                .clip(RoundedCornerShape(32.dp))
-                .background(barBg)
-                .border(1.dp, if (c.light) Color(0x1A5A5EE0) else Color.White.copy(alpha = 0.08f), RoundedCornerShape(32.dp))
-                .padding(horizontal = 6.dp),
+                .clip(RoundedCornerShape(36.dp))
+                .background(Color(0xFF121212))
+                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(36.dp))
+                .padding(6.dp),
+            horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
-            @Composable
-            fun TabItem(item: Item, modifier: Modifier) {
+            items.forEach { item ->
                 val selectedTab = item.tab != null && item.tab == current
-                val tint by animateColorAsState(if (selectedTab) c.accent else idle, tween(220), label = "tabTint")
-                Column(
-                    modifier = modifier
-                        .fillMaxHeight()
-                        .livePress(RoundedCornerShape(26.dp), {
+                val bg by animateColorAsState(if (selectedTab) Color.White else Color(0xFF242424), tween(220), label = "tabBg")
+                val fg by animateColorAsState(if (selectedTab) AbcInk else Color(0xFFB8B8C0), tween(220), label = "tabFg")
+                Box(
+                    Modifier
+                        .size(52.dp)
+                        .clip(CircleShape)
+                        .background(bg)
+                        .livePress(CircleShape, {
+                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
                             if (item.action != null) item.action.invoke()
                             else if (!selectedTab) onSelect(item.tab!!)
-                        }, glow = c.accent, glowAlpha = 0.14f, rim = false, growDp = 3f, role = Role.Tab)
+                        }, glow = Color.White, glowAlpha = 0.12f, rim = false, role = Role.Tab)
                         .semantics(mergeDescendants = true) { this.selected = selectedTab },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
+                    contentAlignment = Alignment.Center
                 ) {
-                    RitmIconView(item.icon, tint, Modifier.size(22.dp), contentDescription = item.label)
-                    AnimatedVisibility(visible = selectedTab) {
-                        Text(
-                            item.label, color = tint, fontSize = 9.sp, letterSpacing = (-0.2).sp, fontWeight = FontWeight.SemiBold,
-                            maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.padding(top = 2.dp)
-                        )
-                    }
+                    RitmIconView(item.icon, fg, Modifier.size(22.dp), contentDescription = item.label)
                 }
             }
-            left.forEach { TabItem(it, Modifier.weight(1f)) }
-            Spacer(Modifier.width(72.dp))
-            right.forEach { TabItem(it, Modifier.weight(1f)) }
-        }
-        // Центральная кнопка выступает над панелью, как в Aura.
-        Box(
-            Modifier
-                .align(Alignment.TopCenter)
-                .size(60.dp)
-                .clip(CircleShape)
-                .background(Brush.linearGradient(listOf(Color(0xFF6F73EE), Color(0xFFA59BFF))))
-                .border(3.dp, barBg, CircleShape)
-                .livePress(CircleShape, {
-                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                    onCenter()
-                }, glow = Color.White, glowAlpha = 0.2f, rim = false)
-                .semantics { contentDescription = lang.tr("График", "Графік") },
-            contentAlignment = Alignment.Center
-        ) {
-            RitmIconView(RitmIcon.CALENDAR, Color.White, Modifier.size(26.dp))
         }
     }
 }

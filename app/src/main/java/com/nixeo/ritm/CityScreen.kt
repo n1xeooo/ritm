@@ -150,9 +150,8 @@ fun CityScreen(
         // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
         androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
         // Заголовок раздела, как «Discover» в Aura.
-        AuraSectionTitle(
-            lang.tr("Город", "Місто"),
-            lang.tr("Тревоги, энергосистема, транспорт и кино", "Тривоги, енергосистема, транспорт і кіно")
+        SectionHeading(
+            lang.tr("Город", "Місто")
         )
         // Карточки — в порядке, который выбран в настройках («Порядок плиток»).
         vm.cardOrder(OrderArea.CITY).forEach { id ->

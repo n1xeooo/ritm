@@ -100,7 +100,14 @@ fun TransportSummaryCard(repository: GpsRealtimeRepository, onOpen: () -> Unit, 
                     state.error != null && state.routes.isEmpty() -> lang.tr("Нет связи с gps.poltava.ua", "Немає зв'язку з gps.poltava.ua", "No connection to gps.poltava.ua", "Keine Verbindung zu gps.poltava.ua", "gps.poltava.ua に接続できません", "لا اتصال بـ gps.poltava.ua", "אין חיבור ל‑gps.poltava.ua")
                     else -> (lang.tr("На линии: ", "На лінії: ", "In service: ", "In Betrieb: ", "運行中: ", "في الخدمة: ", "בשירות: ")) + (trol + bus)
                 }
-                Text(headline, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp)
+                if (state.routes.isNotEmpty()) {
+                    // LGrow: число — точечным табло.
+                    Spacer(Modifier.height(6.dp))
+                    DotMatrixText("${trol + bus}", dot = 5.dp)
+                    Spacer(Modifier.height(6.dp))
+                } else {
+                    Text(headline, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp)
+                }
                 Text(
                     if (state.routes.isEmpty()) (lang.tr("Выберите маршрут и смотрите его на карте", "Оберіть маршрут і дивіться його на карті", "Pick a route and watch it on the map", "Wähle eine Linie und sieh sie auf der Karte", "路線を選んで地図で確認", "اختر خطًا وتابعه على الخريطة", "בחרו קו וצפו בו במפה"))
                     else (lang.tr("Троллейбусов: $trol · автобусов: $bus", "Тролейбусів: $trol · автобусів: $bus", "Trolleybuses: $trol · buses: $bus", "Obusse: $trol · Busse: $bus", "トロリーバス: $trol · バス: $bus", "ترولي باص: $trol · حافلات: $bus", "טרוליבוסים: $trol · אוטובוסים: $bus")),
