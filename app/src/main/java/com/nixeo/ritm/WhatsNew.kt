@@ -10,6 +10,11 @@ object WhatsNew {
 
     val releases: List<Release> = listOf(
         Release(
+            "1.3.4b", listOf(
+                Item("Исправлены ошибки", "Виправлено помилки"),
+            )
+        ),
+        Release(
             "1.3.4a", listOf(
                 Item("Исправлены ошибки", "Виправлено помилки"),
             )
