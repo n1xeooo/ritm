@@ -341,37 +341,12 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
 
 @Composable
 private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(50))
-            .background(c.surfaceAlt)
-            .padding(5.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        labels.forEachIndexed { i, label ->
-            val active = i == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .livePress(RoundedCornerShape(50), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(i) }, rim = false)
-                    // LGrow: выбранный день — белая «таблетка» (в светлой теме — чёрная).
-                    .background(if (active) (if (c.light) AbcInk else Color.White) else Color.Transparent)
-                    .padding(vertical = 11.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    label,
-                    color = if (active) (if (c.light) Color.White else AbcInk) else c.textSecondary,
-                    fontSize = 14.sp,
-                    fontWeight = if (active) FontWeight.Medium else FontWeight.Normal
-                )
-            }
-        }
-    }
+    // Cubee: капсула-сегменты, выбранный день — белая таблетка (в светлой теме — тёмная).
+    SegmentedTabs(labels, selected, {
+        haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+        onSelect(it)
+    })
 }
 
 @Composable

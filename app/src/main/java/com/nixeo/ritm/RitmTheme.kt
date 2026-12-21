@@ -36,51 +36,58 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
+
+/*
+ * Дизайн «Cubee» (домашняя энергия): почти чёрный фон с изумрудным свечением снизу,
+ * полупрозрачные зеленоватые плитки с тонкой светлой кромкой, крупные светлые числа с градиентом,
+ * плавные дуги-индикаторы и плавающая панель квадратных кнопок.
+ */
+
 /**
- * Акцентные цвета. [lightColor] — вариант для светлой темы: тот же оттенок, но насыщеннее и темнее,
- * чтобы текст и обводки читались на белом (а не просто затемнение до «грязного» цвета).
+ * Акцентные цвета. [lightColor] — вариант для светлой темы: тот же оттенок, но насыщеннее и темнее.
  */
 enum class AccentPreset(val title: String, val color: Color, val lightColor: Color) {
-    // Индексы сохранены (хранятся в настройках). Палитра LGrow: «электрический» синий и яркие спортивные цвета.
-    CYAN("Синій", Color(0xFF7A75FF), Color(0xFF4B45F4)),
-    AMBER("Помаранчевий", Color(0xFFFF9A4D), Color(0xFFE56A12)),
-    EMERALD("Лаймовий", Color(0xFFB8F04A), Color(0xFF5E9A00)),
-    PINK("Рожевий", Color(0xFFFF5C9A), Color(0xFFE0206A)),
-    ORANGE("Жовтий", Color(0xFFFFCF4A), Color(0xFFB98A00))
+    // Индексы сохранены (хранятся в настройках).
+    CYAN("Смарагдовий", Color(0xFF6CF0A8), Color(0xFF0E9F5A)),
+    AMBER("Помаранчевий", Color(0xFFFFA95C), Color(0xFFD9690F)),
+    EMERALD("Бірюзовий", Color(0xFF5CE6DA), Color(0xFF0D9488)),
+    PINK("Рожевий", Color(0xFFFF86A6), Color(0xFFD6336C)),
+    ORANGE("Жовтий", Color(0xFFFFD36E), Color(0xFFB07D00))
 }
 
 /**
- * Карточки LGrow: тёмная основа (#121212) со свечением цвета тона снизу — как «Daily Process».
- * Имена тонов остались от прежних дизайнов (их вызывают экраны): BLUE — синее свечение,
- * SALMON — розовое (тревога, атаки), LIME — оранжевое, LAVENDER — фиолетовое, INK — без свечения.
- * В обеих темах такие карточки тёмные с белым текстом. PLAIN — обычная карточка темы.
+ * Плитки-тоны: тёмная зеленоватая основа и мягкое свечение цвета тона снизу.
+ * Имена тонов остались от прежних дизайнов: BLUE — изумрудное свечение, SALMON — коралловое (тревога),
+ * LIME — янтарное, LAVENDER — бирюзовое, INK — без свечения. Текст в них белый в любой теме.
  */
 enum class CardTone(val bg: Color, val bg2: Color, val on: Color) {
     PLAIN(Color.Unspecified, Color.Unspecified, Color.Unspecified),
-    BLUE(Color(0xFF121212), Color(0xFF4B45F4), Color.White),
-    SALMON(Color(0xFF121212), Color(0xFFF5307A), Color.White),
-    LIME(Color(0xFF121212), Color(0xFFFF8A3D), Color.White),
-    LAVENDER(Color(0xFF121212), Color(0xFF8E5CF7), Color.White),
-    INK(Color(0xFF121212), Color(0xFF2A2A2A), Color.White);
+    BLUE(Color(0xFF0A1510), Color(0xFF1FBF6E), Color.White),
+    SALMON(Color(0xFF160D0D), Color(0xFFF0505A), Color.White),
+    LIME(Color(0xFF15120A), Color(0xFFF2A33A), Color.White),
+    LAVENDER(Color(0xFF0A1414), Color(0xFF2EC4B6), Color.White),
+    INK(Color(0xFF0C1310), Color(0xFF1C2622), Color.White);
 
     /** Заливка для мест, где нужна одна кисть (значки, кнопки): цвет свечения. */
     val brush: Brush get() = Brush.linearGradient(listOf(bg2, bg2.copy(alpha = 0.75f)))
 }
 
-/** Тёмные «чернила»: почти чёрный, текст в светлой теме и на белых кнопках. */
-val AbcInk = Color(0xFF121212)
+/** Тёмные «чернила»: почти чёрный с зеленью — текст в светлой теме и на белых кнопках. */
+val InkDark = Color(0xFF07130D)
 
-/** Электрический синий LGrow (Blue Glow #4B45F4). */
-val LgBlue = Color(0xFF4B45F4)
-val LgOrange = Color(0xFFFF8A3D)
-val LgPink = Color(0xFFF5307A)
-val LgYellow = Color(0xFFFFC93C)
+/** Цвета энергии: свет есть — изумрудный, нет — коралловый, «возможно» — жёлтый. */
+val EnergyGreen = Color(0xFF22C373)
+val EnergyAmber = Color(0xFFF2A33A)
+val EnergyCoral = Color(0xFFFF6464)
+val EnergyYellow = Color(0xFFFFC857)
+/** Светлый мятный — верх градиента больших чисел. */
+val EnergyMint = Color(0xFFB9F7D3)
 
-/** Свечение цвета снизу карточки — фирменный приём LGrow. */
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBottomGlow(color: Color, strength: Float = 0.55f) {
-    val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 1.05f)
-    val r = maxOf(size.width * 0.75f, size.height * 0.9f)
-    drawRect(Brush.radialGradient(listOf(color.copy(alpha = strength), color.copy(alpha = strength * 0.25f), Color.Transparent), c, r))
+/** Мягкое свечение цвета снизу плитки. */
+fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBottomGlow(color: Color, strength: Float = 0.5f) {
+    val c = androidx.compose.ui.geometry.Offset(size.width / 2f, size.height * 1.1f)
+    val r = maxOf(size.width * 0.8f, size.height * 0.95f)
+    drawRect(Brush.radialGradient(listOf(color.copy(alpha = strength), color.copy(alpha = strength * 0.22f), Color.Transparent), c, r))
 }
 
 data class RitmThemeColors(
@@ -96,37 +103,43 @@ data class RitmThemeColors(
     val light: Boolean = false,
     /** Фон экрана (одним цветом). */
     val background: Color = Color.Black,
-    /** Обычная карточка. */
-    val surface: Color = Color(0xFF1E2023),
-    /** Вложенные плашки и чипы внутри карточки. */
-    val surfaceAlt: Color = Color(0xFF2A2C30),
-    /** Внутри цветной карточки (тон не PLAIN) — цвета уже подменены под тон. */
+    /** Обычная плитка. */
+    val surface: Color = Color(0xFF0D1712),
+    /** Вложенные плашки и чипы внутри плитки. */
+    val surfaceAlt: Color = Color(0xFF17241D),
+    /** Внутри цветной плитки (тон не PLAIN) — цвета уже подменены под тон. */
     val tone: CardTone = CardTone.PLAIN
 ) {
     /** Текст и значки на кнопках цвета акцента: тёмный на светлом акценте и наоборот. */
-    val onAccent: Color get() = if (accent.luminance() > 0.5f) AbcInk else Color.White
+    val onAccent: Color get() = if (accent.luminance() > 0.5f) InkDark else Color.White
 
-    /** Палитра для содержимого карточки-тона: тёмная основа, белый текст, яркие цвета состояний. */
+    /** Палитра для содержимого плитки-тона: тёмная основа, белый текст, яркие цвета состояний. */
     fun forTone(t: CardTone): RitmThemeColors {
         if (t == CardTone.PLAIN) return this
         return copy(
             textPrimary = Color.White,
             textSecondary = Color.White.copy(alpha = 0.62f),
-            accent = Color.White,
-            ok = Color(0xFF6C66FF),
-            danger = LgPink,
-            warning = LgYellow,
+            accent = if (light) EnergyMint else accent,
+            ok = Color(0xFF5BE89A),
+            danger = EnergyCoral,
+            warning = EnergyYellow,
             light = false,
             surface = t.bg,
-            surfaceAlt = Color(0xFF242424),
+            surfaceAlt = Color.White.copy(alpha = 0.08f).compositeOver(t.bg),
             tone = t
         )
     }
 
     /** Приглушённый цвет состояния (прошедшая часть дня). */
     fun muted(color: Color): Color =
-        if (light && tone == CardTone.PLAIN) lerp(color, Color(0xFFE2E2E6), 0.78f) else color.copy(alpha = color.alpha * 0.32f)
+        if (light && tone == CardTone.PLAIN) lerp(color, Color(0xFFDDE8E2), 0.78f) else color.copy(alpha = color.alpha * 0.3f)
+
+    /** Градиент больших чисел: сверху светлее, снизу — цвет акцента (как цифры Cubee). */
+    val numberBrush: Brush get() =
+        if (light && tone == CardTone.PLAIN) Brush.verticalGradient(listOf(InkDark, Color(0xFF0E7A47)))
+        else Brush.verticalGradient(listOf(Color.White, EnergyMint, Color(0xFF6FD9A0)))
 }
+
 
 /** Тема: как в системе (по умолчанию), всегда светлая или всегда тёмная. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
@@ -138,44 +151,44 @@ fun ThemeMode.isLight(systemDark: Boolean): Boolean = when (this) {
     ThemeMode.SYSTEM -> !systemDark
 }
 
+
 /**
- * Палитра LGrow. Тёмная: чистый чёрный фон, карточки #121212, вложенные #242424.
- * Светлая: светло-серый фон и белые карточки; «светящиеся» карточки остаются тёмными.
- * Свет есть — синий, нет — розовый, «возможно» — жёлтый (цвета сегментов LGrow).
+ * Палитра Cubee. Тёмная: почти чёрный фон, зеленоватые плитки. Светлая: мятный туман и белые плитки.
+ * Свет есть — изумрудный, нет — коралловый, «возможно» — жёлтый.
  */
 fun buildRitmColors(amoled: Boolean, accentIndex: Int, light: Boolean = false): RitmThemeColors {
     val preset = AccentPreset.entries.getOrElse(accentIndex) { AccentPreset.CYAN }
     if (light) {
-        val bg = Color(0xFFF1F1F4)
+        val bg = Color(0xFFEAF2ED)
         return RitmThemeColors(
             amoled = false,
             bgBrush = SolidColor(bg),
-            textPrimary = AbcInk,
-            textSecondary = Color(0xFF6E6E76),
+            textPrimary = InkDark,
+            textSecondary = Color(0xFF5E7166),
             accent = preset.lightColor,
-            danger = Color(0xFFE0206A),
-            warning = Color(0xFFC08A00),
-            ok = LgBlue,
+            danger = Color(0xFFD93A3A),
+            warning = Color(0xFFB07D00),
+            ok = Color(0xFF0E9F5A),
             light = true,
             background = bg,
             surface = Color.White,
-            surfaceAlt = Color(0xFFEAEAEE)
+            surfaceAlt = Color(0xFFE1ECE5)
         )
     }
-    val bg = Color.Black
+    val bg = if (amoled) Color.Black else Color(0xFF040806)
     return RitmThemeColors(
         amoled = amoled,
         bgBrush = SolidColor(bg),
         textPrimary = Color.White,
-        textSecondary = Color(0xFF9A9AA2),
+        textSecondary = Color(0xFF8DA597),
         accent = preset.color,
-        danger = LgPink,
-        warning = LgYellow,
-        ok = Color(0xFF6C66FF),
+        danger = EnergyCoral,
+        warning = EnergyYellow,
+        ok = Color(0xFF5BE89A),
         light = false,
         background = bg,
-        surface = Color(0xFF121212),
-        surfaceAlt = Color(0xFF242424)
+        surface = Color(0xFF0D1712),
+        surfaceAlt = Color(0xFF18261F)
     )
 }
 
@@ -231,14 +244,14 @@ fun RitmRootTheme(
 }
 
 /**
- * Карточка LGrow: тёмная (или белая в светлой теме) с тонкой кромкой.
- * [tone] — «светящаяся» карточка: тёмная основа и свечение цвета тона снизу, белый текст в любой теме.
+ * Плитка Cubee: полупрозрачная зеленоватая заливка (сверху чуть светлее) и тонкая светлая кромка.
+ * [tone] — плитка со свечением цвета тона снизу, белый текст в любой теме.
  * [backdrop] — своя отрисовка фона вместо заливки. [raised] оставлен для совместимости вызовов.
  */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
-    radius: Dp = 24.dp,
+    radius: Dp = 22.dp,
     @Suppress("UNUSED_PARAMETER") raised: Boolean = false,
     tone: CardTone = CardTone.PLAIN,
     backdrop: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = null,
@@ -252,9 +265,11 @@ fun GlassCard(
         nested -> colors.surfaceAlt
         else -> colors.surface
     }
-    val rim = when {
-        tone != CardTone.PLAIN || nested || !colors.light -> Color.White.copy(alpha = 0.08f)
-        else -> Color.Black.copy(alpha = 0.06f)
+    val lightPlain = colors.light && tone == CardTone.PLAIN && !nested
+    val rim = if (lightPlain) {
+        Brush.verticalGradient(listOf(Color(0xFF0E9F5A).copy(alpha = 0.16f), Color.Black.copy(alpha = 0.04f)))
+    } else {
+        Brush.verticalGradient(listOf(Color(0xFFB9F7D3).copy(alpha = 0.20f), Color.White.copy(alpha = 0.04f)))
     }
     CompositionLocalProvider(LocalRitmColors provides colors.forTone(tone)) {
         Column(
@@ -263,6 +278,8 @@ fun GlassCard(
                 .drawBehind {
                     if (backdrop != null) backdrop() else {
                         drawRect(base)
+                        // Лёгкий отсвет сверху — эффект матового стекла.
+                        if (!lightPlain) drawRect(Brush.verticalGradient(listOf(Color.White.copy(alpha = 0.045f), Color.Transparent)))
                         if (tone != CardTone.PLAIN && tone != CardTone.INK) drawBottomGlow(tone.bg2)
                     }
                 }
@@ -274,96 +291,65 @@ fun GlassCard(
 }
 
 /**
- * Цифры «точечного табло», как у LGrow (93.2, 22.5): каждый символ — сетка 5×7 круглых точек.
- * Поддерживаются цифры, «:», «.», «,», «-», «+», «°», «%» и пробел. Горящие точки — [color],
- * погашенные — едва заметные (видна сетка табло). Высота символа — [dot] × 7 + промежутки.
+ * Крупное светлое число с вертикальным градиентом (как «€75» и «45.8 kWh» у Cubee).
+ * [unit] — мелкая приписка справа («год», «%»).
  */
 @Composable
-fun DotMatrixText(
+fun GlowNumber(
     text: String,
     modifier: Modifier = Modifier,
-    dot: Dp = 5.dp,
-    color: Color = LocalRitmColors.current.textPrimary,
-    showOff: Boolean = false
+    fontSize: androidx.compose.ui.unit.TextUnit = 40.sp,
+    unit: String? = null,
+    color: Color? = null
 ) {
-    val gap = dot * 0.35f
-    val cell = dot + gap
-    val cols = text.sumOf { dotGlyph(it).first }
-    val width = cell * (cols + (text.length - 1).coerceAtLeast(0)).toFloat()
-    val height = cell * 7f
-    Canvas(modifier.size(width, height)) {
-        val cPx = cell.toPx()
-        val r = dot.toPx() / 2f
-        var x0 = 0f
-        text.forEach { ch ->
-            val (w, rows) = dotGlyph(ch)
-            for (row in 0 until 7) for (col in 0 until w) {
-                val on = (rows[row] shr (w - 1 - col)) and 1 == 1
-                if (!on && !showOff) continue
-                drawCircle(
-                    if (on) color else color.copy(alpha = 0.07f),
-                    r,
-                    Offset(x0 + col * cPx + r, row * cPx + r)
-                )
-            }
-            x0 += (w + 1) * cPx
+    val c = LocalRitmColors.current
+    val base = androidx.compose.ui.text.TextStyle(
+        fontSize = fontSize,
+        fontWeight = androidx.compose.ui.text.font.FontWeight.Light,
+        letterSpacing = (-0.04f * fontSize.value).sp,
+        fontFeatureSettings = "tnum"
+    )
+    val style = if (color == null) base.merge(androidx.compose.ui.text.TextStyle(brush = c.numberBrush)) else base.copy(color = color)
+    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
+        androidx.compose.material3.Text(text, style = style, maxLines = 1)
+        if (unit != null) {
+            androidx.compose.material3.Text(
+                " $unit", color = c.textSecondary, fontSize = (fontSize.value * 0.36f).coerceAtLeast(11f).sp,
+                modifier = Modifier.padding(bottom = (fontSize.value * 0.14f).dp), maxLines = 1
+            )
         }
     }
 }
 
-/** Глиф табло: ширина в точках и 7 строк-битовых масок (старший бит — левая точка). */
-private fun dotGlyph(ch: Char): Pair<Int, IntArray> = when (ch) {
-    '0' -> 5 to intArrayOf(0b01110, 0b10001, 0b10011, 0b10101, 0b11001, 0b10001, 0b01110)
-    '1' -> 5 to intArrayOf(0b00100, 0b01100, 0b00100, 0b00100, 0b00100, 0b00100, 0b01110)
-    '2' -> 5 to intArrayOf(0b01110, 0b10001, 0b00001, 0b00010, 0b00100, 0b01000, 0b11111)
-    '3' -> 5 to intArrayOf(0b11110, 0b00001, 0b00001, 0b01110, 0b00001, 0b00001, 0b11110)
-    '4' -> 5 to intArrayOf(0b00010, 0b00110, 0b01010, 0b10010, 0b11111, 0b00010, 0b00010)
-    '5' -> 5 to intArrayOf(0b11111, 0b10000, 0b11110, 0b00001, 0b00001, 0b10001, 0b01110)
-    '6' -> 5 to intArrayOf(0b00110, 0b01000, 0b10000, 0b11110, 0b10001, 0b10001, 0b01110)
-    '7' -> 5 to intArrayOf(0b11111, 0b00001, 0b00010, 0b00100, 0b01000, 0b01000, 0b01000)
-    '8' -> 5 to intArrayOf(0b01110, 0b10001, 0b10001, 0b01110, 0b10001, 0b10001, 0b01110)
-    '9' -> 5 to intArrayOf(0b01110, 0b10001, 0b10001, 0b01111, 0b00001, 0b00010, 0b01100)
-    ':' -> 1 to intArrayOf(0, 0, 1, 0, 1, 0, 0)
-    '.', ',' -> 1 to intArrayOf(0, 0, 0, 0, 0, 0, 1)
-    '-', '−' -> 3 to intArrayOf(0, 0, 0, 0b111, 0, 0, 0)
-    '+' -> 3 to intArrayOf(0, 0, 0b010, 0b111, 0b010, 0, 0)
-    '°' -> 3 to intArrayOf(0b111, 0b101, 0b111, 0, 0, 0, 0)
-    '%' -> 5 to intArrayOf(0b11001, 0b11010, 0b00010, 0b00100, 0b01000, 0b01011, 0b10011)
-    else -> 2 to IntArray(7)
-}
-
 /**
- * Круглый индикатор LGrow: дуга из делений-штрихов, заполненная на [fraction].
+ * Дуга-индикатор Cubee: плавная дуга на 240° с градиентом, заполненная на [fraction].
  * Внутри — [content] (обычно число и подпись).
  */
 @Composable
-fun TickGauge(
+fun ArcGauge(
     fraction: Float,
     color: Color,
     modifier: Modifier = Modifier,
     content: @Composable () -> Unit = {}
 ) {
-    val track = LocalRitmColors.current.let { if (it.light && it.tone == CardTone.PLAIN) Color.Black.copy(alpha = 0.1f) else Color.White.copy(alpha = 0.12f) }
+    val c = LocalRitmColors.current
+    val track = if (c.light && c.tone == CardTone.PLAIN) Color.Black.copy(alpha = 0.08f) else Color.White.copy(alpha = 0.10f)
     androidx.compose.foundation.layout.Box(modifier, contentAlignment = androidx.compose.ui.Alignment.Center) {
         Canvas(Modifier.matchParentSize()) {
-            val ticks = 40
-            val sweep = 270f
-            val start = 135f
-            val rOuter = size.minDimension / 2f
-            val len = rOuter * 0.18f
-            val center = Offset(size.width / 2f, size.height / 2f)
-            for (i in 0 until ticks) {
-                val t = i / (ticks - 1f)
-                val ang = Math.toRadians((start + sweep * t).toDouble())
-                val cos = kotlin.math.cos(ang).toFloat()
-                val sin = kotlin.math.sin(ang).toFloat()
-                val on = t <= fraction
-                drawLine(
-                    if (on) color else track,
-                    Offset(center.x + cos * (rOuter - len), center.y + sin * (rOuter - len)),
-                    Offset(center.x + cos * rOuter, center.y + sin * rOuter),
-                    strokeWidth = 3.dp.toPx(),
-                    cap = StrokeCap.Round
+            val sw = size.minDimension * 0.075f
+            val d = size.minDimension - sw
+            val tl = Offset((size.width - d) / 2f, (size.height - d) / 2f)
+            val start = 150f
+            val sweep = 240f
+            drawArc(track, start, sweep, false, tl, Size(d, d), style = Stroke(sw, cap = StrokeCap.Round))
+            val f = fraction.coerceIn(0f, 1f)
+            if (f > 0f) {
+                drawArc(
+                    Brush.sweepGradient(
+                        0f to color.copy(alpha = 0.55f), 0.42f to color, 0.67f to Color.White.copy(alpha = 0.9f), 1f to color.copy(alpha = 0.55f),
+                        center = Offset(size.width / 2f, size.height / 2f)
+                    ),
+                    start, sweep * f, false, tl, Size(d, d), style = Stroke(sw, cap = StrokeCap.Round)
                 )
             }
         }
@@ -371,50 +357,55 @@ fun TickGauge(
     }
 }
 
-/** Круглая кнопка-значок LGrow (колокольчик, «назад», стрелка). */
+/** Круглая кнопка-значок (профиль, колокольчик, «назад»). */
 @Composable
 fun RoundIconButton(icon: RitmIcon, onClick: () -> Unit, modifier: Modifier = Modifier, contentDescription: String? = null, rotate: Float = 0f) {
     val c = LocalRitmColors.current
     androidx.compose.foundation.layout.Box(
         modifier.size(44.dp).livePress(CircleShape, onClick, rim = false).background(c.surface)
-            .border(1.dp, if (c.light) Color.Black.copy(alpha = 0.06f) else Color.White.copy(alpha = 0.08f), CircleShape),
+            .border(1.dp, if (c.light) Color.Black.copy(alpha = 0.06f) else Color(0xFFB9F7D3).copy(alpha = 0.14f), CircleShape),
         contentAlignment = androidx.compose.ui.Alignment.Center
     ) {
         RitmIconView(icon, c.textPrimary, Modifier.size(20.dp).rotate(rotate), contentDescription = contentDescription)
     }
 }
 
-/** Мелкая надпись капсом (как «DAILY PROCESS», «STREAK DAYS»). */
+/** Мелкая подпись над значением («Сэкономлено за месяц», «Сейчас»). */
 @Composable
-fun CapsLabel(text: String, modifier: Modifier = Modifier, color: Color = LocalRitmColors.current.textSecondary) {
+fun SmallLabel(text: String, modifier: Modifier = Modifier, color: Color = LocalRitmColors.current.textSecondary) {
     androidx.compose.material3.Text(
-        text.uppercase(), color = color, fontSize = 11.sp, letterSpacing = 1.2.sp,
-        fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = modifier, maxLines = 1
+        text, color = color, fontSize = 13.sp, modifier = modifier, maxLines = 1,
+        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
     )
 }
 
-/** Заголовок раздела: слева крупно, справа — стрелка-кнопка (как «Discover New Exercises ›»). */
+/** Заголовок раздела: слева название, справа — «Все ›» (как «Other devices · See all»). */
 @Composable
 fun SectionHeading(title: String, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null) {
     val c = LocalRitmColors.current
     androidx.compose.foundation.layout.Row(
-        modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, end = 4.dp),
+        modifier.fillMaxWidth().padding(start = 4.dp, top = 8.dp, end = 2.dp),
         verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
     ) {
         androidx.compose.material3.Text(
-            title, color = c.textPrimary, fontSize = 20.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold, modifier = Modifier.weight(1f)
+            title, color = c.textPrimary, fontSize = 17.sp,
+            fontWeight = androidx.compose.ui.text.font.FontWeight.Medium, modifier = Modifier.weight(1f)
         )
         if (onMore != null) {
-            androidx.compose.foundation.layout.Box(
-                Modifier.size(30.dp).livePress(CircleShape, onMore, rim = false),
-                contentAlignment = androidx.compose.ui.Alignment.Center
-            ) { RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(-90f)) }
+            androidx.compose.foundation.layout.Row(
+                Modifier.livePress(RoundedCornerShape(50), onMore, rim = false).padding(horizontal = 8.dp, vertical = 4.dp),
+                verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
+            ) {
+                androidx.compose.material3.Text(
+                    LocalRitmStrings.current.lang.tr("Все", "Усі"), color = c.textSecondary, fontSize = 13.sp
+                )
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
+            }
         }
     }
 }
 
-/** Пилюля с обводкой (как «Intermediate · 26 words» в ABC). */
+/** Пилюля с обводкой. */
 @Composable
 fun OutlinePill(text: String, modifier: Modifier = Modifier, color: Color = LocalRitmColors.current.textPrimary) {
     androidx.compose.material3.Text(
@@ -423,17 +414,17 @@ fun OutlinePill(text: String, modifier: Modifier = Modifier, color: Color = Loca
         fontSize = 12.sp,
         maxLines = 1,
         modifier = modifier
-            .border(1.dp, color.copy(alpha = 0.7f), RoundedCornerShape(50))
+            .border(1.dp, color.copy(alpha = 0.5f), RoundedCornerShape(50))
             .padding(horizontal = 10.dp, vertical = 3.dp)
     )
 }
 
-/** Круглая кнопка-стрелка в углу карточки (чёрная на светлых тонах, белая на тёмных). */
+/** Круглая кнопка-стрелка в углу плитки. */
 @Composable
 fun ArrowDot(modifier: Modifier = Modifier) {
     val c = LocalRitmColors.current
-    val bg = if (c.light) AbcInk else Color.White
-    val fg = if (c.light) Color.White else AbcInk
+    val bg = if (c.light) InkDark else Color.White
+    val fg = if (c.light) Color.White else InkDark
     androidx.compose.foundation.layout.Box(
         modifier.size(32.dp).clip(CircleShape).background(bg),
         contentAlignment = androidx.compose.ui.Alignment.Center
@@ -471,7 +462,7 @@ fun OrbitArcLogo(accent: Color, modifier: Modifier = Modifier) {
 @Composable
 @ReadOnlyComposable
 fun ritmInkColor(): Color =
-    if (LocalRitmColors.current.light) AbcInk else Color.White
+    if (LocalRitmColors.current.light) InkDark else Color.White
 
 /** Полупрозрачная подложка в цвете «чернил» (плашки, дорожки, фон чипов). */
 @Composable

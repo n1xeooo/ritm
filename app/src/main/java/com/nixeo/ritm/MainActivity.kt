@@ -192,7 +192,6 @@ class MainActivity : ComponentActivity() {
             // Отчёт о прошлом падении (если был) — предложим отправить после застереження.
             var pendingCrash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
             // Полный график (бывшая вкладка «Світло») — отдельным экраном по кнопке на главной.
-            var showSchedule by rememberSaveable { mutableStateOf(false) }
             // Открытый раздел настроек (null — меню разделов).
             var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }
             var openArticle by remember { mutableStateOf<NewsItem?>(null) }
@@ -227,10 +226,11 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
+            // «Назад» с любой вкладки — на главную (обработчики ниже важнее).
+            BackHandler(enabled = vm.tab != 0) { vm.selectTab(0) }
             BackHandler(enabled = editingOrder) { editingOrder = false }
             // На «Світлі» и в настройках переставлять нечего — режим выключается.
-            LaunchedEffect(vm.tab) { if (vm.tab == 2) editingOrder = false }
-            BackHandler(enabled = showSchedule) { showSchedule = false }
+            LaunchedEffect(vm.tab) { if (vm.tab == 2 || vm.tab == 3) editingOrder = false }
             BackHandler(enabled = settingsSection != null) { settingsSection = null }
 
             // Быстрые действия с иконки приложения.
@@ -242,11 +242,11 @@ class MainActivity : ComponentActivity() {
                     AppShortcuts.SHELTER -> shelterMap = true
                     AppShortcuts.TRANSPORT -> showTransport = true
                     AppShortcuts.STATUS -> {
-                        showSchedule = true
+                        vm.selectTab(3)
                         vm.selectDayOffset(0)
                     }
                     AppShortcuts.TOMORROW -> {
-                        showSchedule = true
+                        vm.selectTab(3)
                         vm.selectDayOffset(1)
                     }
                     "refresh" -> {
@@ -303,14 +303,17 @@ class MainActivity : ComponentActivity() {
                             canEdit = vm.tab == 0 || vm.tab == 1,
                             onEditClick = { editingOrder = !editingOrder },
                             onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
-                            onNeedSchedules = vm::syncAllPlaces
+                            onNeedSchedules = vm::syncAllPlaces,
+                            tab = vm.tab
                         )
 
                         AnimatedContent(
                             targetState = vm.tab,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             transitionSpec = {
-                                val dir = if (targetState > initialState) 1 else -1
+                                // Порядок кнопок внизу: Головна, Світло, Полтава, Налаштування.
+                                val pos = intArrayOf(0, 2, 3, 1)
+                                val dir = if (pos[targetState] > pos[initialState]) 1 else -1
                                 (slideInHorizontally(animationSpec = tween(280)) { full -> dir * full / 4 } +
                                     fadeIn(animationSpec = tween(260))) togetherWith
                                     (slideOutHorizontally(animationSpec = tween(240)) { full -> -dir * full / 4 } +
@@ -364,7 +367,7 @@ class MainActivity : ComponentActivity() {
                                     quickActions = {
                                         QuickChipsRow(
                                             listOf(
-                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.CALENDAR, strings.lang.tr("Завтра", "Завтра"), { vm.selectDayOffset(1); showSchedule = true }),
+                                                Triple<RitmIcon, String, () -> Unit>(RitmIcon.CALENDAR, strings.lang.tr("Завтра", "Завтра"), { vm.selectDayOffset(1); vm.selectTab(3) }),
                                                 Triple<RitmIcon, String, () -> Unit>(RitmIcon.HOUSE, strings.lang.tr("Укрытия", "Укриття"), { shelterMap = false }),
                                                 Triple<RitmIcon, String, () -> Unit>(RitmIcon.BUS, strings.lang.tr("Транспорт", "Транспорт"), { showTransport = true }),
                                                 Triple<RitmIcon, String, () -> Unit>(RitmIcon.FILM, strings.lang.tr("Кино", "Кіно"), { showCinema = true }),
@@ -375,7 +378,7 @@ class MainActivity : ComponentActivity() {
                                             )
                                         )
                                     },
-                                    onOpenSchedule = { showSchedule = true },
+                                    onOpenSchedule = { vm.selectTab(3) },
                                     cityNow = {
                                         CityNowCard(
                                             weather = vm.weather,
@@ -397,6 +400,25 @@ class MainActivity : ComponentActivity() {
                                     onOpenCinema = { showCinema = true },
                                     onOpenTransport = { showTransport = true }
                                 )
+                                3 -> ScheduleScreen(
+                                    versions = vm.versions,
+                                    queue = vm.queue,
+                                    placeLabel = currentPlaceLabel,
+                                    displayMode = vm.displayMode,
+                                    selectedDayOffset = vm.dayOffset,
+                                    syncing = vm.syncing,
+                                    onRefresh = { vm.runSync(force = true) },
+                                    onDayOffsetChange = vm::selectDayOffset,
+                                    reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
+                                    favorites = vm.favorites,
+                                    compareLoading = vm.compareLoading,
+                                    onLoadCompare = vm::loadCompareQueue,
+                                    onShare = { dateLabel, slots, isEmergency ->
+                                        val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
+                                        shareScheduleText(context, shareTitle, text)
+                                    },
+                                    placesCard = { PlacesCard(vm = vm) }
+                                )
                                 else -> SettingsScreen(
                                     vm = vm,
                                     section = null,
@@ -415,45 +437,13 @@ class MainActivity : ComponentActivity() {
                             }
                         }
 
-                        BottomTabs(current = vm.tab, onSelect = vm::selectTab, onCenter = { showSchedule = true }, onShelter = { shelterMap = false })
+                        BottomTabs(current = vm.tab, onSelect = vm::selectTab)
                     }
 
                     if (showTransport) {
                         TransportOverlay(repository = vm.gpsRepository, onClose = { showTransport = false })
                     }
 
-                    // Полный график на сегодня и завтра — по кнопке «Повний графік» на главной.
-                    AnimatedVisibility(
-                        visible = showSchedule,
-                        modifier = Modifier.fillMaxSize(),
-                        enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 10 },
-                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
-                    ) {
-                        FullScreenPage(
-                            title = strings.lang.tr("Свет", "Світло"),
-                            onBack = { showSchedule = false }
-                        ) {
-                            ScheduleScreen(
-                                versions = vm.versions,
-                                queue = vm.queue,
-                                placeLabel = currentPlaceLabel,
-                                displayMode = vm.displayMode,
-                                selectedDayOffset = vm.dayOffset,
-                                syncing = vm.syncing,
-                                onRefresh = { vm.runSync(force = true) },
-                                onDayOffsetChange = vm::selectDayOffset,
-                                reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
-                                favorites = vm.favorites,
-                                compareLoading = vm.compareLoading,
-                                onLoadCompare = vm::loadCompareQueue,
-                                onShare = { dateLabel, slots, isEmergency ->
-                                    val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
-                                    shareScheduleText(context, shareTitle, text)
-                                },
-                                placesCard = { PlacesCard(vm = vm) }
-                            )
-                        }
-                    }
 
                     // Мини-игры — по кнопке с геймпадом на главной.
                     val closeGames = { if (openGame != null) openGame = null else showGames = false }
@@ -607,7 +597,9 @@ private fun Header(
     /** Кнопка мини-игр — только на главной (null — не показывать). */
     onGamesClick: (() -> Unit)? = null,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
-    onNeedSchedules: () -> Unit = {}
+    onNeedSchedules: () -> Unit = {},
+    /** Текущая вкладка — от неё зависит название по центру. */
+    tab: Int = 0
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -626,44 +618,55 @@ private fun Header(
     // Коротко: название места, а если его нет — «Черга 3.1».
     val queueText = placeLabel ?: "${strings.queueTitle} $queue"
 
-    // Высота как у кнопки справа — шапка не «прыгает» на вкладках, где кнопки нет.
-    // LGrow: сверху мелким капсом дата («ВОСКРЕСЕНЬЕ, 21 ДЕКАБРЯ»), под ней крупно — очередь.
-    val today = java.time.LocalDate.now(KYIV_ZONE)
-    val locale = if (lang == AppLanguage.RU) java.util.Locale("ru") else java.util.Locale("uk")
-    val dateCaps = today.format(java.time.format.DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).uppercase(locale)
-
-    Row(Modifier.heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
-        // Глобальный выпадающий список очередей и мест: один на всех вкладках.
-        Box(Modifier.weight(1f)) {
+    // Cubee: слева и справа — круглые кнопки (или пустое место той же ширины), по центру — название раздела
+    // строчными буквами с градиентом, под ним — место/очередь с точкой состояния. Нажатие — выбор очереди.
+    val title = when (tab) {
+        0 -> lang.tr("ритм", "ритм")
+        3 -> lang.tr("свет", "світло")
+        1 -> lang.tr("полтава", "полтава")
+        else -> lang.tr("настройки", "налаштування")
+    }
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp), verticalAlignment = Alignment.CenterVertically) {
+        Box(Modifier.size(44.dp)) {
+            if (onGamesClick != null && !editing) {
+                RoundIconButton(RitmIcon.GAMEPAD, onGamesClick, contentDescription = lang.tr("Игры", "Ігри"))
+            }
+        }
+        Box(Modifier.weight(1f), contentAlignment = Alignment.Center) {
             Column(
                 modifier = Modifier
-                    .livePress(RoundedCornerShape(14.dp), {
+                    .livePress(RoundedCornerShape(16.dp), {
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
                     }, glow = c.accent, rim = false)
-                    .padding(horizontal = 4.dp, vertical = 2.dp)
+                    .padding(horizontal = 10.dp, vertical = 2.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                CapsLabel(dateCaps)
-                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    text = title,
+                    style = androidx.compose.ui.text.TextStyle(
+                        brush = c.numberBrush, fontSize = 24.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.6).sp
+                    ),
+                    maxLines = 1
+                )
+                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Box(Modifier.size(7.dp).clip(CircleShape).background(stateColor(currentState, c)))
                     Text(
                         text = queueText,
-                        color = c.textPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Bold,
-                        letterSpacing = (-0.4).sp,
+                        color = c.textSecondary,
+                        fontSize = 12.sp,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
-                        modifier = Modifier.weight(1f, fill = false)
+                        modifier = Modifier.widthIn(max = 200.dp)
                     )
-                    Box(Modifier.size(9.dp).clip(CircleShape).background(stateColor(currentState, c)))
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp))
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(13.dp))
                 }
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
-                shape = RoundedCornerShape(16.dp),
-                containerColor = if (c.light) Color(0xFFF7F9FC) else if (c.amoled) Color(0xFF0B0F17) else Color(0xFF172231),
+                shape = RoundedCornerShape(18.dp),
+                containerColor = if (c.light) Color(0xFFF6FAF7) else Color(0xFF0F1A15),
                 modifier = Modifier.widthIn(min = 230.dp)
             ) {
                 entries.forEach { s ->
@@ -708,67 +711,63 @@ private fun Header(
                 )
             }
         }
-
-        if (onGamesClick != null && !editing) {
-            Spacer(Modifier.width(8.dp))
-            IconChip(
-                icon = RitmIcon.GAMEPAD,
-                selected = false,
-                onClick = onGamesClick,
-                contentDescription = lang.tr("Игры", "Ігри")
-            )
-        }
-        // Справа — «Порядок плиток» (настройки теперь вкладкой внизу). В режиме правки — «✓ Готово».
-        if (canEdit || editing) {
-            Spacer(Modifier.width(8.dp))
-            IconChip(
-                icon = if (editing) RitmIcon.CHECK else RitmIcon.PENCIL,
-                selected = editing,
-                onClick = onEditClick,
-                contentDescription = if (editing) strings.lang.tr("Готово", "Готово") else strings.lang.tr("Порядок плиток", "Порядок плиток")
-            )
+        Box(Modifier.size(44.dp)) {
+            // Справа — «Порядок плиток»; в режиме правки — «✓ Готово».
+            if (canEdit || editing) {
+                RoundIconButton(
+                    if (editing) RitmIcon.CHECK else RitmIcon.PENCIL, onEditClick,
+                    contentDescription = if (editing) lang.tr("Готово", "Готово") else lang.tr("Порядок плиток", "Порядок плиток")
+                )
+            }
         }
     }
 }
 
 @Composable
-private fun BottomTabs(current: Int, onSelect: (Int) -> Unit, onCenter: () -> Unit, onShelter: () -> Unit) {
+private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     val lang = LocalRitmStrings.current.lang
-    // LGrow: компактная чёрная «капсула» по центру, кнопки-кружки; выбранная — белый круг с тёмным значком.
-    data class Item(val icon: RitmIcon, val label: String, val tab: Int?, val action: (() -> Unit)?)
+    // Cubee: плавающая матовая капсула с квадратными кнопками; выбранная — белая с тёмным значком.
+    data class Item(val icon: RitmIcon, val label: String, val tab: Int)
     val items = listOf(
-        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0, null),
-        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1, null),
-        Item(RitmIcon.CALENDAR, lang.tr("График", "Графік"), null, onCenter),
-        Item(RitmIcon.CROSSHAIR, lang.tr("Укрытия", "Укриття"), null, onShelter),
-        Item(RitmIcon.SLIDERS, LocalRitmStrings.current.tabSettings, 2, null)
+        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0),
+        Item(RitmIcon.CHART, lang.tr("Свет", "Світло"), 3),
+        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1),
+        Item(RitmIcon.SLIDERS, LocalRitmStrings.current.tabSettings, 2)
     )
-    Box(Modifier.fillMaxWidth().height(68.dp), contentAlignment = Alignment.Center) {
+    val barShape = RoundedCornerShape(24.dp)
+    Box(Modifier.fillMaxWidth().height(70.dp), contentAlignment = Alignment.Center) {
         Row(
             Modifier
-                .clip(RoundedCornerShape(36.dp))
-                .background(Color(0xFF121212))
-                .border(1.dp, Color.White.copy(alpha = 0.10f), RoundedCornerShape(36.dp))
+                .clip(barShape)
+                .background(if (c.light) Color.White.copy(alpha = 0.92f) else Color(0xFF13201A).copy(alpha = 0.94f))
+                .border(
+                    1.dp,
+                    androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color(0xFFB9F7D3).copy(alpha = if (c.light) 0.5f else 0.22f), Color.Transparent)),
+                    barShape
+                )
                 .padding(6.dp),
             horizontalArrangement = Arrangement.spacedBy(6.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             items.forEach { item ->
-                val selectedTab = item.tab != null && item.tab == current
-                val bg by animateColorAsState(if (selectedTab) Color.White else Color(0xFF242424), tween(220), label = "tabBg")
-                val fg by animateColorAsState(if (selectedTab) AbcInk else Color(0xFFB8B8C0), tween(220), label = "tabFg")
+                val selectedTab = item.tab == current
+                val selBg = if (c.light) InkDark else Color.White
+                val selFg = if (c.light) Color.White else InkDark
+                val idle = if (c.light) Color.Black.copy(alpha = 0.04f) else Color.White.copy(alpha = 0.06f)
+                val bg by animateColorAsState(if (selectedTab) selBg else idle, tween(220), label = "tabBg")
+                val fg by animateColorAsState(if (selectedTab) selFg else c.textSecondary, tween(220), label = "tabFg")
+                val shape = RoundedCornerShape(17.dp)
                 Box(
                     Modifier
                         .size(52.dp)
-                        .clip(CircleShape)
+                        .clip(shape)
                         .background(bg)
-                        .livePress(CircleShape, {
+                        .livePress(shape, {
                             haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            if (item.action != null) item.action.invoke()
-                            else if (!selectedTab) onSelect(item.tab!!)
-                        }, glow = Color.White, glowAlpha = 0.12f, rim = false, role = Role.Tab)
+                            if (!selectedTab) onSelect(item.tab)
+                        }, glow = c.accent, glowAlpha = 0.14f, rim = false, role = Role.Tab)
                         .semantics(mergeDescendants = true) { this.selected = selectedTab },
                     contentAlignment = Alignment.Center
                 ) {

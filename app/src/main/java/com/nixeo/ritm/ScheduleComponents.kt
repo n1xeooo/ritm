@@ -74,8 +74,8 @@ fun Chip(
     val c = LocalRitmColors.current
     // LGrow: выбранный — белая «таблетка» (в светлой теме — чёрная), остальные — тёмная подложка.
     val onTone = c.tone != CardTone.PLAIN
-    val selBg = if (onTone || !c.light) Color.White else AbcInk
-    val selFg = if (onTone || !c.light) AbcInk else Color.White
+    val selBg = if (onTone || !c.light) Color.White else InkDark
+    val selFg = if (onTone || !c.light) InkDark else Color.White
     Box(
         modifier = modifier
             .livePress(RoundedCornerShape(50), onClick, glow = selBg, glowAlpha = 0.18f, rim = false)

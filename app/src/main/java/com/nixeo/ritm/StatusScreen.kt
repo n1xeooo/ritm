@@ -306,18 +306,15 @@ fun StatusScreen(
                     variant = tipSeed
                 )
                 val staleSince = if (syncing) null else PowerSnapshot.staleLabel(lastSyncAtMs, nowMinuteMs)
+                // Cubee: подпись и огромный таймер, куб энергии, бенто, «что дальше», совет, график по часам.
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    PowerNowCard(
-                        modifier = Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = spoken },
+                    PowerHero(
+                        modifier = Modifier.semantics(mergeDescendants = true) { contentDescription = spoken },
                         title = strings.stateLabel(a.currentState),
                         state = a.currentState,
                         countdown = heroCountdown(a.secondsToNextChange),
-                        caption = targetTimeText.replaceFirstChar { it.uppercase() },
+                        caption = targetTimeText,
                         freshness = if (syncing) strings.refreshing else freshness,
-                        runs = runs,
-                        now = now,
-                        onText = lang.tr("Свет · ", "Світло · ") + compactHours(a.hoursOn, lang),
-                        outText = lang.tr("Без света · ", "Без світла · ") + compactHours(a.hoursOut, lang),
                         staleText = staleSince?.let {
                             lang.tr("Данные от $it — могут быть неактуальны. Нажмите, чтобы обновить.",
                                 "Дані від $it — можуть бути неактуальні. Натисніть, щоб оновити.")
@@ -325,31 +322,54 @@ fun StatusScreen(
                         onRefresh = onRefresh,
                         onOpenSchedule = onOpenSchedule
                     )
+                    Spacer(Modifier.height(2.dp))
                     BentoRow {
-                        val what = when (a.nextState) {
-                            SlotState.OUT -> lang.tr("отключение", "вимкнення")
-                            SlotState.ON -> lang.tr("включение", "увімкнення")
-                            else -> lang.tr("смена состояния", "зміна стану")
-                        } + if (a.crossesMidnight) lang.tr(" · завтра", " · завтра") else ""
-                        NextChangeTile(bentoCell(), a.nextChangeTime, what)
-                        DayGaugeTile(bentoCell(), a.hoursOn, lang.tr("часов", "годин"))
+                        GaugeTile(bentoCell(), a.hoursOn, lang.tr("ч", "год"), lang.tr("со светом сегодня", "зі світлом сьогодні"))
+                        Column(bentoCell(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            val what = when (a.nextState) {
+                                SlotState.OUT -> lang.tr("отключение", "вимкнення")
+                                SlotState.ON -> lang.tr("включение", "увімкнення")
+                                else -> lang.tr("смена состояния", "зміна стану")
+                            } + if (a.crossesMidnight) lang.tr(" · завтра", " · завтра") else ""
+                            StatTile(Modifier.fillMaxWidth().weight(1f), lang.tr("Дальше", "Далі"), a.nextChangeTime, sub = what)
+                            val outH = compactHours(a.hoursOut, lang)
+                            StatTile(Modifier.fillMaxWidth().weight(1f), lang.tr("Без света сегодня", "Без світла сьогодні"), outH.substringBefore(' '), unit = outH.substringAfter(' ', ""))
+                        }
                     }
-                    TipTile(tip)
+                    // «Свет дальше»: сейчас → ближайшие переключения (сквозь полночь, если есть завтра).
+                    fun capOf(s: SlotState) = when (s) {
+                        SlotState.ON -> lang.tr("свет", "світло")
+                        SlotState.OUT -> lang.tr("нет света", "немає")
+                        SlotState.MAYBE -> lang.tr("возможно", "можливо")
+                    }
+                    fun iconOf(s: SlotState) = when (s) {
+                        SlotState.ON -> RitmIcon.BULB
+                        SlotState.OUT -> RitmIcon.MOON
+                        SlotState.MAYBE -> RitmIcon.WARNING
+                    }
+                    val steps = listOf(FlowStep(a.currentState, lang.tr("Сейчас", "Зараз"), capOf(a.currentState), iconOf(a.currentState))) +
+                        upcoming.map { u ->
+                            FlowStep(u.state, u.startText, capOf(u.state) + if (u.tomorrow) lang.tr(" · завт.", " · завт.") else "", iconOf(u.state))
+                        }
+                    // Если до конца известного графика переключений нет — строку не показываем.
+                    if (upcoming.isNotEmpty()) EnergyFlowCard(lang.tr("Свет дальше", "Світло далі"), steps, onOpenSchedule)
+                    NoticePill(RitmIcon.BULB, tip.title, tip.text, lang.tr("сейчас", "зараз"))
                     // Реальный свет дома — по датчику (второй телефон на зарядке).
                     if (sensorWatching) GlassCard(Modifier.fillMaxWidth()) { HomeSensorRow(homeSensor) }
                     // Сверка с реальностью (если включена): «как у вас сейчас?» — одна отметка в касание.
                     if (showReports) GlassCard(Modifier.fillMaxWidth()) { ReportRow(recentReport = recentReport, onReport = onReport) }
-                    DayHeatmapCard(slots, tomorrowSlots, nowSlot)
+                    StepChartCard(slots, tomorrowSlots, nowSlot)
                 }
             }
 
-            // Ярлыки — сразу под баннерами, над всем остальным.
-            if (quickActions != null) item(key = "quick_actions") { quickActions() }
+            // Ярлыки — сразу под героем (а если героя скрыли — под баннерами).
+            val quickItem = { if (quickActions != null) item(key = "quick_actions") { quickActions() } }
+            if ("hero" !in homeOrder) quickItem()
 
             // Остальное — в порядке из настроек («Порядок плиток»); баннеры выше всегда остаются сверху.
             homeOrder.forEach { id ->
                 when (id) {
-                    "hero" -> heroItem()
+                    "hero" -> { heroItem(); quickItem() }
                     // «Полтава сейчас»: погода, воздух, тревога, транспорт — вместо дубля графика (он на вкладке «Свет»).
                     "city_now" -> if (cityNow != null) item(key = "city_now") { cityNow() }
                     "currency" -> if (currencyText != null) item(key = "currency") { CurrencyLine(currencyText) }

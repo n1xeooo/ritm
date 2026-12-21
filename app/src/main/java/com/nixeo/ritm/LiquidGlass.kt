@@ -14,27 +14,34 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 
 /*
- * Фон приложения (имя файла осталось от «жидкого стекла»). Стиль LGrow: чистый чёрный
- * и мягкий синий «прожектор» сверху; в светлой теме — светло-серый с лёгким синим отсветом.
+ * Фон приложения (имя файла осталось от «жидкого стекла»). Стиль Cubee: почти чёрный с изумрудным
+ * свечением, поднимающимся снизу, и слабым отсветом сверху; в светлой теме — мятный туман.
  */
 
 /** Настройка «жидкого стекла» больше ни на что не влияет; оставлена, чтобы не ломать вызовы. */
 val LocalGlassEnabled = staticCompositionLocalOf { false }
 
-/** Корневой фон: заливка темы и синее свечение сверху по центру. Рисуется один раз (кэш). */
+/** Корневой фон: заливка темы и зелёное свечение снизу. Рисуется один раз (кэш). */
 @Composable
 fun GlassBackground(modifier: Modifier = Modifier, content: @Composable BoxScope.() -> Unit) {
     val c = LocalRitmColors.current
     Box(
         modifier.drawWithCache {
             val w = size.width
-            val glow = Brush.radialGradient(
-                listOf(LgBlue.copy(alpha = if (c.light) 0.10f else 0.32f), Color.Transparent),
-                center = Offset(w / 2f, -w * 0.15f), radius = w * 0.95f
+            val h = size.height
+            val green = if (c.light) Color(0xFF7FD9A6) else Color(0xFF0F7A45)
+            val bottom = Brush.radialGradient(
+                listOf(green.copy(alpha = if (c.light) 0.45f else 0.55f), green.copy(alpha = 0.12f), Color.Transparent),
+                center = Offset(w / 2f, h * 1.02f), radius = maxOf(w * 1.1f, h * 0.55f)
+            )
+            val top = Brush.radialGradient(
+                listOf(green.copy(alpha = if (c.light) 0.18f else 0.16f), Color.Transparent),
+                center = Offset(w / 2f, -w * 0.2f), radius = w * 0.9f
             )
             onDrawBehind {
                 drawRect(c.bgBrush)
-                drawRect(glow)
+                drawRect(bottom)
+                drawRect(top)
             }
         },
         content = content

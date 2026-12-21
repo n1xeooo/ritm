@@ -139,7 +139,7 @@ fun IconChip(
     ) {
         RitmIconView(
             icon = icon,
-            color = if (selected || spinning) (if (c.light) Color.White else AbcInk) else c.textPrimary,
+            color = if (selected || spinning) (if (c.light) Color.White else InkDark) else c.textPrimary,
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer { rotationZ = rotation },

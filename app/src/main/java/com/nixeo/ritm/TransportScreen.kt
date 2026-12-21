@@ -103,7 +103,7 @@ fun TransportSummaryCard(repository: GpsRealtimeRepository, onOpen: () -> Unit, 
                 if (state.routes.isNotEmpty()) {
                     // LGrow: число — точечным табло.
                     Spacer(Modifier.height(6.dp))
-                    DotMatrixText("${trol + bus}", dot = 5.dp)
+                    GlowNumber("${trol + bus}", fontSize = 44.sp)
                     Spacer(Modifier.height(6.dp))
                 } else {
                     Text(headline, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp)
