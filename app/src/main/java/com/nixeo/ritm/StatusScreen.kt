@@ -458,7 +458,7 @@ fun StatusScreen(
                                 .padding(horizontal = 14.dp, vertical = 11.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
-                            RitmIconView(RitmIcon.CALENDAR, c.accent, Modifier.size(18.dp))
+                            RitmIconView(RitmIcon.BULB, c.accent, Modifier.size(19.dp))
                             Spacer(Modifier.width(10.dp))
                             Text(
                                 lang.tr("График, места и сравнение", "Графік, місця й порівняння"),

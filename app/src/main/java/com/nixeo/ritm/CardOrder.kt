@@ -4,7 +4,7 @@ package com.nixeo.ritm
 /** Где переставляются плитки: карточки главной, карточки «Міста» и квадраты «Полтава зараз». */
 enum class OrderArea(val prefKey: String, val defaults: List<String>) {
     HOME("order_home", listOf("welcome", "hero", "city_now", "prices", "phones", "currency")),
-    CITY("order_city", listOf("alert", "services", "grid", "transport")),
+    CITY("order_city", listOf("alert", "services")),
     NOW("order_now", listOf("weather", "air", "alert", "transport"));
 
     fun label(id: String, lang: AppLanguage): String = when (this) {
@@ -19,10 +19,7 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
         CITY -> when (id) {
             "alert" -> lang.tr("Тревога и укрытия", "Тривога й укриття")
             "services" -> lang.tr("Все разделы", "Усі розділи")
-            "grid" -> lang.tr("Укрэнерго", "Укренерго")
-            "places" -> lang.tr("Свет в моих местах", "Світло в моїх місцях")
-            "shelters" -> lang.tr("Укрытия", "Укриття")
-            else -> lang.tr("Транспорт", "Транспорт")
+            else -> id
         }
         NOW -> when (id) {
             "weather" -> lang.tr("Погода", "Погода")
@@ -58,9 +55,9 @@ object CardOrder {
         storage.prefs.edit().putString(area.prefKey + "_hidden", hidden.joinToString(",")).apply()
     }
 
-    /** Карточку света не прячем (с неё открывается график), последнюю видимую — тоже. */
+    /** Карточку света и список разделов (в нём вход в настройки) не прячем, последнюю видимую — тоже. */
     fun canHide(area: OrderArea, id: String, hidden: Set<String>): Boolean =
-        !(area == OrderArea.HOME && id == "hero") && (area.defaults - hidden - id).isNotEmpty()
+        !(area == OrderArea.HOME && id == "hero") && !(area == OrderArea.CITY && id == "services") && (area.defaults - hidden - id).isNotEmpty()
 
     /** Сдвинуть плитку на [delta] позиций (−1 — выше, +1 — ниже). */
     fun move(order: List<String>, id: String, delta: Int): List<String> {

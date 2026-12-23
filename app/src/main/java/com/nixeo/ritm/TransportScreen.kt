@@ -65,59 +65,6 @@ import org.json.JSONObject
 private val TROLLEYBUS_COLOR = Color(0xFF2563EB)
 private val BUS_COLOR = Color(0xFFEA580C)
 
-/** Компактная карточка на вкладке «Город»: сколько машин на линии. Нажатие открывает выбор маршрута. */
-@Composable
-fun TransportSummaryCard(repository: GpsRealtimeRepository, onOpen: () -> Unit, lang: AppLanguage) {
-    val c = LocalRitmColors.current
-    val state by repository.state.collectAsState()
-    val lifecycleOwner = LocalLifecycleOwner.current
-
-    // Сводка online.json обновляется, только пока вкладка «Город» открыта и приложение на экране.
-    LaunchedEffect(repository, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(Lifecycle.State.RESUMED) {
-            repository.run()
-        }
-    }
-
-    val lines = remember(state.routes) { PoltavaRoutes.lines(state.routes) }
-    val trol = lines.filter { it.route.isTrolleybus }.sumOf { it.online }
-    val bus = lines.filter { !it.route.isTrolleybus }.sumOf { it.online }
-
-    GlassCard(
-        Modifier
-            .fillMaxWidth()
-            .livePress(RoundedCornerShape(24.dp), onOpen, rim = false)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                SectionHeader(RitmIcon.BUS, lang.tr("Транспорт · онлайн", "Транспорт · онлайн", "Transport · live", "Verkehr · live", "交通 · ライブ", "المواصلات · مباشر", "תחבורה · חי"))
-                Spacer(Modifier.height(6.dp))
-                val headline = when {
-                    state.loading && state.routes.isEmpty() -> lang.tr("Загружаю…", "Завантажую…", "Loading…", "Lädt…", "読み込み中…", "جارٍ التحميل…", "טוען…")
-                    state.error != null && state.routes.isEmpty() -> lang.tr("Нет связи с gps.poltava.ua", "Немає зв'язку з gps.poltava.ua", "No connection to gps.poltava.ua", "Keine Verbindung zu gps.poltava.ua", "gps.poltava.ua に接続できません", "لا اتصال بـ gps.poltava.ua", "אין חיבור ל‑gps.poltava.ua")
-                    else -> (lang.tr("На линии: ", "На лінії: ", "In service: ", "In Betrieb: ", "運行中: ", "في الخدمة: ", "בשירות: ")) + (trol + bus)
-                }
-                Text(headline, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                Text(
-                    if (state.routes.isEmpty()) (lang.tr("Выберите маршрут и смотрите его на карте", "Оберіть маршрут і дивіться його на карті", "Pick a route and watch it on the map", "Wähle eine Linie und sieh sie auf der Karte", "路線を選んで地図で確認", "اختر خطًا وتابعه على الخريطة", "בחרו קו וצפו בו במפה"))
-                    else (lang.tr("Троллейбусов: $trol · автобусов: $bus", "Тролейбусів: $trol · автобусів: $bus", "Trolleybuses: $trol · buses: $bus", "Obusse: $trol · Busse: $bus", "トロリーバス: $trol · バス: $bus", "ترولي باص: $trol · حافلات: $bus", "טרוליבוסים: $trol · אוטובוסים: $bus")),
-                    color = c.textSecondary,
-                    fontSize = 12.sp,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-            }
-            Spacer(Modifier.width(8.dp))
-            RitmIconView(
-                RitmIcon.CHEVRON_DOWN,
-                c.accent,
-                Modifier.size(20.dp).rotate(-90f),
-                contentDescription = lang.tr("Выбрать маршрут", "Обрати маршрут", "Choose route", "Linie wählen", "路線を選択", "اختيار خط", "בחירת קו")
-            )
-        }
-    }
-}
-
 /** Окно транспорта: сначала список маршрутов, после выбора — карта этого маршрута. */
 @Composable
 fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {

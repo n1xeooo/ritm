@@ -372,6 +372,11 @@ class MainActivity : ComponentActivity() {
                                         shareScheduleText(context, shareTitle, text)
                                     },
                                     placesCard = { PlacesCard(vm = vm) },
+                                    gridCard = {
+                                        // Сообщения Укренерго: при открытии вкладки, не чаще раза в 15 минут.
+                                        LaunchedEffect(Unit) { vm.refreshGrid() }
+                                        GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = strings.lang, checked = vm.gridChecked)
+                                    },
                                     onOpenStats = { service = CityService.STATS },
                                     updated = formatRelativeUpdated(vm.lastSyncAtMs, System.currentTimeMillis(), "", strings)
                                 )
@@ -427,7 +432,6 @@ class MainActivity : ComponentActivity() {
                                 1 -> CityScreen(
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
-                                    onOpenTransport = { showTransport = true },
                                     onOpenService = { service = it },
                                     onOpenGames = { showGames = true },
                                     onOpenSettings = { vm.selectTab(Tabs.SETTINGS) },

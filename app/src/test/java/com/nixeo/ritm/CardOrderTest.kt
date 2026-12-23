@@ -6,18 +6,16 @@ import org.junit.Test
 class CardOrderTest {
     @Test
     fun normalizeKeepsSavedOrderAndAddsMissing() {
-        // «services» и «grid» не сохранены, «old» и убранная «cinema» — лишние: неизвестное выкидывается, недостающее — в конец.
-        val saved = listOf("transport", "old", "cinema", "alert", "transport")
-        assertEquals(
-            listOf("transport", "alert", "services", "grid"),
-            CardOrder.normalize(OrderArea.CITY, saved)
-        )
+        // Недостающее добавляется в конец, убранные и неизвестные плитки выкидываются.
+        val saved = listOf("transport", "old", "services", "grid", "services")
+        assertEquals(listOf("services", "alert"), CardOrder.normalize(OrderArea.CITY, saved))
         assertEquals(OrderArea.NOW.defaults, CardOrder.normalize(OrderArea.NOW, emptyList()))
     }
 
     @Test
     fun hidingKeepsLightCardAndAtLeastOneTile() {
         assertEquals(setOf("currency"), CardOrder.cleanHidden(OrderArea.HOME, listOf("hero", "currency", "old", "")))
+        assertEquals(setOf("alert"), CardOrder.cleanHidden(OrderArea.CITY, listOf("services", "alert")))
         // Последнюю видимую плитку спрятать нельзя.
         assertEquals(setOf("weather", "air", "alert"), CardOrder.cleanHidden(OrderArea.NOW, OrderArea.NOW.defaults))
     }

@@ -138,7 +138,6 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
 fun CityScreen(
     vm: RitmViewModel,
     onOpenShelterMap: (locate: Boolean) -> Unit,
-    onOpenTransport: () -> Unit,
     onOpenService: (CityService) -> Unit,
     onOpenGames: () -> Unit,
     onOpenSettings: () -> Unit,
@@ -153,8 +152,6 @@ fun CityScreen(
         Modifier.fillMaxSize().verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
-        // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
-        androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
         // Карточки — в порядке, который выбран в настройках («Порядок плиток»).
         val card: @Composable (String) -> Unit = { id ->
             when (id) {
@@ -163,8 +160,6 @@ fun CityScreen(
                         shelters = vm.shelters, onOpenShelterMap = { onOpenShelterMap(false) }
                     )
                     "services" -> ServicesCard(onOpenService, onOpenGames, onOpenSettings, onOpenAbout)
-                    "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
-                    "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
             }
         }
         if (editing) AreaBoard(vm, OrderArea.CITY, scroll::dispatchRawDelta, card)

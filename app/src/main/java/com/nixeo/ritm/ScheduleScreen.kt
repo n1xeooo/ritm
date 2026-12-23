@@ -69,6 +69,8 @@ fun ScheduleScreen(
     onLoadCompare: (String, LocalDate) -> Unit = { _, _ -> },
     /** «Світло в моїх місцях» — показывается после графика (на экране «Світло»). */
     placesCard: (@Composable () -> Unit)? = null,
+    /** Сообщения Укренерго — видны и тогда, когда графика на день нет. */
+    gridCard: @Composable () -> Unit = {},
     onOpenStats: () -> Unit = {},
     /** «Оновлено …» под циферблатом. */
     updated: String = ""
@@ -144,6 +146,7 @@ fun ScheduleScreen(
                         }
                     }
                 }
+                item(key = "grid") { gridCard() }
             } else {
                 val normalized = normalizeSlots(slots)
                 val onSlots = normalized.count { it == SlotState.ON }
@@ -251,6 +254,8 @@ fun ScheduleScreen(
                         }
                     }
                 }
+
+                item(key = "grid") { gridCard() }
 
                 if (placesCard != null) {
                     item(key = "places") { placesCard() }
