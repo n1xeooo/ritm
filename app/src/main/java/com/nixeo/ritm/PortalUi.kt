@@ -378,9 +378,9 @@ fun HelpScreen() {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(lang.tr(q.ru, q.uk), color = c.textPrimary, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(if (open == i) 180f else 0f))
+                    UnfoldArrow(open == i, Modifier.size(18.dp))
                 }
-                if (open == i) {
+                Unfold(open == i) {
                     Spacer(Modifier.height(8.dp))
                     Text(lang.tr(q.answerRu, q.answerUk), color = c.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
                 }

@@ -35,7 +35,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
@@ -314,9 +313,9 @@ private fun DayCard(
             Text(formatTemp(d.min), color = c.textSecondary, fontSize = 15.sp, textAlign = TextAlign.End, modifier = Modifier.width(40.dp))
             TempBar(d.min, d.max, low, high, Modifier.padding(horizontal = 8.dp).width(56.dp).height(6.dp))
             Text(formatTemp(d.max), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.width(40.dp))
-            RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(if (open) 180f else 0f))
+            UnfoldArrow(open, Modifier.size(16.dp))
         }
-        if (open) {
+        Unfold(open) {
             Spacer(Modifier.height(12.dp))
             Text(WeatherRepository.describe(d.code, lang), color = c.textPrimary, fontSize = 14.sp)
             Spacer(Modifier.height(10.dp))

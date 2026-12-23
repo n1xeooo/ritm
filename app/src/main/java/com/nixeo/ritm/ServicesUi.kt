@@ -1,6 +1,17 @@
 package com.nixeo.ritm
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
@@ -159,6 +170,23 @@ fun ChipScroll(content: @Composable RowScope.() -> Unit) {
 @Composable
 fun ServiceNote(text: String, modifier: Modifier = Modifier) {
     Text(text, color = LocalRitmColors.current.textSecondary, fontSize = 12.sp, lineHeight = 16.sp, modifier = modifier)
+}
+
+/** Подробности карточки: плавно разворачиваются под заголовком и так же сворачиваются. */
+@Composable
+fun ColumnScope.Unfold(open: Boolean, content: @Composable ColumnScope.() -> Unit) {
+    AnimatedVisibility(
+        visible = open,
+        enter = expandVertically(spring(dampingRatio = 0.9f, stiffness = Spring.StiffnessMediumLow), expandFrom = Alignment.Top) + fadeIn(tween(220, delayMillis = 60)),
+        exit = shrinkVertically(spring(dampingRatio = 1f, stiffness = Spring.StiffnessMediumLow), shrinkTowards = Alignment.Top) + fadeOut(tween(140))
+    ) { Column(content = content) }
+}
+
+/** Стрелка карточки: поворачивается вместе с раскрытием. */
+@Composable
+fun UnfoldArrow(open: Boolean, modifier: Modifier) {
+    val turn by animateFloatAsState(if (open) 180f else 0f, spring(dampingRatio = 0.8f, stiffness = Spring.StiffnessMediumLow), label = "arrow")
+    RitmIconView(RitmIcon.CHEVRON_DOWN, LocalRitmColors.current.textSecondary, modifier.graphicsLayer { rotationZ = turn })
 }
 
 /** Пусто, загрузка или сбой — одной карточкой; [onRetry] — кнопка «Повторить». */
