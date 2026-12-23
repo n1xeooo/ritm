@@ -606,8 +606,8 @@ fun SettingsScreen(
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),
-                    (if (vm.liveService) lang.tr("На экране раз в минуту, в фоне — раз в 2 минуты", "На екрані щохвилини, у фоні — раз на 2 хвилини")
-                    else lang.tr("На экране раз в минуту, в фоне — примерно раз в 15 минут (раз в 2 минуты — со службой «Ритм на связи»)", "На екрані щохвилини, у фоні — приблизно раз на 15 хвилин (раз на 2 хвилини — зі службою «Ритм на зв'язку»)")),
+                    (if (vm.liveService) lang.tr("На экране раз в минуту, в фоне — раз в 3 минуты", "На екрані щохвилини, у фоні — раз на 3 хвилини")
+                    else lang.tr("На экране раз в минуту, в фоне — примерно раз в 15 минут (раз в 3 минуты — со службой «Ритм на связи»)", "На екрані щохвилини, у фоні — приблизно раз на 15 хвилин (раз на 3 хвилини — зі службою «Ритм на зв'язку»)")),
                     vm.autoSyncEnabled,
                     vm::setAutoSync
                 )
@@ -1130,7 +1130,7 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
             } ?: lang.tr("ещё не обновлялся", "ще не оновлювався")
             MenuRow(RitmIcon.REFRESH, settingsSectionTitle("data", lang),
                 synced.replaceFirstChar { it.uppercase() } + " · " +
-                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("в фоне раз в 2 мин", "у фоні раз на 2 хв") else lang.tr("на экране раз в минуту", "на екрані щохвилини")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
+                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("в фоне раз в 3 мин", "у фоні раз на 3 хв") else lang.tr("на экране раз в минуту", "на екрані щохвилини")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
             ) { onOpenSection("data") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
