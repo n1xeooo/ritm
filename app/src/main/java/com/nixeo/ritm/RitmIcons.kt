@@ -81,7 +81,10 @@ enum class RitmIcon {
     NEWS,
     GLOBE,
     MOVE,
-    CROSS
+    CROSS,
+    MENU,
+    CUP,
+    HELP
 }
 
 private class IconPaths(
@@ -173,8 +176,8 @@ fun IconChip(
 @Composable
 fun SectionHeader(icon: RitmIcon, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
-        RitmIconView(icon, LocalRitmColors.current.textSecondary, Modifier.size(16.dp))
-        Spacer(Modifier.width(6.dp))
+        RitmIconView(icon, LocalRitmColors.current.textSecondary, Modifier.size(19.dp))
+        Spacer(Modifier.width(8.dp))
         SectionTitle(text)
     }
 }
@@ -742,6 +745,30 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
                 moveTo(18.4f, 9.4f); lineTo(21f, 12f); lineTo(18.4f, 14.6f)
             }
             drawPath(arrows, color, style = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+
+        RitmIcon.MENU -> listOf(6.4f, 12f, 17.6f).forEach { y ->
+            drawLine(color, Offset(4f, y), Offset(20f, y), strokeWidth = 1.9f, cap = StrokeCap.Round)
+        }
+
+        // Чашка — заведения.
+        RitmIcon.CUP -> {
+            val cup = Path().apply {
+                moveTo(5f, 9f); lineTo(16f, 9f); lineTo(16f, 14f)
+                cubicTo(16f, 17f, 14f, 19.2f, 10.5f, 19.2f); cubicTo(7f, 19.2f, 5f, 17f, 5f, 14f); close()
+            }
+            drawPath(cup, softTint)
+            drawPath(cup, color, style = st)
+            drawPath(Path().apply { moveTo(16f, 10.4f); lineTo(17.4f, 10.4f); cubicTo(20.8f, 10.4f, 20.8f, 15.4f, 17.4f, 15.4f); lineTo(16f, 15.4f) }, color, style = st)
+            drawLine(color, Offset(8.4f, 3.6f), Offset(8.4f, 6f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+            drawLine(color, Offset(12.4f, 3.6f), Offset(12.4f, 6f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+        }
+
+        RitmIcon.HELP -> {
+            drawCircle(softTint, 8.8f, Offset(12f, 12f))
+            drawCircle(color, 8.8f, Offset(12f, 12f), style = st)
+            drawPath(Path().apply { moveTo(9.4f, 9.6f); cubicTo(9.6f, 6.4f, 14.8f, 6.6f, 14.6f, 9.8f); cubicTo(14.5f, 11.8f, 12f, 11.8f, 12f, 13.8f) }, color, style = st)
+            drawCircle(color, 1.15f, Offset(12f, 16.6f))
         }
 
         RitmIcon.CROSS -> {

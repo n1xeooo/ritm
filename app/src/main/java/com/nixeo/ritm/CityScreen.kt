@@ -46,7 +46,9 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -138,6 +140,9 @@ fun CityScreen(
     onOpenShelterMap: (locate: Boolean) -> Unit,
     onOpenTransport: () -> Unit,
     onOpenService: (CityService) -> Unit,
+    onOpenGames: () -> Unit,
+    onOpenSettings: () -> Unit,
+    onOpenAbout: () -> Unit,
     /** Правка плиток. */
     editing: Boolean = false
 ) {
@@ -157,7 +162,7 @@ fun CityScreen(
                         state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) },
                         shelters = vm.shelters, onOpenShelterMap = { onOpenShelterMap(false) }
                     )
-                    "services" -> ServicesCard(onOpenService)
+                    "services" -> ServicesCard(onOpenService, onOpenGames, onOpenSettings, onOpenAbout)
                     "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
                     "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
             }
@@ -168,70 +173,12 @@ fun CityScreen(
 }
 
 /** Отдельное окно с полным расписанием кино поверх приложения. */
+/** Кино в афише: дни, фильмы и сеансы. */
 @Composable
-fun CinemaOverlay(vm: RitmViewModel, onClose: () -> Unit) {
-    val overlayAnim = rememberOverlayAnim()
-    @Suppress("NAME_SHADOWING") val onClose = overlayAnim.closing(onClose)
-    val c = LocalRitmColors.current
-    val lang = LocalRitmStrings.current.lang
-    BackHandler(onBack = onClose)
-    val outerInteraction = remember { MutableInteractionSource() }
-    val innerInteraction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(28.dp)
-
-    Box(
-        Modifier
-            .fillMaxSize()
-            .scrimIn(overlayAnim)
-            .clickable(interactionSource = outerInteraction, indication = null, onClick = onClose),
-        contentAlignment = Alignment.Center
-    ) {
-        Column(
-            Modifier
-                .fillMaxWidth(0.94f)
-                .fillMaxHeight(0.88f)
-                .expandIn(overlayAnim)
-                .clip(shape)
-                .background(c.bgBrush)
-                .border(1.dp, ritmTint(0.18f), shape)
-                .clickable(interactionSource = innerInteraction, indication = null, onClick = {})
-        ) {
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .padding(start = 18.dp, end = 12.dp, top = 14.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"),
-                    color = c.textPrimary,
-                    fontSize = 16.sp,
-                    fontWeight = FontWeight.SemiBold,
-                    modifier = Modifier.weight(1f)
-                )
-                CircleCloseButton(onClick = onClose)
-            }
-            Column(
-                Modifier
-                    .weight(1f)
-                    .fillMaxWidth()
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 10.dp, vertical = 6.dp)
-            ) {
-                CinemaCard(
-                    days = vm.cinema,
-                    selectedDay = vm.cinemaDay,
-                    failed = vm.cinemaFailed,
-                    onSelectDay = vm::selectCinemaDay,
-                    notifyEnabled = vm.notifyCinema,
-                    onToggle = vm::updateNotifyCinema,
-                    lang = lang,
-                    showHeader = false
-                )
-            }
-        }
-    }
-}
+fun CinemaBlock(vm: RitmViewModel) = CinemaCard(
+    days = vm.cinema, selectedDay = vm.cinemaDay, failed = vm.cinemaFailed, onSelectDay = vm::selectCinemaDay,
+    notifyEnabled = vm.notifyCinema, onToggle = vm::updateNotifyCinema, lang = LocalRitmStrings.current.lang
+)
 
 @Composable
 private fun AlertCard(
@@ -310,6 +257,8 @@ private fun AlertCard(
     }
 }
 
+private const val FEW_FILMS = 4
+
 @Composable
 private fun CinemaCard(
     days: Map<String, List<CinemaMovie>>,
@@ -354,8 +303,10 @@ private fun CinemaCard(
             if (movies.isEmpty()) {
                 Text(lang.tr("На этот день сеансов нет", "На цей день сеансів немає", "No showtimes on this day", "An diesem Tag keine Vorstellungen", "この日の上映はありません", "لا عروض في هذا اليوم", "אין הקרנות ביום זה"), color = c.textSecondary, fontSize = 13.sp)
             }
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                movies.forEach { movie ->
+            // Длинный список свёрнут, чтобы до концертов не листать весь прокат.
+            var all by remember(selectedDay) { androidx.compose.runtime.mutableStateOf(false) }
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                (if (all) movies else movies.take(FEW_FILMS)).forEach { movie ->
                     Column {
                         Text(movie.title, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(6.dp))
@@ -385,6 +336,10 @@ private fun CinemaCard(
                         }
                     }
                 }
+            }
+            if (movies.size > FEW_FILMS) {
+                Spacer(Modifier.height(12.dp))
+                Chip(if (all) lang.tr("Свернуть", "Згорнути") else lang.tr("Показать все фильмы (${movies.size})", "Показати всі фільми (${movies.size})"), true, { all = !all }, Modifier.fillMaxWidth())
             }
         }
 

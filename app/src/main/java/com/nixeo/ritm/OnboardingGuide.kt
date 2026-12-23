@@ -104,7 +104,7 @@ fun guidePages(lang: AppLanguage, accent: Color): List<GuidePage> {
         GuidePage(
             RitmIcon.PIN, Color(0xFF0EA5A4),
             tr("Вся Полтава", "Уся Полтава"),
-            tr("Город — на второй вкладке.", "Місто — на другій вкладці."),
+            tr("Город — на вкладке «Ещё».", "Місто — на вкладці «Ще»."),
             tr("Вкладка «Полтава»", "Вкладка «Полтава»"),
             listOf(
                 GuideItem(RitmIcon.BUS, tr("Транспорт онлайн", "Транспорт наживо"),

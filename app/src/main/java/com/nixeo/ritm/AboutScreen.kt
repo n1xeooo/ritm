@@ -109,6 +109,18 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
             t("Открытые данные, лицензия CC BY 4.0.", "Відкриті дані, ліцензія CC BY 4.0.", "Open data, CC BY 4.0 license.", "Offene Daten, Lizenz CC BY 4.0.", "オープンデータ、CC BY 4.0 ライセンス。", "بيانات مفتوحة، ترخيص CC BY 4.0.", "נתונים פתוחים, רישיון CC BY 4.0.")
         ),
         DataSource(
+            lang.tr("Больницы, аптеки, кафе и досуг", "Лікарні, аптеки, кафе й дозвілля"),
+            "OpenStreetMap · openstreetmap.org",
+            "https://www.openstreetmap.org/copyright",
+            lang.tr("© участники OpenStreetMap, лицензия ODbL.", "© учасники OpenStreetMap, ліцензія ODbL.")
+        ),
+        DataSource(
+            lang.tr("Фото Полтавы", "Фото Полтави"),
+            "Wikimedia Commons · Alina Kvasha, Batsv, Alexostrov, Lahgo",
+            "https://commons.wikimedia.org/?curid=92618134",
+            lang.tr("Лицензия CC BY-SA, снимки уменьшены и обрезаны.", "Ліцензія CC BY-SA, знімки зменшено й обрізано.")
+        ),
+        DataSource(
             t("Курсы валют", "Курси валют", "Exchange rates", "Wechselkurse", "為替レート", "أسعار الصرف", "שערי מטבע"),
             t("Национальный банк Украины · bank.gov.ua", "Національний банк України · bank.gov.ua", "National Bank of Ukraine · bank.gov.ua", "Nationalbank der Ukraine · bank.gov.ua", "ウクライナ国立銀行 · bank.gov.ua", "البنك الوطني الأوكراني · bank.gov.ua", "הבנק הלאומי של אוקראינה · bank.gov.ua"),
             "https://bank.gov.ua"

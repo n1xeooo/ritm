@@ -44,7 +44,7 @@ class CardOrderTest {
 
     @Test
     fun moveShiftsOneStepAndStopsAtEdges() {
-        val order = OrderArea.HOME.defaults
+        val order = listOf("hero", "city_now", "currency")
         assertEquals(listOf("city_now", "hero", "currency"), CardOrder.move(order, "city_now", -1))
         assertEquals(order, CardOrder.move(order, "hero", -1))
         assertEquals(order, CardOrder.move(order, "currency", +1))

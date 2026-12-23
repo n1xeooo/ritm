@@ -118,6 +118,8 @@ fun StatusScreen(
     cityNow: (@Composable () -> Unit)? = null,
     homeOrder: List<String> = OrderArea.HOME.defaults,
     onOpenSchedule: () -> Unit = {},
+    /** Карточки главной, которым не нужны данные графика: приветствие, цены, телефоны. */
+    extra: @Composable (String) -> Unit = {},
     /** Правка плиток: рисует все карточки сама, карточку света получает готовой; null — обычный вид. */
     board: (@Composable (hero: @Composable () -> Unit, scrollBy: (Float) -> Float) -> Unit)? = null
 ) {
@@ -493,6 +495,7 @@ fun StatusScreen(
                     "hero" -> item(key = "hero_ring") { hero() }
                     // «Полтава сейчас»: погода, воздух, тревога, транспорт — вместо дубля графика (он на вкладке «Свет»).
                     "city_now" -> if (cityNow != null) item(key = "city_now") { cityNow() }
+                    "welcome", "prices", "phones" -> item(key = id) { extra(id) }
                     "currency" -> if (currencyText != null) item(key = "currency") { CurrencyLine(currencyText) }
                 }
             }

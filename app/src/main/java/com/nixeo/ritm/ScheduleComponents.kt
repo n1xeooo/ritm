@@ -98,9 +98,10 @@ fun Chip(
 fun SectionTitle(text: String) {
     Text(
         text = text,
-        color = LocalRitmColors.current.textSecondary,
-        fontSize = 12.sp,
-        fontWeight = FontWeight.SemiBold
+        color = LocalRitmColors.current.textPrimary,
+        fontSize = 16.sp,
+        lineHeight = 20.sp,
+        fontWeight = FontWeight.Bold
     )
 }
 

@@ -69,7 +69,9 @@ fun ScheduleScreen(
     onLoadCompare: (String, LocalDate) -> Unit = { _, _ -> },
     /** «Світло в моїх місцях» — показывается после графика (на экране «Світло»). */
     placesCard: (@Composable () -> Unit)? = null,
-    onOpenStats: () -> Unit = {}
+    onOpenStats: () -> Unit = {},
+    /** «Оновлено …» под циферблатом. */
+    updated: String = ""
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -96,6 +98,10 @@ fun ScheduleScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 8.dp)
         ) {
+            val todaySlots = versionsForDay(versions, queue, today).firstOrNull()?.queues?.get(queue)
+            if (todaySlots != null) item(key = "dial") {
+                LightDial(todaySlots, versionsForDay(versions, queue, today.plusDays(1)).firstOrNull()?.queues?.get(queue), updated)
+            }
             item(key = "day_switch") {
                 DaySwitch(
                     labels = listOf(
@@ -344,7 +350,7 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
 }
 
 @Composable
-private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+internal fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     Row(

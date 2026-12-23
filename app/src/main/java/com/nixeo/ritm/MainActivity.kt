@@ -190,13 +190,11 @@ class MainActivity : ComponentActivity() {
             // Отчёт о прошлом падении (если был) — предложим отправить после застереження.
             var pendingCrash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
             // Полный график (бывшая вкладка «Світло») — отдельным экраном по кнопке на главной.
-            var showSchedule by rememberSaveable { mutableStateOf(false) }
             // Открытый раздел настроек (null — меню разделов).
             var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }
             var openArticle by remember { mutableStateOf<NewsItem?>(null) }
             // null — карта укрытий закрыта; true — открыть и сразу найти ближайшие; false — просто карта.
             var shelterMap by remember { mutableStateOf<Boolean?>(null) }
-            var showCinema by remember { mutableStateOf(false) }
             var showTransport by remember { mutableStateOf(false) }
             var showAddressFinder by remember { mutableStateOf(false) }
             var showAbout by remember { mutableStateOf(false) }
@@ -230,8 +228,9 @@ class MainActivity : ComponentActivity() {
 
             BackHandler(enabled = editingOrder) { editingOrder = false }
             // На «Світлі» и в настройках переставлять нечего — режим выключается.
-            LaunchedEffect(vm.tab) { if (vm.tab == 2) editingOrder = false }
-            BackHandler(enabled = showSchedule) { showSchedule = false }
+            LaunchedEffect(vm.tab) { if (vm.tab != Tabs.HOME && vm.tab != Tabs.MORE) editingOrder = false }
+            // «Назад»: настройки → «Ще» → главная, и только с главной — выход.
+            BackHandler(enabled = !editingOrder && vm.tab != Tabs.HOME) { vm.selectTab(if (vm.tab == Tabs.SETTINGS) Tabs.MORE else Tabs.HOME) }
             BackHandler(enabled = settingsSection != null) { settingsSection = null }
 
             // Быстрые действия с иконки приложения.
@@ -243,11 +242,11 @@ class MainActivity : ComponentActivity() {
                     AppShortcuts.SHELTER -> shelterMap = true
                     AppShortcuts.TRANSPORT -> showTransport = true
                     AppShortcuts.STATUS -> {
-                        showSchedule = true
+                        vm.selectTab(Tabs.LIGHT)
                         vm.selectDayOffset(0)
                     }
                     AppShortcuts.TOMORROW -> {
-                        showSchedule = true
+                        vm.selectTab(Tabs.LIGHT)
                         vm.selectDayOffset(1)
                     }
                     "refresh" -> {
@@ -279,7 +278,7 @@ class MainActivity : ComponentActivity() {
                 // Цветной фон, сквозь который «смотрят» стеклянные карточки (Liquid Glass).
                 GlassBackground(Modifier.fillMaxSize()) {
                     // Снег или дождь под карточками — только на самой главной, а не под открытыми поверх экранами.
-                    if (vm.tab == 0 && !showSchedule && !showGames && service == null) {
+                    if (vm.tab != Tabs.SETTINGS && !showGames && service == null) {
                         SkyFall(
                             fallFor(vm.skyMode, vm.weather?.code, java.time.LocalDate.now(KYIV_ZONE).monthValue),
                             Modifier.fillMaxSize()
@@ -312,14 +311,19 @@ class MainActivity : ComponentActivity() {
                             onEditClick = { editingOrder = !editingOrder },
                             onSiteClick = if (vm.tab == 0) ({ if (!SiteLink.open(context)) showSiteSoon = true }) else null,
                             onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
-                            onNeedSchedules = vm::syncAllPlaces
+                            onNeedSchedules = vm::syncAllPlaces,
+                            title = Tabs.title(vm.tab, strings.lang),
+                            showQueue = vm.tab == Tabs.HOME || vm.tab == Tabs.LIGHT,
+                            pill = if (vm.tab == Tabs.HOME || vm.tab == Tabs.LIGHT) null else ({
+                                WeatherPill(vm.weather, vm.shownAlert) { service = CityService.WEATHER }
+                            })
                         )
 
                         AnimatedContent(
                             targetState = vm.tab,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             transitionSpec = {
-                                val dir = if (targetState > initialState) 1 else -1
+                                val dir = if (Tabs.place(targetState) > Tabs.place(initialState)) 1 else -1
                                 (slideInHorizontally(animationSpec = tween(280)) { full -> dir * full / 4 } +
                                     fadeIn(animationSpec = tween(260))) togetherWith
                                     (slideOutHorizontally(animationSpec = tween(240)) { full -> -dir * full / 4 } +
@@ -333,14 +337,44 @@ class MainActivity : ComponentActivity() {
                                     weather = vm.weather,
                                     alert = vm.shownAlert,
                                     gpsRepository = vm.gpsRepository,
-                                    onOpenCity = { vm.selectTab(1) },
+                                    onOpenCity = { vm.selectTab(Tabs.MORE) },
                                     onOpenTransport = { showTransport = true },
                                     onOpenWeather = { service = CityService.WEATHER },
                                     order = vm.visibleCards(OrderArea.NOW),
                                     board = board
                                 )
                             }
+                            val extraCard: @Composable (String) -> Unit = { id ->
+                                when (id) {
+                                    "welcome" -> WelcomeCard(vm.weather) { service = CityService.WEATHER }
+                                    "prices" -> HomePricesCard { vm.selectTab(Tabs.PRICES) }
+                                    "phones" -> HomePhonesCard { service = CityService.DIRECTORY }
+                                }
+                            }
                             when (t) {
+                                Tabs.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
+                                Tabs.PRICES -> PricesScreen()
+                                Tabs.LIGHT -> ScheduleScreen(
+                                    versions = vm.versions,
+                                    queue = vm.queue,
+                                    placeLabel = currentPlaceLabel,
+                                    displayMode = vm.displayMode,
+                                    selectedDayOffset = vm.dayOffset,
+                                    syncing = vm.syncing,
+                                    onRefresh = { vm.runSync(force = true) },
+                                    onDayOffsetChange = vm::selectDayOffset,
+                                    reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
+                                    favorites = vm.favorites,
+                                    compareLoading = vm.compareLoading,
+                                    onLoadCompare = vm::loadCompareQueue,
+                                    onShare = { dateLabel, slots, isEmergency ->
+                                        val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
+                                        shareScheduleText(context, shareTitle, text)
+                                    },
+                                    placesCard = { PlacesCard(vm = vm) },
+                                    onOpenStats = { service = CityService.STATS },
+                                    updated = formatRelativeUpdated(vm.lastSyncAtMs, System.currentTimeMillis(), "", strings)
+                                )
                                 0 -> StatusScreen(
                                     versions = vm.versions,
                                     queue = vm.queue,
@@ -372,13 +406,15 @@ class MainActivity : ComponentActivity() {
                                     homeSensor = vm.sensorState,
                                     sensorWatching = vm.watchTopic != null,
                                     homeOrder = vm.visibleCards(OrderArea.HOME),
-                                    onOpenSchedule = { showSchedule = true },
+                                    onOpenSchedule = { vm.selectTab(Tabs.LIGHT) },
+                                    extra = extraCard,
                                     cityNow = { cityNow(null) },
                                     board = if (!editingOrder) null else { hero, scrollBy ->
                                         AreaBoard(vm, OrderArea.HOME, scrollBy) { id ->
                                             when (id) {
                                                 "hero" -> hero()
                                                 "city_now" -> cityNow { tile -> TilesOf(vm, OrderArea.NOW, 2, scrollBy, tile = tile) }
+                                                "welcome", "prices", "phones" -> extraCard(id)
                                                 "currency" -> CurrencyLine(vm.currencyText ?: OrderArea.HOME.label(id, strings.lang))
                                             }
                                         }
@@ -393,6 +429,9 @@ class MainActivity : ComponentActivity() {
                                     onOpenShelterMap = { locate -> shelterMap = locate },
                                     onOpenTransport = { showTransport = true },
                                     onOpenService = { service = it },
+                                    onOpenGames = { showGames = true },
+                                    onOpenSettings = { vm.selectTab(Tabs.SETTINGS) },
+                                    onOpenAbout = { showAbout = true },
                                     editing = editingOrder
                                 )
                                 else -> SettingsScreen(
@@ -417,40 +456,6 @@ class MainActivity : ComponentActivity() {
 
                     if (showTransport) {
                         TransportOverlay(repository = vm.gpsRepository, onClose = { showTransport = false })
-                    }
-
-                    // Полный график на сегодня и завтра — по кнопке «Повний графік» на главной.
-                    AnimatedVisibility(
-                        visible = showSchedule,
-                        modifier = Modifier.fillMaxSize(),
-                        enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 10 },
-                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
-                    ) {
-                        FullScreenPage(
-                            title = strings.lang.tr("Свет", "Світло"),
-                            onBack = { showSchedule = false }
-                        ) {
-                            ScheduleScreen(
-                                versions = vm.versions,
-                                queue = vm.queue,
-                                placeLabel = currentPlaceLabel,
-                                displayMode = vm.displayMode,
-                                selectedDayOffset = vm.dayOffset,
-                                syncing = vm.syncing,
-                                onRefresh = { vm.runSync(force = true) },
-                                onDayOffsetChange = vm::selectDayOffset,
-                                reportSummary = if (vm.powerReportsEnabled) vm.reportSummary else null,
-                                favorites = vm.favorites,
-                                compareLoading = vm.compareLoading,
-                                onLoadCompare = vm::loadCompareQueue,
-                                onShare = { dateLabel, slots, isEmergency ->
-                                    val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
-                                    shareScheduleText(context, shareTitle, text)
-                                },
-                                placesCard = { PlacesCard(vm = vm) },
-                                onOpenStats = { service = CityService.STATS }
-                            )
-                        }
                     }
 
                     // Мини-игры — по кнопке с геймпадом на главной.
@@ -481,7 +486,9 @@ class MainActivity : ComponentActivity() {
                         FullScreenPage(title = last.title(strings.lang), onBack = { service = null }) {
                             when (last) {
                                 CityService.PRICES -> PricesScreen()
-                                CityService.EVENTS -> EventsScreen(onOpenCinema = { showCinema = true })
+                                CityService.EVENTS -> EventsScreen(startWithVenues = false) { CinemaBlock(vm) }
+                                CityService.VENUES -> EventsScreen(startWithVenues = true) { CinemaBlock(vm) }
+                                CityService.HELP -> HelpScreen()
                                 CityService.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
                                 CityService.DIRECTORY -> DirectoryScreen()
                                 CityService.STATS -> LightStatsScreen(vm.queue, currentPlaceLabel)
@@ -518,10 +525,6 @@ class MainActivity : ComponentActivity() {
                                 onOpenSensor = { showSensor = true }
                             )
                         }
-                    }
-
-                    if (showCinema) {
-                        CinemaOverlay(vm = vm, onClose = { showCinema = false })
                     }
 
                     shelterMap?.let { locate ->
@@ -631,7 +634,11 @@ private fun Header(
     onSiteClick: (() -> Unit)? = null,
     onGamesClick: (() -> Unit)? = null,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
-    onNeedSchedules: () -> Unit = {}
+    onNeedSchedules: () -> Unit = {},
+    /** Крупный заголовок вкладки вместо названия приложения. */
+    title: String? = null,
+    showQueue: Boolean = true,
+    pill: (@Composable () -> Unit)? = null
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -654,11 +661,17 @@ private fun Header(
     Row(Modifier.heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
         OrbitArcLogo(accent = c.accent, modifier = Modifier.size(34.dp))
         Spacer(Modifier.width(8.dp))
-        Text(strings.appName, color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        // Заголовок вкладки сам уменьшается, чтобы поместиться рядом с погодой и кнопками.
+        androidx.compose.foundation.text.BasicText(
+            title ?: strings.appName, maxLines = 1, modifier = if (showQueue) Modifier else Modifier.weight(1f),
+            style = androidx.compose.ui.text.TextStyle(color = c.textPrimary, fontSize = if (title == null) 19.sp else 25.sp, fontWeight = FontWeight.ExtraBold),
+            autoSize = if (title == null || showQueue) null else androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 25.sp)
+        )
         Spacer(Modifier.width(10.dp))
 
         // Глобальный выпадающий список очередей и мест: один на всех вкладках.
-        Box(Modifier.weight(1f)) {
+        if (pill != null) pill()
+        if (showQueue) Box(Modifier.weight(1f)) {
             Row(
                 modifier = Modifier
                     .livePress(RoundedCornerShape(14.dp), {
@@ -769,12 +782,17 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     val lang = LocalRitmStrings.current.lang
-    val items = listOf(
-        RitmIcon.HOUSE to (lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי")),
-        // Город — «Полтава»: тревога и укрытия, энергосистема, транспорт, места, кино.
-        RitmIcon.PIN to lang.tr("Полтава", "Полтава"),
-        RitmIcon.SLIDERS to LocalRitmStrings.current.tabSettings
-    )
+    val items = Tabs.order.map { tab ->
+        when (tab) {
+            Tabs.HOME -> RitmIcon.HOUSE to lang.tr("Главная", "Головна")
+            Tabs.NEWS -> RitmIcon.NEWS to lang.tr("Новости", "Новини")
+            Tabs.PRICES -> RitmIcon.CART to lang.tr("Цены", "Ціни")
+            Tabs.LIGHT -> RitmIcon.BULB to lang.tr("Свет", "Світло")
+            else -> RitmIcon.MENU to lang.tr("Ещё", "Ще")
+        }
+    }
+    // Настройки живут внутри «Ще» — подсвечиваем её кнопку.
+    val active = Tabs.order.indexOf(if (current == Tabs.SETTINGS) Tabs.MORE else current)
     val gap = 4.dp
     BoxWithConstraints(
         Modifier
@@ -791,7 +809,7 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
         val count = items.size
         val tabWidth = (maxWidth - gap * (count - 1).toFloat()) / count.toFloat()
         val indicatorX by animateDpAsState(
-            targetValue = (tabWidth + gap) * current.toFloat(),
+            targetValue = (tabWidth + gap) * active.toFloat(),
             animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
             label = "tabIndicator"
         )
@@ -807,7 +825,7 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
 
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
             items.forEachIndexed { i, (icon, label) ->
-                val selectedTab = i == current
+                val selectedTab = i == active
                 val tint by animateColorAsState(
                     targetValue = if (selectedTab) c.accent else c.textSecondary,
                     animationSpec = tween(220),
@@ -818,7 +836,7 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                         .weight(1f)
                         .fillMaxHeight()
                         .livePress(RoundedCornerShape(17.dp), {
-                            if (!selectedTab) onSelect(i)
+                            if (Tabs.order[i] != current) onSelect(Tabs.order[i])
                         }, glow = c.accent, glowAlpha = 0.2f, rim = false, growDp = 3f, role = Role.Tab)
                         .semantics(mergeDescendants = true) {
                             this.selected = selectedTab

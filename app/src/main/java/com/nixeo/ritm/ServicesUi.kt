@@ -46,7 +46,7 @@ import androidx.compose.ui.unit.sp
 /** Разделы города, которые открываются отдельным экраном. */
 enum class CityService(val icon: RitmIcon) {
     PRICES(RitmIcon.CART), EVENTS(RitmIcon.TICKET), NEWS(RitmIcon.NEWS), DIRECTORY(RitmIcon.PHONE), STATS(RitmIcon.CHART),
-    WEATHER(RitmIcon.MOON);
+    WEATHER(RitmIcon.MOON), VENUES(RitmIcon.CUP), HELP(RitmIcon.HELP);
 
     fun title(lang: AppLanguage): String = when (this) {
         PRICES -> lang.tr("Цены", "Ціни")
@@ -55,6 +55,8 @@ enum class CityService(val icon: RitmIcon) {
         DIRECTORY -> lang.tr("Справочник", "Довідник")
         STATS -> lang.tr("Статистика света", "Статистика світла")
         WEATHER -> lang.tr("Погода в Полтаве", "Погода в Полтаві")
+        VENUES -> lang.tr("Куда пойти", "Куди піти")
+        HELP -> lang.tr("Помощь", "Допомога")
     }
 
     fun about(lang: AppLanguage): String = when (this) {
@@ -64,37 +66,45 @@ enum class CityService(val icon: RitmIcon) {
         DIRECTORY -> lang.tr("Телефоны служб, аптеки, больницы", "Телефони служб, аптеки, лікарні")
         STATS -> lang.tr("Часы без света за 7–30 дней", "Години без світла за 7–30 днів")
         WEATHER -> lang.tr("По часам и на 10 дней", "Погодинно й на 10 днів")
+        VENUES -> lang.tr("Кафе, рестораны, досуг", "Кафе, ресторани, дозвілля")
+        HELP -> lang.tr("Вопросы и ответы", "Питання та відповіді")
     }
 }
 
-/** Карточка на вкладке «Полтава»: вход в городские разделы. */
+/** Карточка на вкладке «Ще»: все разделы, для которых нет своей кнопки внизу. */
 @Composable
-fun ServicesCard(onOpen: (CityService) -> Unit) {
+fun ServicesCard(onOpen: (CityService) -> Unit, onGames: () -> Unit, onSettings: () -> Unit, onAbout: () -> Unit) {
     val lang = LocalRitmStrings.current.lang
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.GRID, lang.tr("Город под рукой", "Місто під рукою"))
-        Spacer(Modifier.height(6.dp))
-        // Статистика света живёт на экране «Світло», погода — на плитке главной.
-        CityService.entries.filter { it != CityService.STATS && it != CityService.WEATHER }.forEach { s -> ServiceRow(s) { onOpen(s) } }
+        listOf(CityService.WEATHER, CityService.EVENTS, CityService.VENUES, CityService.DIRECTORY, CityService.STATS).forEach { s -> ServiceRow(s) { onOpen(s) } }
+        ServiceLine(RitmIcon.GAMEPAD, lang.tr("Игры", "Ігри"), lang.tr("Скоротать время без света", "Скоротати час без світла"), onGames)
+        ServiceRow(CityService.HELP) { onOpen(CityService.HELP) }
+        ServiceLine(RitmIcon.SLIDERS, lang.tr("Настройки", "Налаштування"), lang.tr("Очередь, уведомления, вид", "Черга, сповіщення, вигляд"), onSettings)
+        ServiceLine(RitmIcon.STAR, lang.tr("О приложении", "Про застосунок"), lang.tr("Версия и источники данных", "Версія та джерела даних"), onAbout)
     }
 }
 
 /** Строка-вход в раздел: иконка, название, пояснение и стрелка. */
 @Composable
 fun ServiceRow(s: CityService, onOpen: () -> Unit) {
-    val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
+    ServiceLine(s.icon, s.title(lang), s.about(lang), onOpen)
+}
+
+@Composable
+fun ServiceLine(icon: RitmIcon, title: String, about: String, onOpen: () -> Unit) {
+    val c = LocalRitmColors.current
     Row(
         Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), onOpen, rim = false).padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            RitmIconView(s.icon, c.accent, Modifier.size(20.dp))
+            RitmIconView(icon, c.accent, Modifier.size(20.dp))
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(s.title(lang), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(s.about(lang), color = c.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(about, color = c.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(18.dp).rotate(-90f))
     }

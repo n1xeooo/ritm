@@ -59,8 +59,16 @@ private fun rowFill(): Color = if (LocalRitmColors.current.light) Color.White.co
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EventsScreen(onOpenCinema: () -> Unit) {
+fun EventsScreen(startWithVenues: Boolean, cinema: @Composable () -> Unit) {
     val lang = LocalRitmStrings.current.lang
+    var venues by rememberSaveable(startWithVenues) { mutableStateOf(startWithVenues) }
+    val tabs: @Composable () -> Unit = {
+        DaySwitch(
+            listOf(lang.tr("Кино и события", "Кіно й події"), lang.tr("Заведения и досуг", "Заклади й дозвілля")),
+            if (venues) 1 else 0
+        ) { venues = it == 1 }
+    }
+    if (venues) { VenuesList(tabs); return }
     var events by remember { mutableStateOf<List<CityEvent>?>(null) }
     var loading by remember { mutableStateOf(true) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -74,9 +82,14 @@ fun EventsScreen(onOpenCinema: () -> Unit) {
     val list = upcoming.filter { kind == null || it.kind == kind }
     PullToRefreshBox(isRefreshing = loading && attempt > 0, onRefresh = { attempt++ }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+            item(key = "tabs") { tabs() }
+            item(key = "cinema") { cinema() }
             item(key = "kinds") {
+                Text(
+                    lang.tr("Концерты, театр, события", "Концерти, театр, події"), color = LocalRitmColors.current.textPrimary, fontSize = 20.sp,
+                    fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
+                )
                 ChipScroll {
-                    Chip(lang.tr("Кино", "Кіно"), false, onOpenCinema)
                     Chip(lang.tr("Всё", "Усе"), kind == null, { kind = null })
                     EventKind.entries.filter { k -> upcoming.any { it.kind == k } }.forEach { k -> Chip(lang.tr(k.ru, k.uk), kind == k, { kind = k }) }
                 }
@@ -222,7 +235,7 @@ internal fun formatPhone(n: String): String = when {
 }
 
 /** Набор номера: только открывает «Телефон», звонит человек сам. */
-private fun dial(context: Context, number: String) {
+internal fun dial(context: Context, number: String) {
     runCatching { context.startActivity(Intent(Intent.ACTION_DIAL, Uri.parse("tel:" + number.filter { it.isDigit() || it == '+' }))) }
 }
 
@@ -303,13 +316,24 @@ fun DirectoryScreen() {
     }
 }
 
+/** «Важливі телефони» на главной. */
 @Composable
-private fun PhoneCard(title: String, phones: List<Phone>, color: Color) {
+fun HomePhonesCard(onOpen: () -> Unit) {
+    val lang = LocalRitmStrings.current.lang
+    val c = LocalRitmColors.current
+    PhoneCard(
+        lang.tr("Важные телефоны", "Важливі телефони"), listOf(emergencyPhones[0], utilityPhones[0], utilityPhones[3], cityPhones[0]), c.accent,
+        head = { CardHead(RitmIcon.PHONE, lang.tr("Важные телефоны", "Важливі телефони"), lang.tr("Справочник", "Довідник"), onOpen) }
+    )
+}
+
+@Composable
+private fun PhoneCard(title: String, phones: List<Phone>, color: Color, head: (@Composable () -> Unit)? = null) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.PHONE, title)
+        if (head != null) head() else SectionHeader(RitmIcon.PHONE, title)
         Spacer(Modifier.height(4.dp))
         phones.forEach { p ->
             Row(

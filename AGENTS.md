@@ -13,7 +13,7 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 - Тесты и debug-сборка: `.\gradlew.bat testDebugUnitTest assembleDebug --console=plain -q`
 - adb: `$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe`, эмулятор `Medium_Phone_API_37.0`.
 - Проход по экранам эмулятора: `tools\emu-walk.ps1 "start;tap:x,y;sleep:ms;shot:имя;back;swipe"` (снимки в `build\emu`),
-  склейка снимков: `tools\emu-sheet.ps1 -Out all -Names a,b`. Вкладки внизу: Головна (213,2230), Полтава (540,2230), Налаштування (866,2230).
+  склейка снимков: `tools\emu-sheet.ps1 -Out all -Names a,b`. Вкладки внизу (y=2225): Головна 145, Новини 340, Ціни 540, Світло 740, Ще 940.
 - Release-сборка подписана другим ключом, чем debug: чтобы поставить debug поверх release (и наоборот) — сначала `adb uninstall com.nixeo.ritm`.
 - R8 включён (`optimization { enable = true }`), правила для рефлексии — `app/src/main/keepRules/rules.keep`.
   Сжатый код может падать там, где debug работает: перед выпуском проверяйте экраны на **release**-сборке.
@@ -72,6 +72,7 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 - `TileBoard.kt` — правка плиток: настоящие карточки дрожат, тащат их за кнопку в углу (`TileLayout.reorder`), своя доска у «Полтава зараз».
 - Плитки можно прятать (`RitmViewModel.visibleCards`, ключи `order_*_hidden`); карточку света и последнюю видимую — нельзя.
 - «Сільпо» — четыре магазина Полтавы (`SILPO_BRANCHES` в `Prices.kt`), товар берётся в наличии и дешевле.
+- `PortalUi.kt` — оформление с портала: вкладки (`Tabs`), приветствие с фото, циферблат, цены на главной (сохранённые, не чаще раза в 12 часов), «Допомога»; `Venues.kt` — «Куди піти» (`assets/venues.json` с портала).
 - `WeatherScreen.kt` — подробный прогноз (плитка «Погода» на главной), Open-Meteo; последний ответ в `cacheDir/forecast.json`, показывается и без сети.
 - `SiteLink.kt` — кнопка-глобус на главной: адрес сайта в `SITE_URL`; пока пусто — окно «в разработке».
 - `Games.kt` — мини-игры (Під'єднай, Злови світло, Реакція) с тремя уровнями сложности.

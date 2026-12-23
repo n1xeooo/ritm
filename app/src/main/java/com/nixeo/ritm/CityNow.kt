@@ -192,6 +192,7 @@ fun CityNowCard(
             when (id) {
                 // Пока данных нет совсем — скелет-заглушка, а не «—» и «нет данных», похожие на ошибку.
                 "weather" -> NowTile(
+                    icon = RitmIcon.MOON,
                     title = t("Погода", "Погода", "Weather", "Wetter", "天気", "الطقس", "מזג אוויר"),
                     value = weather?.let { formatTemp(it.tempC) } ?: "",
                     detail = weather?.let { w ->
@@ -205,6 +206,7 @@ fun CityNowCard(
                     modifier = mod
                 )
                 "air" -> NowTile(
+                    icon = RitmIcon.DROP,
                     title = t("Воздух", "Повітря", "Air", "Luft", "空気", "الهواء", "אוויר"),
                     value = air?.first ?: "—",
                     valueColor = air?.second,
@@ -213,6 +215,7 @@ fun CityNowCard(
                     modifier = mod
                 )
                 "alert" -> NowTile(
+                    icon = RitmIcon.WARNING,
                     title = t("Тревога", "Тривога", "Alert", "Alarm", "警報", "الإنذار", "אזעקה"),
                     value = when {
                         !alert.configured -> "—"
@@ -229,6 +232,7 @@ fun CityNowCard(
                     modifier = mod
                 )
                 "transport" -> NowTile(
+                    icon = RitmIcon.BUS,
                     title = t("Транспорт", "Транспорт", "Transport", "Verkehr", "交通", "المواصلات", "תחבורה"),
                     value = "$onLine",
                     detail = t("на линии · карта", "на лінії · мапа", "in service · map", "in Betrieb · Karte", "運行中 · 地図", "في الخدمة · الخريطة", "בשירות · מפה"),
@@ -251,6 +255,7 @@ fun CityNowCard(
 
 @Composable
 private fun NowTile(
+    icon: RitmIcon,
     title: String,
     value: String,
     detail: String,
@@ -272,12 +277,16 @@ private fun NowTile(
             .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(title, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+                RitmIconView(icon, c.accent, Modifier.size(17.dp))
+            }
+            Spacer(Modifier.width(9.dp))
+            Text(title, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
             if (onClick != null) {
                 RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
             }
         }
-        Spacer(Modifier.height(2.dp))
+        Spacer(Modifier.height(6.dp))
         if (loading) {
             // Скелет: мягко пульсирующие плашки на месте значения и подписи.
             val pulse = rememberInfiniteTransition(label = "tileSkeleton")

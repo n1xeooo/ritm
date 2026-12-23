@@ -191,9 +191,17 @@ private fun BestRows(g: PriceGroup) {
     }
 }
 
+/** Таблица из уже посчитанных цен — для главной. */
+@Composable
+internal fun PriceCells(rows: List<PriceRow>, cells: List<List<Double?>>, waiting: Boolean) =
+    PriceTable(emptyList(), cells = rows.mapIndexed { i, r -> r to (cells.getOrNull(i) ?: Shop.entries.map { null }) }, waiting = waiting)
+
 /** Таблица «товар × магазин»; самая низкая цена — зелёная с галочкой. [total] — строка «Разом». */
 @Composable
-private fun PriceTable(rows: List<Pair<PriceRow, PriceGroup?>>, total: Pair<String, List<Double>>? = null) {
+private fun PriceTable(
+    rows: List<Pair<PriceRow, PriceGroup?>>, total: Pair<String, List<Double>>? = null,
+    cells: List<Pair<PriceRow, List<Double?>>>? = null, waiting: Boolean = false
+) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     @Composable
@@ -217,6 +225,11 @@ private fun PriceTable(rows: List<Pair<PriceRow, PriceGroup?>>, total: Pair<Stri
         val values = Shop.entries.map { s -> g?.let { Prices.best(it, s, row)?.per?.times(row.count) } }
         val low = if (g == null || g.busy || values.count { it != null } < 2) -1 else values.indexOf(values.filterNotNull().min())
         line(lang.tr(row.ru, row.uk), row.text, values.mapIndexed { i, v -> v?.let(::money) ?: if (g == null || g.waiting(Shop.entries[i])) "…" else "—" }, low, false)
+    }
+    cells?.forEachIndexed { i, (row, values) ->
+        if (i > 0) Spacer(Modifier.fillMaxWidth().height(1.dp).background(ritmTint(0.08f)))
+        val low = if (values.count { it != null } < 2) -1 else values.indexOf(values.filterNotNull().min())
+        line(lang.tr(row.ru, row.uk), row.text, values.map { v -> v?.let(::money) ?: if (waiting) "…" else "—" }, low, false)
     }
     if (total != null) line(lang.tr("Итого", "Разом"), total.first, total.second.map(::money), if (rows.any { it.second?.busy != false }) -1 else total.second.indexOf(total.second.min()), true)
 }
