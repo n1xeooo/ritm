@@ -139,12 +139,11 @@ private enum class Season(val photo: Int, val ru: String, val uk: String, val au
 
 internal fun seasonIndex(month: Int): Int = (month % 12) / 3
 
-/** Верх главной: приветствие поверх фото Полтавы и погода. Нажатие на фото показывает следующее время года. */
+/** Верх главной: приветствие поверх фото Полтавы (погода — в плитках ниже). Нажатие на фото показывает следующее время года. */
 @Composable
-fun WelcomeCard(weather: CityWeather?, onOpenWeather: () -> Unit) {
+fun WelcomeCard() {
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
-    val c = LocalRitmColors.current
     var now by remember { mutableStateOf(LocalDateTime.now(KYIV_ZONE)) }
     TickWhileVisible(60_000L) { now = LocalDateTime.now(KYIV_ZONE) }
     var step by rememberSaveable { mutableStateOf(0) }
@@ -159,7 +158,7 @@ fun WelcomeCard(weather: CityWeather?, onOpenWeather: () -> Unit) {
     val date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) }
     val shadow = TextStyle(fontFamily = FixelFamily, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 10f))
     Box(
-        Modifier.fillMaxWidth().height(146.dp)
+        Modifier.fillMaxWidth().height(92.dp)
             .livePress(RoundedCornerShape(24.dp), { step++ }, rim = false, growDp = 2f)
     ) {
         Image(painterResource(season.photo), lang.tr(season.ru, season.uk), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
@@ -172,32 +171,11 @@ fun WelcomeCard(weather: CityWeather?, onOpenWeather: () -> Unit) {
                 withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append(lang.tr("Полтава", "Полтаво")) }
             }, color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, style = shadow)
         }
-        Row(
-            Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 14.dp, bottom = 12.dp),
-            verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.SpaceBetween
-        ) {
-            if (weather != null) Row(
-                Modifier.livePress(RoundedCornerShape(18.dp), onOpenWeather, rim = false)
-                    .background(if (c.light) Color(0xF2FFFFFF) else Color(0xE60B1018)).padding(start = 10.dp, end = 9.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                WeatherGlyph(weather.code, isDaylight(), Modifier.size(24.dp))
-                Spacer(Modifier.width(9.dp))
-                Text(formatTemp(weather.tempC), color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
-                Spacer(Modifier.width(9.dp))
-                Column(Modifier.widthIn(max = 130.dp)) {
-                    Text(WeatherRepository.describe(weather.code, lang), color = c.textPrimary, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                    weather.aqi?.let { Text(lang.tr("воздух: ", "повітря: ") + WeatherRepository.airLabel(it, lang).first.lowercase(), color = c.textSecondary, fontSize = 11.sp, lineHeight = 14.sp, maxLines = 1) }
-                }
-                Spacer(Modifier.width(4.dp))
-                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
-            } else Spacer(Modifier.width(1.dp))
-            Text(
-                "Фото: ${season.author}\n${season.license}", color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp, lineHeight = 11.sp, style = shadow,
-                textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                modifier = Modifier.livePress(RoundedCornerShape(8.dp), { openLink(context, "https://commons.wikimedia.org/?curid=${season.page}") }, rim = false).padding(4.dp)
-            )
-        }
+        Text(
+            "Фото: ${season.author}, ${season.license}", color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp, lineHeight = 11.sp, style = shadow,
+            modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 5.dp)
+                .livePress(RoundedCornerShape(8.dp), { openLink(context, "https://commons.wikimedia.org/?curid=${season.page}") }, rim = false).padding(4.dp)
+        )
     }
 }
 

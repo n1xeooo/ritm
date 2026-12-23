@@ -346,7 +346,7 @@ class MainActivity : ComponentActivity() {
                             }
                             val extraCard: @Composable (String) -> Unit = { id ->
                                 when (id) {
-                                    "welcome" -> WelcomeCard(vm.weather) { service = CityService.WEATHER }
+                                    "welcome" -> WelcomeCard()
                                     "prices" -> HomePricesCard { vm.selectTab(Tabs.PRICES) }
                                     "phones" -> HomePhonesCard { service = CityService.DIRECTORY }
                                 }
