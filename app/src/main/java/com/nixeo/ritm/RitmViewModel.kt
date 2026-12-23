@@ -222,6 +222,14 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         cinemaDay = day
     }
 
+    var skyMode by mutableStateOf(storage.skyMode)
+        private set
+
+    fun updateSkyMode(mode: SkyMode) {
+        skyMode = mode
+        storage.skyMode = mode
+    }
+
     fun updateGlassEffect(enabled: Boolean) {
         glassEffect = enabled
         storage.glassEffect = enabled
@@ -860,7 +868,28 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         CardOrder.save(storage, area, normalized)
     }
 
+    private var hiddenCards by mutableStateOf(OrderArea.entries.associateWith { CardOrder.loadHidden(storage, it) })
+
+    fun hiddenCards(area: OrderArea): Set<String> = hiddenCards[area].orEmpty()
+
+    /** Плитки, которые показываем, — в выбранном порядке. */
+    fun visibleCards(area: OrderArea): List<String> = cardOrder(area) - hiddenCards(area)
+
+    /** Спрятать плитку или вернуть её. */
+    fun toggleCard(area: OrderArea, id: String) {
+        val now = hiddenCards(area)
+        val updated = when {
+            id in now -> now - id
+            CardOrder.canHide(area, id, now) -> now + id
+            else -> return
+        }
+        hiddenCards = hiddenCards + (area to updated)
+        CardOrder.saveHidden(storage, area, updated)
+    }
+
     fun resetCardOrder(area: OrderArea) {
+        hiddenCards = hiddenCards + (area to emptySet())
+        CardOrder.saveHidden(storage, area, emptySet())
         cardOrders = cardOrders + (area to area.defaults)
         storage.prefs.edit().remove(area.prefKey).apply()
     }

@@ -158,7 +158,7 @@ object Prices {
                     Shop.entries.map { shop ->
                         async {
                             val got = runCatching {
-                                val list = loadPages(shop, { sectionUrl(shop, cat.sections.getValue(shop), it) })
+                                val list = loadPages(shop, { b, p -> sectionUrl(shop, cat.sections.getValue(shop), p, b) })
                                 withContext(Dispatchers.Default) {
                                     // У АТБ разделы общие (все крупы вместе) — чужое там не показываем; у остальных раздел показываем целиком.
                                     list.filter { shop != Shop.ATB || cat.named(it.title) }.map { priced(it, cat.unit, cat.dense).copy(fits = cat.accepts(it.title)) }
@@ -208,7 +208,7 @@ object Prices {
         }
         // Первую страницу показываем сразу, остальные дополняют список.
         suspend fun ask(shop: Shop) {
-            runCatching { loadPages(shop, { searchUrl(shop, words, it) }) { raw[shop] = it; settle() } }
+            runCatching { loadPages(shop, { b, p -> searchUrl(shop, words, p, b) }) { raw[shop] = it; settle() } }
                 .onSuccess { raw[shop] = it; settle() }.onFailure { if (shop !in raw) g.shops[shop] = null }
         }
         val others = listOf(async { ask(Shop.SILPO) }, async { ask(Shop.METRO) })
@@ -218,7 +218,7 @@ object Prices {
                 others.awaitAll()
                 ids = GoodsSearch.atbSections(words, g.shops[Shop.SILPO].orEmpty() + g.shops[Shop.METRO].orEmpty())
             }
-            val pages = ids.map { id -> async { runCatching { loadPages(Shop.ATB, { sectionUrl(Shop.ATB, id, it) }) }.getOrNull() } }.awaitAll()
+            val pages = ids.map { id -> async { runCatching { loadPages(Shop.ATB, { b, p -> sectionUrl(Shop.ATB, id, p, b) }) }.getOrNull() } }.awaitAll()
             if (ids.isNotEmpty() && pages.all { it == null }) g.shops[Shop.ATB] = null
             else { raw[Shop.ATB] = pages.filterNotNull().flatten().distinctBy { it.url }; settle() }
         }
@@ -247,32 +247,51 @@ object Prices {
     }
 
     /** Все страницы раздела или поиска: первая говорит, сколько их всего, остальные берём по несколько сразу. */
-    internal suspend fun loadPages(shop: Shop, url: (Int) -> String, onFirst: suspend (List<Product>) -> Unit = {}): List<Product> = coroutineScope {
-        suspend fun page(n: Int) = fetchText(url(n)).let { withContext(Dispatchers.Default) { read(shop, it) to pages(shop, it) } }
-        val (first, count) = page(1)
-        if (count > 1) onFirst(first)
-        val few = Semaphore(3)
-        val rest = (2..minOf(count, MAX_PAGES)).map { n ->
-            // Страница не ответила — ещё одна попытка, чтобы список не вышел с дырой.
-            async { few.withPermit { (runCatching { page(n) }.getOrNull() ?: runCatching { page(n) }.getOrNull())?.first.orEmpty() } }
-        }.awaitAll()
-        (first + rest.flatten()).distinctBy { it.url }
+    internal suspend fun loadPages(shop: Shop, url: (branch: Int, page: Int) -> String, onFirst: suspend (List<Product>) -> Unit = {}): List<Product> = coroutineScope {
+        suspend fun page(b: Int, n: Int) = fetchText(url(b, n)).let { withContext(Dispatchers.Default) { read(shop, it) to pages(shop, it) } }
+        // Страница не ответила — ещё одна попытка, чтобы список не вышел с дырой.
+        suspend fun twice(b: Int, n: Int) = runCatching { page(b, n) }.recoverCatching { page(b, n) }
+        val branches = if (shop == Shop.SILPO) SILPO_BRANCHES.indices.toList() else listOf(0)
+        val starts = branches.map { b -> async { twice(b, 1) } }.awaitAll()
+        // Один магазин сети не ответил — показываем остальные; молчат все — это сбой.
+        if (starts.all { it.isFailure }) throw starts.first().exceptionOrNull()!!
+        val first = starts.mapNotNull { it.getOrNull()?.first }
+        val more = branches.flatMap { b -> (2..minOf(starts[b].getOrNull()?.second ?: 1, MAX_PAGES)).map { n -> b to n } }
+        if (more.isNotEmpty()) onFirst(mergeBranches(first))
+        val few = Semaphore(if (branches.size > 1) 6 else 3)
+        val rest = more.map { (b, n) -> async { few.withPermit { twice(b, n).getOrNull()?.first.orEmpty() } } }.awaitAll()
+        withContext(Dispatchers.Default) { mergeBranches(first + rest) }
+    }
+
+    /** Тот же товар из нескольких магазинов сети: берём тот, что в наличии, а из них — дешевле. */
+    internal fun mergeBranches(lists: List<List<Product>>): List<Product> {
+        val best = LinkedHashMap<String, Product>()
+        for (p in lists.flatten()) {
+            val o = best[p.url]
+            if (o == null || (if (p.available == o.available) p.price < o.price else p.available)) best[p.url] = p
+        }
+        return best.values.toList()
     }
 
     private const val MAX_PAGES = 12
 
-    // Сільпо — вул. Європейська, 60А; METRO — Полтава; АТБ — общий каталог, города там нет.
-    private const val SILPO_API = "https://sf-ecom-api.silpo.ua/v1/uk/branches/1edb7330-4b55-6878-a70f-73524574f50b/products?limit=100&deliveryType=SelfPickup"
+    // Сільпо отдаёт каталог только отдельного магазина: вул. Європейська, 60А; вул. Мазепи, 45/4; просп. Миру, 30А;
+    // пл. Павленківська, 3 (у остальных полтавских онлайн-каталог почти пустой). METRO — Полтава; АТБ — общий каталог, города там нет.
+    private val SILPO_BRANCHES = listOf(
+        "1edb7330-4b55-6878-a70f-73524574f50b", "1edb7351-8383-658a-a450-d5cf071d641d",
+        "1edb736b-f3e3-68ec-9f84-73524574f50b", "1ef5671c-11ba-692a-b390-0d58805ea694"
+    )
+    private fun silpoApi(branch: Int) = "https://sf-ecom-api.silpo.ua/v1/uk/branches/${SILPO_BRANCHES[branch]}/products?limit=100&deliveryType=SelfPickup"
     private const val METRO_API = "https://stores-api.zakaz.ua/stores/48215625"
 
-    private fun sectionUrl(shop: Shop, id: String, page: Int): String = when (shop) {
-        Shop.SILPO -> "$SILPO_API&offset=${(page - 1) * 100}&includeChildCategories=true&category=$id"
+    private fun sectionUrl(shop: Shop, id: String, page: Int, branch: Int = 0): String = when (shop) {
+        Shop.SILPO -> "${silpoApi(branch)}&offset=${(page - 1) * 100}&includeChildCategories=true&category=$id"
         Shop.ATB -> "https://www.atbmarket.com/catalog/$id" + if (page > 1) "?page=$page" else ""
         Shop.METRO -> "$METRO_API/categories/$id/products/?per_page=100&page=$page"
     }
 
-    internal fun searchUrl(shop: Shop, words: String, page: Int): String = when (shop) {
-        Shop.SILPO -> "$SILPO_API&offset=${(page - 1) * 100}&search=${enc(words)}"
+    internal fun searchUrl(shop: Shop, words: String, page: Int, branch: Int = 0): String = when (shop) {
+        Shop.SILPO -> "${silpoApi(branch)}&offset=${(page - 1) * 100}&search=${enc(words)}"
         Shop.METRO -> "$METRO_API/products/search/?q=${enc(words)}&per_page=100&page=$page"
         Shop.ATB -> error("АТБ не разрешает роботам поиск")
     }

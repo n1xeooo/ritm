@@ -217,6 +217,11 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean(K_GLASS, !isLowEndDevice())
         set(v) = prefs.edit().putBoolean(K_GLASS, v).apply()
 
+    /** Осадки на фоне главной ([SkyMode]). */
+    var skyMode: SkyMode
+        get() = SkyMode.of(prefs.getString("sky_mode", null))
+        set(v) = prefs.edit().putString("sky_mode", v.key).apply()
+
     /** Светлая ли тема для мест без Compose (виджет): «как в системе» смотрит на ночной режим Android. */
     fun isLightTheme(context: android.content.Context): Boolean {
         val night = (context.resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_NIGHT_MASK) ==

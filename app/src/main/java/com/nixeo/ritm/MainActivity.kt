@@ -278,6 +278,13 @@ class MainActivity : ComponentActivity() {
 
                 // Цветной фон, сквозь который «смотрят» стеклянные карточки (Liquid Glass).
                 GlassBackground(Modifier.fillMaxSize()) {
+                    // Снег или дождь под карточками — только на самой главной, а не под открытыми поверх экранами.
+                    if (vm.tab == 0 && !showSchedule && !showGames && service == null) {
+                        SkyFall(
+                            fallFor(vm.skyMode, vm.weather?.code, java.time.LocalDate.now(KYIV_ZONE).monthValue),
+                            Modifier.fillMaxSize()
+                        )
+                    }
                     Column(
                         Modifier
                             .fillMaxSize()
@@ -359,7 +366,7 @@ class MainActivity : ComponentActivity() {
                                     showReports = vm.powerReportsEnabled,
                                     homeSensor = vm.sensorState,
                                     sensorWatching = vm.watchTopic != null,
-                                    homeOrder = vm.cardOrder(OrderArea.HOME),
+                                    homeOrder = vm.visibleCards(OrderArea.HOME),
                                     onOpenSchedule = { showSchedule = true },
                                     cityNow = {
                                         CityNowCard(
@@ -369,7 +376,7 @@ class MainActivity : ComponentActivity() {
                                             onOpenCity = { vm.selectTab(1) },
                                             onOpenTransport = { showTransport = true },
                                             onOpenWeather = { service = CityService.WEATHER },
-                                            order = vm.cardOrder(OrderArea.NOW)
+                                            order = vm.visibleCards(OrderArea.NOW)
                                         )
                                     },
                                     onShare = { dateLabel, slots, isEmergency ->

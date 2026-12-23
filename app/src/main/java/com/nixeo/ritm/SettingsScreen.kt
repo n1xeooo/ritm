@@ -559,6 +559,17 @@ fun SettingsScreen(
                 )
 
                 CardDivider()
+                SectionHeader(RitmIcon.DROP, lang.tr("Снег и дождь на фоне главной", "Сніг і дощ на тлі головної"))
+                Spacer(Modifier.height(8.dp))
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    SkyMode.entries.forEach { m -> Chip(m.title(lang), vm.skyMode == m, { vm.updateSkyMode(m) }, Modifier.weight(if (m == SkyMode.AUTO) 1.5f else 1f)) }
+                }
+                SettingHint(lang.tr(
+                    "«По погоде» — как на улице; зимой в сухую погоду идёт снег. В режиме экономии заряда анимации нет.",
+                    "«За погодою» — як надворі; узимку в суху погоду йде сніг. У режимі економії заряду анімації немає."
+                ))
+
+                CardDivider()
                 SectionHeader(RitmIcon.CALENDAR, lang.tr("Интервалы в полном графике", "Інтервали в повному графіку"))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {

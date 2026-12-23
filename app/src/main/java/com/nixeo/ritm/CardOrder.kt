@@ -117,6 +117,21 @@ object CardOrder {
         storage.prefs.edit().putString(area.prefKey, order.joinToString(",")).apply()
     }
 
+    fun loadHidden(storage: RitmStorage, area: OrderArea): Set<String> =
+        cleanHidden(area, storage.prefs.getString(area.prefKey + "_hidden", null).orEmpty().split(','))
+
+    /** Только известные плитки и только те, что можно прятать: иначе экран мог бы остаться пустым. */
+    internal fun cleanHidden(area: OrderArea, saved: List<String>): Set<String> =
+        saved.fold(emptySet()) { done, id -> if (id in area.defaults && canHide(area, id, done)) done + id else done }
+
+    fun saveHidden(storage: RitmStorage, area: OrderArea, hidden: Set<String>) {
+        storage.prefs.edit().putString(area.prefKey + "_hidden", hidden.joinToString(",")).apply()
+    }
+
+    /** Карточку света не прячем (с неё открывается график), последнюю видимую — тоже. */
+    fun canHide(area: OrderArea, id: String, hidden: Set<String>): Boolean =
+        !(area == OrderArea.HOME && id == "hero") && (area.defaults - hidden - id).isNotEmpty()
+
     /** Сдвинуть плитку на [delta] позиций (−1 — выше, +1 — ниже). */
     fun move(order: List<String>, id: String, delta: Int): List<String> {
         val from = order.indexOf(id)
@@ -139,8 +154,8 @@ fun CardOrderEditor(vm: RitmViewModel, area: OrderArea, modifier: Modifier = Mod
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         Text(
-            lang.tr("Перетащите плитку, чтобы поменять порядок. Затем нажмите ✓ вверху.",
-                "Перетягніть плитку, щоб змінити порядок. Потім натисніть ✓ угорі."),
+            lang.tr("Перетащите плитку, чтобы поменять порядок. Глаз прячет плитку и возвращает её. Затем нажмите ✓ вверху.",
+                "Перетягніть плитку, щоб змінити порядок. Око ховає плитку й повертає її. Потім натисніть ✓ угорі."),
             color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp
         )
         OrderSection(vm, area, columns = 1, itemHeight = 54.dp)
@@ -153,11 +168,12 @@ private fun OrderSection(vm: RitmViewModel, area: OrderArea, columns: Int, itemH
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val order = vm.cardOrder(area)
+    val hidden = vm.hiddenCards(area)
     Column {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(area.title(lang), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold,
                 modifier = Modifier.weight(1f))
-            if (order != area.defaults) {
+            if (order != area.defaults || hidden.isNotEmpty()) {
                 Text(
                     lang.tr("Сбросить", "Скинути"), color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                     modifier = Modifier.livePress(RoundedCornerShape(8.dp), { vm.resetCardOrder(area) }, rim = false)
@@ -172,7 +188,10 @@ private fun OrderSection(vm: RitmViewModel, area: OrderArea, columns: Int, itemH
             itemHeight = itemHeight,
             onOrderChange = { vm.setCardOrder(area, it) }
         ) { id, lifted ->
-            CompactTile(area.icon(id), area.label(id, lang), lifted, compact = columns > 1)
+            CompactTile(
+                area.icon(id), area.label(id, lang), lifted, compact = columns > 1, hidden = id in hidden,
+                onToggle = if (id in hidden || CardOrder.canHide(area, id, hidden)) ({ vm.toggleCard(area, id) }) else null
+            )
         }
     }
 }
@@ -264,8 +283,10 @@ private fun ReorderGrid(
 
 /** Компактная плашка карточки: значок, название и «ручка» ≡ — видно, что её можно тянуть. */
 @Composable
-private fun CompactTile(icon: RitmIcon, label: String, lifted: Boolean, compact: Boolean) {
+private fun CompactTile(icon: RitmIcon, label: String, lifted: Boolean, compact: Boolean, hidden: Boolean, onToggle: (() -> Unit)?) {
     val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    val dim = if (hidden) 0.45f else 1f
     val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
@@ -274,16 +295,29 @@ private fun CompactTile(icon: RitmIcon, label: String, lifted: Boolean, compact:
             .clip(shape)
             .background(if (lifted) c.accent.copy(alpha = 0.16f) else ritmTint(0.07f))
             .border(1.dp, if (lifted) c.accent.copy(alpha = 0.7f) else ritmTint(0.10f), shape)
-            .padding(horizontal = 12.dp),
+            .padding(start = 12.dp, end = if (compact) 4.dp else 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        RitmIconView(icon, if (lifted) c.accent else c.textSecondary, Modifier.size(18.dp))
+        RitmIconView(icon, if (lifted) c.accent else c.textSecondary.copy(alpha = dim), Modifier.size(18.dp))
         Spacer(Modifier.width(10.dp))
         Text(
-            label, color = c.textPrimary, fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Medium,
+            label, color = c.textPrimary.copy(alpha = dim), fontSize = if (compact) 13.sp else 14.sp, fontWeight = FontWeight.Medium,
             maxLines = if (compact) 2 else 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f)
         )
-        DragHandle(if (lifted) c.accent else c.textSecondary.copy(alpha = 0.6f))
+        if (onToggle != null) {
+            val what = if (hidden) lang.tr("Показать «$label»", "Показати «$label»") else lang.tr("Спрятать «$label»", "Сховати «$label»")
+            Box(
+                Modifier.size(40.dp).livePress(RoundedCornerShape(50), onToggle, rim = false),
+                contentAlignment = Alignment.Center
+            ) {
+                RitmIconView(if (hidden) RitmIcon.EYE_OFF else RitmIcon.EYE, if (hidden) c.textSecondary else c.accent, Modifier.size(20.dp), what)
+            }
+        }
+        // В узкой плитке места под «ручку» нет — тянуть можно за саму плитку.
+        if (!compact) {
+            Spacer(Modifier.width(6.dp))
+            DragHandle(if (lifted) c.accent else c.textSecondary.copy(alpha = 0.6f))
+        }
     }
 }
 

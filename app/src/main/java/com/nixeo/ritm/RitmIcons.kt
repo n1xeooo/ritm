@@ -79,7 +79,8 @@ enum class RitmIcon {
     TICKET,
     PHONE,
     NEWS,
-    GLOBE
+    GLOBE,
+    EYE_OFF
 }
 
 private class IconPaths(
@@ -730,6 +731,12 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
         }
 
         // Газета — новости.
+        // Перечёркнутый глаз — плитка спрятана.
+        RitmIcon.EYE_OFF -> {
+            drawRitmIcon(RitmIcon.EYE, color, buildIconPaths(RitmIcon.EYE))
+            drawLine(color, Offset(4.5f, 3.8f), Offset(19.5f, 20.2f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+        }
+
         // Глобус — сайт.
         RitmIcon.GLOBE -> {
             drawCircle(softTint, 8.8f, Offset(12f, 12f))

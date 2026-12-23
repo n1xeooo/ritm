@@ -151,7 +151,7 @@ fun CityScreen(
         // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
         androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
         // Карточки — в порядке, который выбран в настройках («Порядок плиток»).
-        vm.cardOrder(OrderArea.CITY).forEach { id ->
+        vm.visibleCards(OrderArea.CITY).forEach { id ->
             androidx.compose.runtime.key(id) {
                 when (id) {
                     "alert" -> AlertCard(
