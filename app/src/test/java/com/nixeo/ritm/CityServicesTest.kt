@@ -20,6 +20,8 @@ class CityServicesTest {
         assertEquals(4.5, Prices.amountOf("Вода 6х0,75л", "л")!!, 1e-9)
         assertEquals(1.0, Prices.amountOf("Яйця курячі С1 10 шт", "10 шт")!!, 1e-9)
         assertEquals(1.0, Prices.amountOf("Олія 920 г", "л", 0.92)!!, 1e-9)
+        assertEquals(0.06, Prices.amountOf("Чай (30 ф/п x 2 г) Lipton", "кг")!!, 1e-9)
+        assertEquals(0.05, Prices.amountOf("Чай чорний Lipton 2г*25шт", "кг")!!, 1e-9)
         assertNull(Prices.amountOf("Молоко 2,5%", "л"))
         // METRO: цена за упаковку из шести, если множителя в названии нет.
         assertEquals(4.5, Prices.priced(product("Вода 0,75л", 90.0, bundle = 6), "л", 1.0).amount!!, 1e-9)
@@ -40,8 +42,15 @@ class CityServicesTest {
         val html = """<article class="catalog-item"><img src="https://img/1.jpg" class="catalog-item__img">
             <div class="catalog-item__title"><a href="/product/moloko">Молоко &quot;Своя лінія&quot; 900 г</a></div>
             <data value="41.90" class="product-price__top"></data><data value="50.00" class="product-price__bottom"></data>
-            <span class="product-price__unit">/шт</span></article><article class="catalog-item--not-available"></article>"""
-        val p = Prices.read(Shop.ATB, html).single()
+            <span class="product-price__unit">/шт</span></article><article class="catalog-item catalog-item--not-available">
+            <div class="catalog-item__title"><a href="/product/kava">Кaвa Nescafe 100 г</a></div><data value="90.00" class="product-price__top"></data></article>
+            <a href="/catalog/398-moloko?page=2">2</a>"""
+        val (p, gone) = Prices.read(Shop.ATB, html)
+        // Раскупленное остаётся в списке, а латинские «двойники» букв заменены.
+        assertTrue(p.available)
+        assertFalse(gone.available)
+        assertEquals("Кава Nescafe 100 г", gone.title)
+        assertEquals(2, Prices.pages(Shop.ATB, html))
         assertEquals("Молоко \"Своя лінія\" 900 г", p.title)
         assertEquals(41.9, p.price, 1e-9)
         assertEquals(50.0, p.old!!, 1e-9)
@@ -60,6 +69,27 @@ class CityServicesTest {
         assertEquals(0, GoodsSearch.rank(product("Банан", 30.0), stems))
         assertEquals(listOf("303-shokolad"), GoodsSearch.atbSections("шоколад"))
         assertTrue(GoodsTables.atb.size > 90)
+    }
+
+    @Test
+    fun brandTypedInOtherAlphabetIsFound() {
+        val lipton = product("Чай чорний Lipton Yellow Label", 60.0, brand = "Lipton")
+        val graff = product("Чай чорний Graff", 50.0, brand = "Graff")
+        val raw = mapOf(Shop.SILPO to listOf(graff, lipton))
+        assertEquals(listOf(lipton.url), Prices.sift(raw, GoodsSearch.stems("чай ліптон", open = true), false).first.getValue(Shop.SILPO).map { it.url })
+        assertEquals(GoodsSearch.sound("нескафе"), GoodsSearch.sound("nescafe"))
+        // Слов запроса нет нигде — показываем ответ магазина, но не сравниваем его.
+        val near = Prices.sift(raw, GoodsSearch.stems("щось інше", open = true), false)
+        assertEquals(2, near.first.getValue(Shop.SILPO).size)
+        assertTrue(near.first.getValue(Shop.SILPO).none { it.fits })
+    }
+
+    @Test
+    fun categoryFlagsNeighboursInsteadOfHiding() {
+        val milk = Prices.categories.first { it.id == "moloko" }
+        assertTrue(milk.accepts("Молоко 2,5%"))
+        assertFalse(milk.accepts("Молоко згущене"))
+        assertTrue(milk.named("Молоко згущене"))
     }
 
     @Test

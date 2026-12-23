@@ -62,14 +62,14 @@ private fun ProductView() {
     var category by rememberSaveable { mutableStateOf("moloko") }
     var query by rememberSaveable { mutableStateOf("") }
     var shop by remember { mutableStateOf<Shop?>(null) }
-    var shown by remember { mutableIntStateOf(24) }
+    var allTwins by remember { mutableStateOf(false) }
     var attempt by remember { mutableIntStateOf(0) }
     val guess = remember(query) { GoodsSearch.complete(query) }
     // Неизвестное слово ищем с трёх букв; из подсказок — с первой.
     val word = if (guess.known || guess.word.length > 2) guess.word else ""
     var group by remember { mutableStateOf<PriceGroup?>(null) }
     LaunchedEffect(category, word, attempt) {
-        shown = 24
+        allTwins = false
         if (word.isNotEmpty()) { delay(450); group = Prices.search(word, guess.known) } else group = Prices.category(category)
     }
     val g = group
@@ -109,23 +109,25 @@ private fun ProductView() {
         if (twins.isNotEmpty()) item(key = "twins") {
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionHeader(RitmIcon.SEARCH, lang.tr("Одинаковый товар в разных магазинах", "Однаковий товар у різних магазинах"))
-                twins.take(6).forEach { TwinRow(it) }
+                (if (allTwins) twins else twins.take(6)).forEach { TwinRow(it) }
+                if (!allTwins && twins.size > 6) {
+                    Spacer(Modifier.height(12.dp))
+                    Chip(lang.tr("Показать все (${twins.size})", "Показати всі (${twins.size})"), false, { allTwins = true }, Modifier.fillMaxWidth())
+                }
             }
         }
+        // Список ниже бывает на сотни товаров — пояснение держим над ним.
+        item(key = "note") { PricesNote() }
         item(key = "shops") {
-            Text(lang.tr("Все предложения", "Усі пропозиції"), color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+            Text(lang.tr("Все предложения", "Усі пропозиції") + if (offers.isEmpty()) "" else " · ${offers.size}", color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
             ChipScroll {
-                Chip(lang.tr("Все магазины", "Усі магазини"), shop == null, { shop = null; shown = 24 })
-                Shop.entries.forEach { s -> Chip(s.title, shop == s, { shop = s; shown = 24 }) }
+                Chip(lang.tr("Все магазины", "Усі магазини"), shop == null, { shop = null })
+                Shop.entries.forEach { s -> Chip(s.title, shop == s, { shop = s }) }
             }
         }
         if (offers.isEmpty()) item(key = "none") {
             ServiceState(if (g.busy) lang.tr("Собираю цены…", "Збираю ціни…") else lang.tr("Ничего не нашлось. Попробуйте название короче или другой магазин.", "Нічого не знайдено. Спробуйте коротшу назву або інший магазин."))
-        } else items(offers.take(shown), key = { it.shop.name + it.url }) { OfferRow(it) }
-        if (offers.size > shown) item(key = "more") {
-            Chip(lang.tr("Показать ещё (${offers.size - shown})", "Показати ще (${offers.size - shown})"), true, { shown += 24 }, Modifier.fillMaxWidth())
-        }
-        item(key = "note") { PricesNote() }
+        } else items(offers, key = { it.shop.name + it.url }) { OfferRow(it) }
     }
 }
 
@@ -166,6 +168,8 @@ private fun BestRows(g: PriceGroup) {
                         p != null -> "${p.title} · ${money(p.price)} грн"
                         g.waiting(shop) -> lang.tr("Собираю цены…", "Збираю ціни…")
                         shop in g.failed -> lang.tr("Магазин сейчас не отвечает", "Магазин зараз не відповідає")
+                        g.shops[shop].orEmpty().any { it.available } -> lang.tr("Есть в списке ниже, но в другой фасовке", "Є у списку нижче, але в іншому фасуванні")
+                        g.shops[shop].orEmpty().isNotEmpty() -> lang.tr("Сейчас нет в наличии", "Зараз немає в наявності")
                         else -> lang.tr("Такого товара нет", "Такого товару немає")
                     },
                     color = c.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
@@ -241,13 +245,13 @@ private fun OfferRow(p: Product) {
         Column(Modifier.weight(1f)) {
             Text(p.title, color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(
-                p.shop.title + " · " + (p.per?.let { "${money(it)} ${lang.tr("за", "за")} ${p.unit}" } ?: lang.tr("количество не указано", "кількість не вказано")),
+                p.shop.title + (if (p.available) "" else lang.tr(" · нет в наличии", " · немає в наявності")) + " · " + (p.per?.let { "${money(it)} ${lang.tr("за", "за")} ${p.unit}" } ?: lang.tr("количество не указано", "кількість не вказано")),
                 color = c.textSecondary, fontSize = 12.sp
             )
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(money(p.price), color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(money(p.price), color = if (p.available) c.textPrimary else c.textSecondary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
             if (p.old != null && p.old > p.price) Text(money(p.old), color = c.textSecondary, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
         }
     }

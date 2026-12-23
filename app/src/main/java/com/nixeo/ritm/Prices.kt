@@ -11,7 +11,9 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -42,6 +44,10 @@ data class Product(
     val amount: Double? = null,
     /** Насколько товар подходит к запросу: 1 — упомянут, 2 — он и есть, 3 — с него начинается название. */
     val lead: Int = 0,
+    /** false — в каталоге есть, но сейчас раскуплен: показываем в конце списка, в сравнение не берём. */
+    val available: Boolean = true,
+    /** false — лежит в том же разделе магазина, но это другой товар (сгущёнка среди молока). */
+    val fits: Boolean = true,
     val key: String? = null
 ) {
     val per: Double? get() = amount?.let { price / it }
@@ -56,10 +62,8 @@ class PriceCategory(
     val sections = mapOf(Shop.SILPO to silpo, Shop.ATB to atb, Shop.METRO to metro)
     private val yes = yes?.let { Regex(it) }
     private val no = no?.let { Regex(it) }
-    fun accepts(title: String): Boolean {
-        val t = PoeAddressRepository.normalize(title)
-        return yes?.containsMatchIn(t) != false && no?.containsMatchIn(t) != true
-    }
+    fun accepts(title: String): Boolean = named(title) && no?.containsMatchIn(PoeAddressRepository.normalize(title)) != true
+    fun named(title: String): Boolean = yes?.containsMatchIn(PoeAddressRepository.normalize(title)) != false
 }
 
 /** Строка таблицы «товар × магазин»: вид товара внутри раздела и сколько единиц считать. */
@@ -153,7 +157,13 @@ object Prices {
                 coroutineScope {
                     Shop.entries.map { shop ->
                         async {
-                            val got = runCatching { loadPages(shop, cat.sections.getValue(shop), 3).filter { cat.accepts(it.title) }.map { priced(it, cat.unit, cat.dense) } }
+                            val got = runCatching {
+                                val list = loadPages(shop, { sectionUrl(shop, cat.sections.getValue(shop), it) })
+                                withContext(Dispatchers.Default) {
+                                    // У АТБ разделы общие (все крупы вместе) — чужое там не показываем; у остальных раздел показываем целиком.
+                                    list.filter { shop != Shop.ATB || cat.named(it.title) }.map { priced(it, cat.unit, cat.dense).copy(fits = cat.accepts(it.title)) }
+                                }
+                            }
                             // Не ответил сейчас, но есть прежние цены — оставляем их.
                             if (got.isSuccess || g.shops[shop] == null) g.shops[shop] = got.getOrNull()
                         }
@@ -188,22 +198,17 @@ object Prices {
     private suspend fun runSearch(g: PriceGroup, words: String, known: Boolean) = coroutineScope {
         val stems = GoodsSearch.stems(words, open = !known)
         val raw = HashMap<Shop, List<Product>>()
-        fun settle() {
-            val silpo = raw[Shop.SILPO].orEmpty()
-            val brand = if (!known && silpo.count { GoodsSearch.rank(it, stems) > 0 } < 3) GoodsSearch.brandOf(silpo) else ""
-            val found = raw.mapValues { (_, list) ->
-                list.map { it.copy(lead = GoodsSearch.rank(it, stems).takeIf { r -> r > 0 } ?: if (GoodsSearch.isBrand(it, brand)) 2 else 0) }
-                    .filter { it.lead > 0 }.map { priced(it, unitOf(it), 1.0) }
-            }
-            // Сравниваем в той единице, которую имеет большинство найденного.
-            val all = found.values.flatten()
-            val lead = all.filter { it.lead > 1 }
-            g.strict = lead.isNotEmpty()
-            g.unit = lead.ifEmpty { all }.groupingBy { it.unit }.eachCount().maxByOrNull { it.value }?.key ?: "кг"
+        val order = Mutex()
+        suspend fun settle() = order.withLock {
+            val now = raw.toMap()
+            val (found, unit, strict) = withContext(Dispatchers.Default) { sift(now, stems, known) }
+            g.strict = strict
+            g.unit = unit
             found.forEach { (shop, list) -> g.shops[shop] = list }
         }
+        // Первую страницу показываем сразу, остальные дополняют список.
         suspend fun ask(shop: Shop) {
-            runCatching { withContext(Dispatchers.Default) { read(shop, fetchText(searchUrl(shop, words))) } }
+            runCatching { loadPages(shop, { searchUrl(shop, words, it) }) { raw[shop] = it; settle() } }
                 .onSuccess { raw[shop] = it; settle() }.onFailure { if (shop !in raw) g.shops[shop] = null }
         }
         val others = listOf(async { ask(Shop.SILPO) }, async { ask(Shop.METRO) })
@@ -213,7 +218,7 @@ object Prices {
                 others.awaitAll()
                 ids = GoodsSearch.atbSections(words, g.shops[Shop.SILPO].orEmpty() + g.shops[Shop.METRO].orEmpty())
             }
-            val pages = ids.map { id -> async { runCatching { loadPages(Shop.ATB, id, 4) }.getOrNull() } }.awaitAll()
+            val pages = ids.map { id -> async { runCatching { loadPages(Shop.ATB, { sectionUrl(Shop.ATB, id, it) }) }.getOrNull() } }.awaitAll()
             if (ids.isNotEmpty() && pages.all { it == null }) g.shops[Shop.ATB] = null
             else { raw[Shop.ATB] = pages.filterNotNull().flatten().distinctBy { it.url }; settle() }
         }
@@ -221,21 +226,40 @@ object Prices {
         atb.await()
     }
 
-    private suspend fun loadPages(shop: Shop, section: String, max: Int): List<Product> {
-        val out = LinkedHashMap<String, Product>()
-        for (page in 1..max) {
-            val (list, full) = try {
-                val text = fetchText(sectionUrl(shop, section, page))
-                withContext(Dispatchers.Default) { read(shop, text) to isFull(shop, text) }
-            } catch (e: java.io.IOException) {
-                if (page == 1) throw e else break
-            }
-            val before = out.size
-            list.forEach { out.putIfAbsent(it.url, it) }
-            if (out.size == before || !full) break
+    /** Что из ответов магазинов подходит запросу, в какой единице сравнивать и есть ли точные совпадения. */
+    internal fun sift(raw: Map<Shop, List<Product>>, stems: List<GoodsSearch.Stem>, known: Boolean): Triple<Map<Shop, List<Product>>, String, Boolean> {
+        val silpo = raw[Shop.SILPO].orEmpty()
+        val brand = if (!known && silpo.count { GoodsSearch.rank(it, stems) > 0 } < 3) GoodsSearch.brandOf(silpo) else ""
+        val found = raw.mapValues { (_, list) ->
+            list.map { it.copy(lead = GoodsSearch.rank(it, stems).takeIf { r -> r > 0 } ?: if (GoodsSearch.isBrand(it, brand)) 2 else 0) }
+                .filter { it.lead > 0 }.map { priced(it, unitOf(it), 1.0) }
         }
-        return out.values.toList()
+        // Слов запроса нет ни в одном названии — показываем, что магазины ответили сами, но «дешевле всего» по ним не считаем.
+        if (found.values.all { it.isEmpty() }) {
+            val near = raw.mapValues { (shop, list) -> if (shop == Shop.ATB) emptyList() else list.take(40).map { priced(it.copy(lead = 1, fits = false), unitOf(it), 1.0) } }
+            return Triple(near, near.values.flatten().groupingBy { it.unit }.eachCount().maxByOrNull { it.value }?.key ?: "кг", false)
+        }
+        // Сравниваем в той единице, которую имеет большинство найденного.
+        val all = found.values.flatten()
+        val lead = all.filter { it.lead > 1 && it.available }
+        val unit = lead.ifEmpty { all }.groupingBy { it.unit }.eachCount().maxByOrNull { it.value }?.key ?: "кг"
+        return Triple(found, unit, lead.isNotEmpty())
     }
+
+    /** Все страницы раздела или поиска: первая говорит, сколько их всего, остальные берём по несколько сразу. */
+    internal suspend fun loadPages(shop: Shop, url: (Int) -> String, onFirst: suspend (List<Product>) -> Unit = {}): List<Product> = coroutineScope {
+        suspend fun page(n: Int) = fetchText(url(n)).let { withContext(Dispatchers.Default) { read(shop, it) to pages(shop, it) } }
+        val (first, count) = page(1)
+        if (count > 1) onFirst(first)
+        val few = Semaphore(3)
+        val rest = (2..minOf(count, MAX_PAGES)).map { n ->
+            // Страница не ответила — ещё одна попытка, чтобы список не вышел с дырой.
+            async { few.withPermit { (runCatching { page(n) }.getOrNull() ?: runCatching { page(n) }.getOrNull())?.first.orEmpty() } }
+        }.awaitAll()
+        (first + rest.flatten()).distinctBy { it.url }
+    }
+
+    private const val MAX_PAGES = 12
 
     // Сільпо — вул. Європейська, 60А; METRO — Полтава; АТБ — общий каталог, города там нет.
     private const val SILPO_API = "https://sf-ecom-api.silpo.ua/v1/uk/branches/1edb7330-4b55-6878-a70f-73524574f50b/products?limit=100&deliveryType=SelfPickup"
@@ -247,44 +271,55 @@ object Prices {
         Shop.METRO -> "$METRO_API/categories/$id/products/?per_page=100&page=$page"
     }
 
-    private fun searchUrl(shop: Shop, words: String): String = when (shop) {
-        Shop.SILPO -> "$SILPO_API&offset=0&search=${enc(words)}"
-        Shop.METRO -> "$METRO_API/products/search/?q=${enc(words)}&per_page=100"
+    internal fun searchUrl(shop: Shop, words: String, page: Int): String = when (shop) {
+        Shop.SILPO -> "$SILPO_API&offset=${(page - 1) * 100}&search=${enc(words)}"
+        Shop.METRO -> "$METRO_API/products/search/?q=${enc(words)}&per_page=100&page=$page"
         Shop.ATB -> error("АТБ не разрешает роботам поиск")
     }
 
-    private fun isFull(shop: Shop, text: String): Boolean = when (shop) {
-        Shop.SILPO -> JSONObject(text).getJSONArray("items").length() == 100
-        Shop.METRO -> JSONObject(text).getJSONArray("results").length() == 100
-        Shop.ATB -> text.split("<article").size > 26
+    private val atbPage = Regex("""[?&;]page=(\d+)""")
+    internal fun pages(shop: Shop, text: String): Int = when (shop) {
+        Shop.SILPO -> (JSONObject(text).optInt("total") + 99) / 100
+        Shop.METRO -> (JSONObject(text).optInt("count") + 99) / 100
+        Shop.ATB -> atbPage.findAll(text).maxOfOrNull { it.groupValues[1].toIntOrNull() ?: 1 } ?: 1
     }
 
     // ---------- Разбор ----------
 
     internal fun read(shop: Shop, text: String): List<Product> = when (shop) {
-        Shop.SILPO -> JSONObject(text).getJSONArray("items").objects().filter { it.optDouble("stock", 0.0) > 0 }.mapNotNull { p ->
+        Shop.SILPO -> JSONObject(text).getJSONArray("items").objects().mapNotNull { p ->
             Product(
-                shop, p.str("title"), p.optDouble("price", 0.0).takeIf { it > 0 } ?: return@mapNotNull null, "https://silpo.ua/product/" + p.str("slug"),
+                shop, cyrillicOnly(p.str("title")), p.optDouble("price", 0.0).takeIf { it > 0 } ?: return@mapNotNull null, "https://silpo.ua/product/" + p.str("slug"),
                 old = p.optDouble("oldPrice", 0.0).takeIf { it > 0 }, size = p.str("displayRatio"), kilo = p.str("ratio") == "кг", brand = p.str("brandTitle"),
+                available = p.optDouble("stock", 0.0) > 0,
                 image = p.str("icon").takeIf { it.isNotEmpty() }?.let { "https://images.silpo.ua/products/300x300/webp/$it" }
             )
         }
-        Shop.METRO -> JSONObject(text).getJSONArray("results").objects().filter { it.optBoolean("in_stock") }.mapNotNull { p ->
+        Shop.METRO -> JSONObject(text).getJSONArray("results").objects().mapNotNull { p ->
             Product(
-                shop, p.str("title"), p.optDouble("price", 0.0).takeIf { it > 0 }?.div(100) ?: return@mapNotNull null, safeUrl(p.str("web_url")) ?: return@mapNotNull null,
+                shop, cyrillicOnly(p.str("title")), p.optDouble("price", 0.0).takeIf { it > 0 }?.div(100) ?: return@mapNotNull null, safeUrl(p.str("web_url")) ?: return@mapNotNull null,
                 old = p.optJSONObject("discount")?.takeIf { it.optBoolean("status") }?.optDouble("old_price", 0.0)?.takeIf { it > 0 }?.div(100),
-                kilo = p.str("unit") == "kg", brand = p.optJSONObject("producer")?.str("trademark").orEmpty(), bundle = p.optInt("bundle", 1),
+                kilo = p.str("unit") == "kg", brand = p.optJSONObject("producer")?.str("trademark").orEmpty(), bundle = p.optInt("bundle", 1), available = p.optBoolean("in_stock"),
                 image = safeUrl(p.optJSONObject("img")?.str("s200x200"))
             )
         }
-        Shop.ATB -> text.split("<article").drop(1).filter { "catalog-item--not-available" !in it }.mapNotNull { a ->
+        Shop.ATB -> text.split("<article").drop(1).mapNotNull { a ->
             fun pick(rx: Regex) = Parser.unescapeEntities(rx.find(a)?.groupValues?.get(1).orEmpty(), false).replace(Regex("""\s+"""), " ").trim()
             val url = pick(atbUrl).takeIf { it.startsWith("/") } ?: return@mapNotNull null
             Product(
-                shop, pick(atbTitle), pick(atbPrice).toDoubleOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null, "https://www.atbmarket.com$url",
-                old = pick(atbOld).toDoubleOrNull(), kilo = pick(atbUnit) == "/кг", brand = pick(atbBrand), image = pick(atbImage).takeIf { it.startsWith("https") }
+                shop, cyrillicOnly(pick(atbTitle)), pick(atbPrice).toDoubleOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null, "https://www.atbmarket.com$url",
+                old = pick(atbOld).toDoubleOrNull(), kilo = pick(atbUnit) == "/кг", available = "catalog-item--not-available" !in a, brand = pick(atbBrand), image = pick(atbImage).takeIf { it.startsWith("https") }
             )
         }
+    }
+
+    private val word = Regex("""\p{L}+""")
+    private const val LATIN = "aceiopxyABCEHIKMOPTXkmt"
+    private const val CYRILLIC = "асеіорхуАВСЕНІКМОРТХкмт"
+    /** Магазины пишут «Кaвa» и «Хлiб» вперемешку с латиницей: на вид то же, а поиск и отбор такое слово теряют. */
+    internal fun cyrillicOnly(s: String): String = word.replace(s) { m ->
+        if (m.value.none { it in '\u0400'..'\u04FF' }) m.value
+        else m.value.map { c -> LATIN.indexOf(c).let { if (it < 0) c else CYRILLIC[it] } }.joinToString("")
     }
 
     private val atbUrl = Regex("""catalog-item__title[\s\S]*?href="([^"]+)"""")
@@ -300,16 +335,17 @@ object Prices {
     // ---------- Фасовка и сравнение ----------
 
     private val pieces = Regex("""(\d+)\s*шт""")
-    private val volume = Regex("""(?:(\d+)\s*[xх×*]\s*)?(\d+(?:[.,]\d+)?)\s*(кг|гр|г|мл|л)(?![а-яіїєґ])""")
+    private val volume = Regex("""(?:(\d+)\s*(?:ф/п|шт\.?|пак[а-я]*\.?)?\s*[xх×*]\s*)?(\d+(?:[.,]\d+)?)\s*(кг|гр|г|мл|л)(?![а-яіїєґ])(?:\s*[xх×*]\s*(\d+))?""")
 
     /** Количество в кг, литрах или десятках; null — если магазин его не указал. */
     internal fun amountOf(text: String, unit: String, dense: Double = 1.0): Double? {
         val t = text.lowercase().replace(Regex("""\s+"""), " ")
         if (unit == "10 шт") return pieces.findAll(t).lastOrNull()?.let { it.groupValues[1].toDouble() / 10 }?.takeIf { it > 0 }
-        val (n, v, u) = volume.find(t)?.destructured ?: return null
+        // Множитель бывает с любой стороны: «30 ф/п x 2 г», «2г*25шт».
+        val (n, v, u, after) = volume.find(t)?.destructured ?: return null
         val mass = u != "мл" && u != "л"
         val base = v.replace(',', '.').toDouble() / if (u == "г" || u == "гр" || u == "мл") 1000 else 1
-        return ((n.toDoubleOrNull() ?: 1.0) * base / if (unit == "л" && mass) dense else 1.0).takeIf { it > 0 }
+        return ((n.toDoubleOrNull() ?: after.toDoubleOrNull() ?: 1.0) * base / if (unit == "л" && mass) dense else 1.0).takeIf { it > 0 }
     }
 
     // «2-5кг» на подгузниках — вес ребёнка, а не товара.
@@ -321,7 +357,7 @@ object Prices {
         return when (anyVolume.find("${p.size} ${p.title}".lowercase())?.groupValues?.get(1)) { null -> "шт"; "мл", "л" -> "л"; else -> "кг" }
     }
 
-    private val multiplied = Regex("""\d\s*[xх×*]\s*\d+(?:[.,]\d+)?\s*(?:кг|г|мл|л)""")
+    private val multiplied = Regex("""\d\s*[xх×*]\s*\d+(?:[.,]\d+)?\s*(?:кг|г|мл|л)|\d\s*(?:кг|г|мл|л)\s*[xх×*]\s*\d""")
     internal fun priced(p: Product, unit: String, dense: Double): Product {
         val one = if (p.kilo || unit == "шт") 1.0
             else p.size.takeIf { it.isNotEmpty() }?.let { amountOf(it, unit, dense) } ?: amountOf(p.title, unit, dense)
@@ -351,7 +387,7 @@ object Prices {
     /** Самое дешёвое за единицу среди обычных фасовок. */
     fun best(g: PriceGroup, shop: Shop, row: PriceRow? = null): Product? = g.shops[shop].orEmpty().filter { p ->
         val amount = p.amount ?: return@filter false
-        if (amount > g.max || p.unit != g.unit || (g.strict && p.lead < 2)) return@filter false
+        if (!p.available || !p.fits || amount > g.max || p.unit != g.unit || (g.strict && p.lead < 2)) return@filter false
         val only = row?.only ?: return@filter true
         val t = PoeAddressRepository.normalize(p.title)
         only.containsMatchIn(t) && !(row.category in kinds && processed.containsMatchIn(t))
@@ -359,13 +395,13 @@ object Prices {
     }.minWithOrNull(compareByDescending<Product> { it.lead }.thenBy { it.per })
 
     /** Одинаковый товар в разных магазинах; сначала с наибольшей разницей в цене. */
-    fun twins(g: PriceGroup): List<List<Product>> = g.all.filter { it.key != null }.groupBy { it.key }.values
+    fun twins(g: PriceGroup): List<List<Product>> = g.all.filter { it.key != null && it.available }.groupBy { it.key }.values
         .map { same -> same.distinctBy { it.shop }.sortedBy { it.price } }.filter { it.size > 1 }
         .sortedByDescending { it.last().price - it.first().price }
 
-    /** Все предложения: сначала то, что искали, и то, что можно сравнить; внутри — по цене за единицу. */
+    /** Все предложения: сначала то, что искали, и то, что можно сравнить, в конце — чего нет в наличии; внутри — по цене за единицу. */
     fun offers(g: PriceGroup, shop: Shop?): List<Product> = g.all.filter { shop == null || it.shop == shop }.sortedWith(
-        compareBy<Product> { (if (it.lead == 1) 4 else 0) + (if (it.unit == g.unit) 0 else 2) + (if (it.amount != null) 0 else 1) }.thenBy { it.per ?: it.price }
+        compareBy<Product> { (if (it.available) 0 else 8) + (if (it.lead == 1 || !it.fits) 4 else 0) + (if (it.unit == g.unit) 0 else 2) + (if (it.amount != null) 0 else 1) }.thenBy { it.per ?: it.price }
     )
 }
 
@@ -384,7 +420,21 @@ internal object GoodsSearch {
     fun stems(q: String, open: Boolean): List<Stem> = clean(q).split(' ').filter { it.length > 1 || it.any(Char::isDigit) }
         .map { w -> Stem((if (w.length > 3) w.replace(tail, "") else w).ifEmpty { w }, open) }
 
-    private fun same(word: String, s: Stem): Boolean = word == s.text || (word.startsWith(s.text) &&
+    private val sounds = mapOf(
+        'а' to "a", 'б' to "b", 'в' to "v", 'г' to "g", 'д' to "d", 'е' to "e", 'ж' to "zh", 'з' to "z", 'и' to "i", 'й' to "i", 'к' to "k", 'л' to "l",
+        'м' to "m", 'н' to "n", 'о' to "o", 'п' to "p", 'р' to "r", 'с' to "s", 'т' to "t", 'у' to "u", 'ф' to "f", 'х' to "h", 'ц' to "ts", 'ч' to "ch",
+        'ш' to "sh", 'щ' to "sch", 'ы' to "i", 'ь' to "", 'ю' to "iu", 'я' to "ia"
+    )
+    private val twice = Regex("(.)\\1+")
+    /** Как слово звучит — одинаково для «ліптон» и Lipton, «нескафе» и Nescafe. */
+    fun sound(w: String): String = w.map { sounds[it] ?: it.toString() }.joinToString("")
+        .replace("ph", "f").replace("ch", "+").replace("ck", "k").replace('c', 'k').replace('q', 'k').replace('w', 'v').replace('y', 'i').replace("+", "ch").replace(twice, "$1")
+
+    private fun same(word: String, s: Stem): Boolean = plain(word, s) ||
+        // Марка, набранная другой азбукой.
+        (s.text.length > 3 && latin.containsMatchIn(word) != latin.containsMatchIn(s.text) && sound(word).startsWith(sound(s.text)))
+
+    private fun plain(word: String, s: Stem): Boolean = word == s.text || (word.startsWith(s.text) &&
         (s.open || s.text.length > 4 || latin.containsMatchIn(s.text) || ending.matches(word.substring(s.text.length))))
 
     /** 0 — не то; 1 — упомянут; 2 — слова в начале названия или это марка; 3 — с них название начинается. */
@@ -404,7 +454,7 @@ internal object GoodsSearch {
     /** Разделы АТБ по словам запроса; для марок ([others]) — по тому, чем этот товар является в других магазинах. */
     fun atbSections(q: String, others: List<Product>? = null): List<String> {
         val direct = lookup(clean(q).split(' '))
-        if (direct.isNotEmpty() || others == null) return direct.take(3)
+        if (direct.isNotEmpty() || others == null) return direct.take(5)
         return others.take(40).flatMap { lookup(clean(it.title).split(' ').take(2)) }.groupingBy { it }.eachCount()
             .entries.sortedByDescending { it.value }.take(2).map { it.key }
     }
