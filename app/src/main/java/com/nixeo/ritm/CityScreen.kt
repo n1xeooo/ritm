@@ -23,9 +23,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
-import androidx.compose.ui.semantics.role
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.ui.unit.em
@@ -49,7 +47,6 @@ import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.runtime.remember
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -139,7 +136,6 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
 fun CityScreen(
     vm: RitmViewModel,
     onOpenShelterMap: (locate: Boolean) -> Unit,
-    onOpenCinema: () -> Unit,
     onOpenTransport: () -> Unit,
     onOpenService: (CityService) -> Unit,
 ) {
@@ -161,66 +157,8 @@ fun CityScreen(
                     "services" -> ServicesCard(onOpenService)
                     "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
                     "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
-                    "cinema" -> CinemaSummaryCard(days = vm.cinema, failed = vm.cinemaFailed, onOpen = onOpenCinema, lang = lang)
                 }
             }
-        }
-    }
-}
-
-/** Компактная карточка кино: сколько фильмов сегодня и ближайший сеанс. Нажатие открывает окно с расписанием. */
-@Composable
-private fun CinemaSummaryCard(
-    days: Map<String, List<CinemaMovie>>,
-    failed: Boolean,
-    onOpen: () -> Unit,
-    lang: AppLanguage
-) {
-    val c = LocalRitmColors.current
-    val todayKey = LocalDate.now(KYIV_ZONE).toString()
-    val today = days[todayKey].orEmpty()
-    val now = LocalTime.now(KYIV_ZONE)
-    val next = today
-        .flatMap { movie -> movie.sessions.map { movie to it } }
-        .mapNotNull { (movie, session) ->
-            runCatching { LocalTime.parse(session.time.padStart(5, '0')) }.getOrNull()
-                ?.takeIf { it.isAfter(now) }
-                ?.let { Triple(it, session.time, movie.title) }
-        }
-        .minByOrNull { it.first }
-
-    GlassCard(
-        Modifier
-            .fillMaxWidth()
-            .livePress(RoundedCornerShape(24.dp), onOpen, rim = false)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                SectionHeader(RitmIcon.FILM, lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
-                Spacer(Modifier.height(6.dp))
-                val headline = when {
-                    days.isEmpty() && failed -> lang.tr("Расписание недоступно", "Розклад недоступний", "Schedule unavailable", "Programm nicht verfügbar", "上映情報を取得できません", "المواعيد غير متاحة", "הלוח אינו זמין")
-                    days.isEmpty() -> lang.tr("Загружаю расписание…", "Завантажую розклад…", "Loading showtimes…", "Programm wird geladen…", "上映情報を読み込み中…", "جارٍ تحميل المواعيد…", "טוען הקרנות…")
-                    today.isEmpty() -> lang.tr("Сегодня сеансов нет", "Сьогодні сеансів немає", "No showtimes today", "Heute keine Vorstellungen", "今日の上映はありません", "لا عروض اليوم", "אין הקרנות היום")
-                    else -> lang.tr("Сегодня фильмов: ${today.size}", "Сьогодні фільмів: ${today.size}", "Films today: ${today.size}", "Filme heute: ${today.size}", "今日の映画: ${today.size}", "أفلام اليوم: ${today.size}", "סרטים היום: ${today.size}")
-                }
-                Text(headline, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                val detail = when {
-                    next != null -> (lang.tr("Ближайший: ", "Найближчий: ", "Next: ", "Nächste: ", "次回: ", "الأقرب: ", "הקרוב: ")) + "${next.second} · ${next.third}"
-                    today.isNotEmpty() -> lang.tr("На сегодня сеансы закончились", "На сьогодні сеанси закінчились", "No more showtimes today", "Heute keine Vorstellungen mehr", "今日の上映は終了しました", "انتهت عروض اليوم", "ההקרנות להיום הסתיימו")
-                    else -> null
-                }
-                if (detail != null) {
-                    Text(detail, color = c.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-            }
-            Spacer(Modifier.width(8.dp))
-            RitmIconView(
-                RitmIcon.CHEVRON_DOWN,
-                c.accent,
-                Modifier.size(20.dp).rotate(-90f),
-                contentDescription = lang.tr("Открыть расписание", "Відкрити розклад", "Open showtimes", "Programm öffnen", "上映情報を開く", "فتح المواعيد", "פתיחת הלוח")
-            )
         }
     }
 }

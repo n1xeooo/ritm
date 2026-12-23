@@ -387,7 +387,6 @@ class MainActivity : ComponentActivity() {
                                 1 -> CityScreen(
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
-                                    onOpenCinema = { showCinema = true },
                                     onOpenTransport = { showTransport = true },
                                     onOpenService = { service = it }
                                 )

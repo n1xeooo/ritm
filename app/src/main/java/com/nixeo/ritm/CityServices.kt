@@ -76,9 +76,9 @@ fun EventsScreen(onOpenCinema: () -> Unit) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
             item(key = "kinds") {
                 ChipScroll {
+                    Chip(lang.tr("Кино", "Кіно"), false, onOpenCinema)
                     Chip(lang.tr("Всё", "Усе"), kind == null, { kind = null })
                     EventKind.entries.filter { k -> upcoming.any { it.kind == k } }.forEach { k -> Chip(lang.tr(k.ru, k.uk), kind == k, { kind = k }) }
-                    Chip(lang.tr("Кино", "Кіно"), false, onOpenCinema)
                 }
             }
             when {

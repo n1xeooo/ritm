@@ -6,10 +6,10 @@ import org.junit.Test
 class CardOrderTest {
     @Test
     fun normalizeKeepsSavedOrderAndAddsMissing() {
-        // «cinema» и неизвестная «old» не сохранены/лишние: неизвестное выкидывается, недостающее — в конец.
-        val saved = listOf("transport", "old", "alert", "transport")
+        // «services» и «grid» не сохранены, «old» и убранная «cinema» — лишние: неизвестное выкидывается, недостающее — в конец.
+        val saved = listOf("transport", "old", "cinema", "alert", "transport")
         assertEquals(
-            listOf("transport", "alert", "services", "grid", "cinema"),
+            listOf("transport", "alert", "services", "grid"),
             CardOrder.normalize(OrderArea.CITY, saved)
         )
         assertEquals(OrderArea.NOW.defaults, CardOrder.normalize(OrderArea.NOW, emptyList()))

@@ -55,7 +55,7 @@ import kotlin.math.roundToInt
 /** Где переставляются плитки: карточки главной, карточки «Міста» и квадраты «Полтава зараз». */
 enum class OrderArea(val prefKey: String, val defaults: List<String>) {
     HOME("order_home", listOf("hero", "city_now", "currency")),
-    CITY("order_city", listOf("alert", "services", "grid", "transport", "cinema")),
+    CITY("order_city", listOf("alert", "services", "grid", "transport")),
     NOW("order_now", listOf("weather", "air", "alert", "transport"));
 
     fun title(lang: AppLanguage): String = when (this) {
@@ -75,9 +75,8 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
             "services" -> lang.tr("Город под рукой", "Місто під рукою")
             "grid" -> lang.tr("Укрэнерго", "Укренерго")
             "places" -> lang.tr("Свет в моих местах", "Світло в моїх місцях")
-            "transport" -> lang.tr("Транспорт", "Транспорт")
             "shelters" -> lang.tr("Укрытия", "Укриття")
-            else -> lang.tr("Кино", "Кіно")
+            else -> lang.tr("Транспорт", "Транспорт")
         }
         NOW -> when (id) {
             "weather" -> lang.tr("Погода", "Погода")
@@ -96,7 +95,6 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
         "grid" -> RitmIcon.BULB
         "transport" -> RitmIcon.BUS
         "shelters" -> RitmIcon.HOUSE
-        "cinema" -> RitmIcon.FILM
         "weather" -> RitmIcon.MOON
         "air" -> RitmIcon.DROP
         else -> RitmIcon.STAR
