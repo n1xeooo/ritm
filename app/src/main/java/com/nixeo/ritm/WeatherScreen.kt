@@ -364,7 +364,7 @@ fun WeatherGlyph(code: Int, day: Boolean, modifier: Modifier) {
     val sun = Color(0xFFF5A524)
     val moon = if (c.light) Color(0xFF6C7FB8) else Color(0xFFCBD5F5)
     val label = WeatherRepository.describe(code, lang)
-    Canvas(modifier.semantics { contentDescription = label }) {
+    Box(modifier.semantics { contentDescription = label }.drawAsPicture {
         val k = size.minDimension / 24f
         scale(k, k, Offset.Zero) {
             when (code) {
@@ -394,7 +394,7 @@ fun WeatherGlyph(code: Int, day: Boolean, modifier: Modifier) {
                 else -> cloudShape(cloud, 0f)
             }
         }
-    }
+    })
 }
 
 private fun DrawScope.sunShape(color: Color, x: Float, y: Float, r: Float) {

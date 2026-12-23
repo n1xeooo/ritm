@@ -21,11 +21,15 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.Canvas
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.drawscope.CanvasDrawScope
+import kotlin.math.ceil
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
@@ -97,15 +101,27 @@ fun RitmIconView(
         modifier
     }
     Box(
-        // Контуры строятся при каждой отрисовке (это дёшево): закэшированные Path рендер иногда
-        // «терял» после сворачивания — оставалась одна заливка без линий.
-        semanticsMod.drawBehind {
+        semanticsMod.drawAsPicture {
             val k = size.width / 24f
             scale(k, pivot = Offset.Zero) {
                 drawRitmIcon(icon, color, buildIconPaths(icon))
             }
         }
     )
+}
+
+/**
+ * Рисует значок в свою картинку и показывает её. Тонкие контуры рендер Android держит в общем кэше
+ * видеопамяти, и когда кэш сбивался (например, эмулятор открыли из сохранённого состояния),
+ * от значков оставалась одна заливка без линий. Картинка от этого кэша не зависит.
+ */
+internal fun Modifier.drawAsPicture(draw: DrawScope.() -> Unit): Modifier = drawWithCache {
+    val w = ceil(size.width).toInt()
+    val h = ceil(size.height).toInt()
+    if (w <= 0 || h <= 0) return@drawWithCache onDrawBehind {}
+    val picture = ImageBitmap(w, h)
+    CanvasDrawScope().draw(this, layoutDirection, Canvas(picture), size, draw)
+    onDrawBehind { drawImage(picture) }
 }
 
 @Composable
