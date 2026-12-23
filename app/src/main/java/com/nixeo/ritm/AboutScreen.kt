@@ -77,8 +77,25 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
         ),
         DataSource(
             t("Новости Полтавы", "Новини Полтави", "Poltava news", "Nachrichten aus Poltawa", "ポルタヴァのニュース", "أخبار بولتافا", "חדשות פולטבה"),
-            t("Суспільне Полтава · UKR.NET", "Суспільне Полтава · UKR.NET", "Suspilne Poltava · UKR.NET", "Suspilne Poltawa · UKR.NET", "Suspilne Poltava · UKR.NET", "Suspilne Poltava · UKR.NET", "Suspilne Poltava · UKR.NET"),
+            t("Суспільне · Коло · Полтавська хвиля · 0532.ua · UKR.NET", "Суспільне · Коло · Полтавська хвиля · 0532.ua · UKR.NET", "Suspilne Poltava · UKR.NET", "Suspilne Poltawa · UKR.NET", "Suspilne Poltava · UKR.NET", "Suspilne Poltava · UKR.NET", "Suspilne Poltava · UKR.NET"),
             "https://suspilne.media/poltava/"
+        ),
+        DataSource(
+            lang.tr("Цены в магазинах", "Ціни в магазинах"),
+            "«Сільпо» · АТБ · METRO (zakaz.ua)",
+            "https://silpo.ua",
+            lang.tr("Онлайн-каталоги магазинов, раз в час. Слова поиска отправляются «Сільпо» и METRO.", "Онлайн-каталоги магазинів, раз на годину. Слова пошуку надсилаються «Сільпо» та METRO.")
+        ),
+        DataSource(
+            lang.tr("Афиша", "Афіша"),
+            "Concert.ua · Karabas · Internet-bilet",
+            "https://poltava.internet-bilet.ua/"
+        ),
+        DataSource(
+            lang.tr("Заведения города", "Заклади міста"),
+            "© OpenStreetMap (ODbL)",
+            "https://www.openstreetmap.org/copyright",
+            lang.tr("Аптеки, больницы, почта и другие, список от 23.12.2026.", "Аптеки, лікарні, пошта та інші, список від 23.12.2026.")
         ),
         DataSource(
             t("Афиша кино", "Афіша кіно", "Cinema listings", "Kinoprogramm", "映画の上映情報", "مواعيد السينما", "לוח הקרנות"),

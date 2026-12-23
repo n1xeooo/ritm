@@ -54,27 +54,47 @@ object PoeSchedule {
     /** Почему сайт не отдал график в последний раз (для диагностики в настройках); null — всё в порядке. */
     @Volatile var lastError: String? = null
 
+    /** HTML-таблица на дату; исключение, если сайт не ответил. */
+    private fun request(date: LocalDate): String {
+        val payload = JSONObject().put("date_in", date.format(dateFormat)).toString()
+        val conn = (URL(URL_GPV).openConnection() as HttpURLConnection).apply {
+            connectTimeout = 8_000
+            readTimeout = 20_000
+            requestMethod = "POST"
+            doOutput = true
+            setRequestProperty("User-Agent", "RitmApp/1.0 (Android)")
+            setRequestProperty("X-Requested-With", "XMLHttpRequest")
+            setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
+        }
+        try {
+            conn.outputStream.use { it.write(("seldate=" + URLEncoder.encode(payload, "UTF-8")).toByteArray()) }
+            val code = conn.responseCode
+            if (code !in 200..299) throw java.io.IOException("HTTP $code")
+            return conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        } finally {
+            conn.disconnect()
+        }
+    }
+
+    /** Прошедший день для статистики: мимо кэша и диагностики. null — графика нет, исключение — сайт не ответил. */
+    suspend fun archive(date: LocalDate): Day? = withContext(Dispatchers.IO) {
+        val html = request(date)
+        if (isFor(html, date)) parse(html, date) else null
+    }
+
+    private val months = listOf("січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня")
+    private val statedRx = Regex("""(\d{1,2})\s+(""" + months.joinToString("|") + """)\s+(\d{4})""")
+
+    /** Сайт мог отдать таблицу за другую дату — тогда это не наш график. */
+    internal fun isFor(html: String, date: LocalDate): Boolean {
+        val (d, m, y) = statedRx.find(html)?.destructured ?: return true
+        return d.toInt() == date.dayOfMonth && months.indexOf(m) + 1 == date.monthValue && y.toInt() == date.year
+    }
+
     private suspend fun fetch(date: LocalDate): Day? = withContext(Dispatchers.IO) {
         runCatching {
-            val payload = JSONObject().put("date_in", date.format(dateFormat)).toString()
-            val conn = (URL(URL_GPV).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8_000
-                readTimeout = 20_000
-                requestMethod = "POST"
-                doOutput = true
-                setRequestProperty("User-Agent", "RitmApp/1.0 (Android)")
-                setRequestProperty("X-Requested-With", "XMLHttpRequest")
-                setRequestProperty("Content-Type", "application/x-www-form-urlencoded; charset=UTF-8")
-            }
-            try {
-                conn.outputStream.use { it.write(("seldate=" + URLEncoder.encode(payload, "UTF-8")).toByteArray()) }
-                val code = conn.responseCode
-                if (code !in 200..299) { lastError = "HTTP $code"; return@runCatching null }
-                val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                parse(body, date).also { if (it == null && date == LocalDate.now(KYIV_ZONE)) lastError = "порожня відповідь (${body.length} Б)" else if (it != null) lastError = null }
-            } finally {
-                conn.disconnect()
-            }
+            val body = request(date)
+            parse(body, date).also { if (it == null && date == LocalDate.now(KYIV_ZONE)) lastError = "порожня відповідь (${body.length} Б)" else if (it != null) lastError = null }
         }.onFailure { lastError = it.javaClass.simpleName + (it.message?.let { m -> ": " + m.take(80) } ?: "") }.getOrNull()
     }
 

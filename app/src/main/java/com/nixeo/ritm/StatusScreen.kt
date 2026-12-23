@@ -117,6 +117,7 @@ fun StatusScreen(
     news: List<NewsItem> = emptyList(),
     newsLoading: Boolean = false,
     onOpenArticle: (NewsItem) -> Unit = {},
+    onOpenAllNews: () -> Unit = {},
     currencyText: String? = null,
     cityNow: (@Composable () -> Unit)? = null,
     homeOrder: List<String> = OrderArea.HOME.defaults,
@@ -481,7 +482,7 @@ fun StatusScreen(
                     "city_now" -> if (cityNow != null) item(key = "city_now") { cityNow() }
                     "currency" -> if (currencyText != null) item(key = "currency") { CurrencyLine(currencyText) }
                     "news" -> item(key = "news") {
-                        NewsBlock(items = news, loading = newsLoading, nowMs = nowMinuteMs, onOpen = onOpenArticle)
+                        NewsBlock(items = news, loading = newsLoading, nowMs = nowMinuteMs, onOpen = onOpenArticle, onOpenAll = onOpenAllNews)
                     }
                 }
             }

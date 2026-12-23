@@ -68,7 +68,8 @@ fun ScheduleScreen(
     compareLoading: String? = null,
     onLoadCompare: (String, LocalDate) -> Unit = { _, _ -> },
     /** «Світло в моїх місцях» — показывается после графика (на экране «Світло»). */
-    placesCard: (@Composable () -> Unit)? = null
+    placesCard: (@Composable () -> Unit)? = null,
+    onOpenStats: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -277,6 +278,9 @@ fun ScheduleScreen(
                 item(key = "weekly_stats") {
                     WeeklyStatsCard(weeklyStats)
                 }
+            }
+            item(key = "more_stats") {
+                Chip(strings.lang.tr("Статистика за 7, 14 и 30 дней", "Статистика за 7, 14 і 30 днів"), true, onOpenStats, Modifier.fillMaxWidth())
             }
         }
     }

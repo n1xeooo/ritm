@@ -141,6 +141,7 @@ fun CityScreen(
     onOpenShelterMap: (locate: Boolean) -> Unit,
     onOpenCinema: () -> Unit,
     onOpenTransport: () -> Unit,
+    onOpenService: (CityService) -> Unit,
 ) {
     val lang = LocalRitmStrings.current.lang
     Column(
@@ -157,6 +158,7 @@ fun CityScreen(
                         state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) },
                         shelters = vm.shelters, onOpenShelterMap = { onOpenShelterMap(false) }
                     )
+                    "services" -> ServicesCard(onOpenService)
                     "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
                     "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
                     "cinema" -> CinemaSummaryCard(days = vm.cinema, failed = vm.cinemaFailed, onOpen = onOpenCinema, lang = lang)

@@ -201,6 +201,8 @@ class MainActivity : ComponentActivity() {
             var showAddressFinder by remember { mutableStateOf(false) }
             var showAbout by remember { mutableStateOf(false) }
             var showGames by rememberSaveable { mutableStateOf(false) }
+            // Открытый городской раздел: цены, афиша, новости, справочник, статистика.
+            var service by rememberSaveable { mutableStateOf<CityService?>(null) }
             var openGame by remember { mutableStateOf<MiniGame?>(null) }
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
@@ -344,6 +346,7 @@ class MainActivity : ComponentActivity() {
                                     news = vm.news,
                                     newsLoading = vm.newsLoading,
                                     onOpenArticle = { openArticle = it },
+                                    onOpenAllNews = { service = CityService.NEWS },
                                     currencyText = vm.currencyText,
                                     batteryHint = vm.batteryHint,
                                     onFixBattery = { BatteryOptimization.openSettings(context) },
@@ -379,7 +382,8 @@ class MainActivity : ComponentActivity() {
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
                                     onOpenCinema = { showCinema = true },
-                                    onOpenTransport = { showTransport = true }
+                                    onOpenTransport = { showTransport = true },
+                                    onOpenService = { service = it }
                                 )
                                 else -> SettingsScreen(
                                     vm = vm,
@@ -434,7 +438,8 @@ class MainActivity : ComponentActivity() {
                                     val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
                                     shareScheduleText(context, shareTitle, text)
                                 },
-                                placesCard = { PlacesCard(vm = vm) }
+                                placesCard = { PlacesCard(vm = vm) },
+                                onOpenStats = { service = CityService.STATS }
                             )
                         }
                     }
@@ -450,6 +455,28 @@ class MainActivity : ComponentActivity() {
                     ) {
                         FullScreenPage(title = openGame.title(strings.lang), onBack = closeGames) {
                             GamesScreen(openGame) { openGame = it }
+                        }
+                    }
+
+                    // Городской раздел — поверх графика (статистика открывается и из него).
+                    BackHandler(enabled = service != null) { service = null }
+                    AnimatedVisibility(
+                        visible = service != null,
+                        modifier = Modifier.fillMaxSize(),
+                        enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 10 },
+                        exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
+                    ) {
+                        // Пока экран уезжает, показываем последний открытый раздел.
+                        var last by remember { mutableStateOf(CityService.PRICES) }
+                        service?.let { last = it }
+                        FullScreenPage(title = last.title(strings.lang), onBack = { service = null }) {
+                            when (last) {
+                                CityService.PRICES -> PricesScreen()
+                                CityService.EVENTS -> EventsScreen(onOpenCinema = { showCinema = true })
+                                CityService.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
+                                CityService.DIRECTORY -> DirectoryScreen()
+                                CityService.STATS -> LightStatsScreen(vm.queue, currentPlaceLabel)
+                            }
                         }
                     }
 

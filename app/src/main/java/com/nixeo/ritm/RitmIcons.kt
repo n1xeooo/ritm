@@ -70,7 +70,11 @@ enum class RitmIcon {
     GRID,
     PENCIL,
     FILM,
-    GAMEPAD
+    GAMEPAD,
+    CART,
+    TICKET,
+    PHONE,
+    NEWS
 }
 
 private class IconPaths(
@@ -670,6 +674,52 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
             drawLine(color, Offset(5.6f, 11.6f), Offset(9.2f, 11.6f), strokeWidth = 1.85f, cap = StrokeCap.Round)
             drawCircle(color, radius = 1.15f, center = Offset(16.2f, 10.4f))
             drawCircle(color, radius = 1.15f, center = Offset(18.0f, 12.8f))
+        }
+
+        // Тележка — цены в магазинах.
+        RitmIcon.CART -> {
+            val body = Path().apply { moveTo(6.2f, 7.2f); lineTo(20.4f, 7.2f); lineTo(18.6f, 14.8f); lineTo(7.8f, 14.8f); close() }
+            drawPath(body, softTint)
+            drawPath(body, color, style = st)
+            drawLine(color, Offset(2.8f, 4.2f), Offset(5.4f, 4.2f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+            drawLine(color, Offset(5.4f, 4.2f), Offset(6.2f, 7.2f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+            drawCircle(color, radius = 1.5f, center = Offset(9.2f, 18.8f))
+            drawCircle(color, radius = 1.5f, center = Offset(17.0f, 18.8f))
+        }
+
+        // Билет — афиша.
+        RitmIcon.TICKET -> {
+            val body = Path().apply {
+                moveTo(3.4f, 6.4f); lineTo(20.6f, 6.4f); lineTo(20.6f, 9.8f)
+                cubicTo(18.2f, 10.2f, 18.2f, 13.8f, 20.6f, 14.2f); lineTo(20.6f, 17.6f); lineTo(3.4f, 17.6f); lineTo(3.4f, 14.2f)
+                cubicTo(5.8f, 13.8f, 5.8f, 10.2f, 3.4f, 9.8f); close()
+            }
+            drawPath(body, softTint)
+            drawPath(body, color, style = st)
+            listOf(9f, 12f, 15f).forEach { drawCircle(color, radius = 0.9f, center = Offset(14.4f, it)) }
+        }
+
+        // Трубка — телефоны служб.
+        RitmIcon.PHONE -> {
+            val body = Path().apply {
+                moveTo(7.4f, 3.8f); lineTo(9.8f, 8.6f); lineTo(7.8f, 10.4f)
+                cubicTo(9.0f, 13.0f, 11.0f, 15.0f, 13.6f, 16.2f); lineTo(15.4f, 14.2f); lineTo(20.2f, 16.6f)
+                cubicTo(20.0f, 19.0f, 18.4f, 20.4f, 16.4f, 20.2f)
+                cubicTo(9.6f, 19.4f, 4.6f, 14.4f, 3.8f, 7.6f)
+                cubicTo(3.6f, 5.6f, 5.0f, 4.0f, 7.4f, 3.8f); close()
+            }
+            drawPath(body, softTint)
+            drawPath(body, color, style = st)
+        }
+
+        // Газета — новости.
+        RitmIcon.NEWS -> {
+            drawRoundRect(softTint, Offset(3.6f, 4.4f), Size(16.8f, 15.2f), CornerRadius(2.4f, 2.4f))
+            drawRoundRect(color, Offset(3.6f, 4.4f), Size(16.8f, 15.2f), CornerRadius(2.4f, 2.4f), style = st)
+            drawRoundRect(color, Offset(6.8f, 8.0f), Size(4.2f, 4.2f), CornerRadius(0.8f, 0.8f), style = st)
+            drawLine(color, Offset(13.8f, 8.4f), Offset(17.2f, 8.4f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+            drawLine(color, Offset(13.8f, 11.8f), Offset(17.2f, 11.8f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+            drawLine(color, Offset(6.8f, 15.8f), Offset(17.2f, 15.8f), strokeWidth = 1.7f, cap = StrokeCap.Round)
         }
 
         // Хлопушка — кино.

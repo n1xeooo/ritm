@@ -51,7 +51,9 @@ fun NewsBlock(
     items: List<NewsItem>,
     loading: Boolean,
     nowMs: Long,
-    onOpen: (NewsItem) -> Unit
+    onOpen: (NewsItem) -> Unit,
+    /** Полная лента с рубриками и поиском. */
+    onOpenAll: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
@@ -76,6 +78,8 @@ fun NewsBlock(
                 }
             }
         }
+        Spacer(Modifier.height(10.dp))
+        Chip(lang.tr("Все новости", "Усі новини"), true, onOpenAll, Modifier.fillMaxWidth())
     }
 }
 
