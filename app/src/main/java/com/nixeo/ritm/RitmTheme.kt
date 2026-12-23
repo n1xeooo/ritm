@@ -7,7 +7,6 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
@@ -18,7 +17,6 @@ import androidx.compose.runtime.ReadOnlyComposable
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
@@ -26,73 +24,20 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.lerp
-import androidx.compose.ui.graphics.SolidColor
-import androidx.compose.ui.graphics.compositeOver
-import androidx.compose.ui.graphics.luminance
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-
-
-/*
- * Дизайн «Talkie» (behance: Talkie — Language Learning app): светлый пастельный фон, плоские цветные карточки
- * без рамок и свечения, крупный жирный шрифт, оливковые кнопки, коралловый акцент и живой персонаж-огонёк
- * (`SparkBuddy`), который меняет настроение вместе со светом.
- */
-
-/** Акцентные цвета. [lightColor] — вариант для светлой темы (насыщеннее), [color] — для тёмной. */
-enum class AccentPreset(val title: String, val color: Color, val lightColor: Color) {
-    // Индексы сохранены (хранятся в настройках).
-    CYAN("Кораловий", Color(0xFFFF7A66), Color(0xFFF0553F)),
-    AMBER("Помаранчевий", Color(0xFFFF9F4D), Color(0xFFE5720F)),
-    EMERALD("Зелений", Color(0xFF6CCB86), Color(0xFF2E9A55)),
-    PINK("Лавандовий", Color(0xFF9D92FF), Color(0xFF5B4FE0)),
-    ORANGE("Жовтий", Color(0xFFFFD25A), Color(0xFFC08F00))
-}
 
 /**
- * Пастельные карточки Talkie. [bg] — заливка в светлой теме, [bg2] — «чернила» тона (значки, полоски, акценты),
- * [darkBg] — заливка в тёмной теме. Имена BLUE/SALMON/LIME/LAVENDER остались от прежних дизайнов:
- * BLUE — небесная, SALMON — коралловая (тревога), LIME — салатовая (свет есть), LAVENDER — лавандовая,
- * SUN — жёлтая («возможно»), INK — тёмно-оливковая с белым текстом.
+ * Акцентные цвета. [lightColor] — вариант для светлой темы: тот же оттенок, но насыщеннее и темнее,
+ * чтобы текст и обводки читались на белом (а не просто затемнение до «грязного» цвета).
  */
-enum class CardTone(val bg: Color, val bg2: Color, val darkBg: Color) {
-    PLAIN(Color.Unspecified, Color.Unspecified, Color.Unspecified),
-    BLUE(Color(0xFFDCEFF7), Color(0xFF2A8DB8), Color(0xFF1C3038)),
-    SALMON(Color(0xFFFFE2DA), Color(0xFFF0553F), Color(0xFF3A2420)),
-    LIME(Color(0xFFE6F3CE), Color(0xFF4F9A2E), Color(0xFF26301B)),
-    LAVENDER(Color(0xFFE8E5FA), Color(0xFF5B4FE0), Color(0xFF27253C)),
-    SUN(Color(0xFFFFF0BF), Color(0xFFC08F00), Color(0xFF3A3218)),
-    INK(Color(0xFF4E5649), Color(0xFFDDE5D2), Color(0xFF4E5649));
-
-    /** Заливка для мест, где нужна одна кисть (значки, кнопки): цвет «чернил» тона. */
-    val brush: Brush get() = SolidColor(bg2)
-
-    /** Совместимость со старыми вызовами: цвет текста в такой карточке. */
-    val on: Color get() = if (this == INK) Color.White else TalkieInk
+enum class AccentPreset(val title: String, val color: Color, val lightColor: Color) {
+    CYAN("Неон", Color(0xFF38BDF8), Color(0xFF0284C7)),
+    AMBER("Янтарь", Color(0xFFF59E0B), Color(0xFFD97706)),
+    EMERALD("Изумруд", Color(0xFF34D399), Color(0xFF059669)),
+    PINK("Розовый", Color(0xFFF472B6), Color(0xFFDB2777)),
+    ORANGE("Оранжевый", Color(0xFFFB923C), Color(0xFFEA580C))
 }
-
-/** Почти чёрный с оливковым оттенком — основной текст Talkie. */
-val TalkieInk = Color(0xFF1F231D)
-/** Оливковый — кнопки «Let's start / Continue». */
-val TalkieOlive = Color(0xFF4E5649)
-/** Коралловый — цвет персонажа и главный акцент. */
-val TalkieCoral = Color(0xFFFF6A55)
-
-/** Старые имена цветов, на которые ссылаются экраны. */
-val InkDark = TalkieInk
-val EnergyGreen = Color(0xFF3FA25C)
-val EnergyAmber = Color(0xFFF0A21B)
-val EnergyCoral = TalkieCoral
-val EnergyYellow = Color(0xFFF2B51B)
-val EnergyMint = Color(0xFFE6F3CE)
-
-/** Раньше — свечение снизу карточки; в плоском дизайне Talkie ничего не рисует. */
-@Suppress("UNUSED_PARAMETER", "UnusedReceiverParameter")
-fun androidx.compose.ui.graphics.drawscope.DrawScope.drawBottomGlow(color: Color, strength: Float = 0.5f) {}
 
 data class RitmThemeColors(
     val amoled: Boolean,
@@ -103,52 +48,25 @@ data class RitmThemeColors(
     val danger: Color,
     val warning: Color,
     val ok: Color,
-    /** Светлая тема. */
-    val light: Boolean = true,
-    /** Фон экрана (одним цветом). */
-    val background: Color = Color(0xFFF3F4EE),
-    /** Обычная карточка. */
-    val surface: Color = Color.White,
-    /** Вложенные плашки и чипы внутри карточки. */
-    val surfaceAlt: Color = Color(0xFFECEEE6),
-    /** Кнопки (оливковые в Talkie) и текст на них. */
-    val button: Color = TalkieOlive,
-    val onButton: Color = Color.White,
-    /** Внутри цветной карточки (тон не PLAIN) — цвета уже подменены под тон. */
-    val tone: CardTone = CardTone.PLAIN
+    /** Светлая тема. По умолчанию выключена. */
+    val light: Boolean = false
 ) {
-    /** Текст и значки на кнопках цвета акцента: тёмный на светлом акценте и наоборот. */
-    val onAccent: Color get() = if (accent.luminance() > 0.55f) TalkieInk else Color.White
+    /** Текст и значки на кнопках цвета акцента: в светлой теме акцент затемнён, поэтому белый. */
+    val onAccent: Color get() = if (light) Color.White else Color.Black
 
-    /** Палитра для содержимого пастельной карточки. */
-    fun forTone(t: CardTone): RitmThemeColors {
-        if (t == CardTone.PLAIN) return this
-        if (t == CardTone.INK) {
-            return copy(
-                textPrimary = Color.White, textSecondary = Color.White.copy(alpha = 0.7f),
-                accent = Color(0xFFDDE5D2), ok = Color(0xFFA8E07E), danger = Color(0xFFFF9C8C), warning = Color(0xFFFFD66B),
-                light = false, surface = t.bg, surfaceAlt = Color.White.copy(alpha = 0.12f).compositeOver(t.bg),
-                button = Color.White, onButton = TalkieInk, tone = t
-            )
-        }
-        val fill = if (light) t.bg else t.darkBg
-        return copy(
-            textSecondary = if (light) lerp(textSecondary, t.bg2, 0.25f) else textSecondary,
-            accent = if (light) t.bg2 else lerp(t.bg2, Color.White, 0.35f),
-            surface = fill,
-            surfaceAlt = if (light) Color.White.copy(alpha = 0.65f).compositeOver(fill) else Color.White.copy(alpha = 0.08f).compositeOver(fill),
-            tone = t
-        )
-    }
-
-    /** Приглушённый цвет состояния (прошедшая часть дня). */
+    /**
+     * Приглушённый вариант цвета состояния (прошедшая часть дня).
+     * В тёмной теме — полупрозрачный; в светлой прозрачность даёт «пастель», поэтому
+     * цвет смешивается с нейтральным серым и остаётся непрозрачным.
+     */
     fun muted(color: Color): Color =
-        if (light) lerp(color, surface, 0.72f) else color.copy(alpha = color.alpha * 0.32f)
-
-    /** Кисть для крупных чисел — в Talkie они сплошные, цвета текста. */
-    val numberBrush: Brush get() = SolidColor(textPrimary)
+        if (light) lerp(color, Color(0xFFD5DBE3), 0.84f) else color.copy(alpha = 0.35f)
 }
 
+/**
+ * Палитра приложения. [light] — светлая тема (стекло на светлом фоне),
+ * иначе тёмная: AMOLED-чёрный или стеклянный в зависимости от [amoled].
+ */
 /** Тема: как в системе (по умолчанию), всегда светлая или всегда тёмная. */
 enum class ThemeMode { SYSTEM, LIGHT, DARK }
 
@@ -159,54 +77,40 @@ fun ThemeMode.isLight(systemDark: Boolean): Boolean = when (this) {
     ThemeMode.SYSTEM -> !systemDark
 }
 
-
-
-/**
- * Палитра Talkie. Светлая: пастельно-оливковый фон, белые карточки, тёмный текст, оливковые кнопки.
- * Тёмная: тёплый графит с оливковым оттенком и те же пастельные тона, только приглушённые.
- * Свет есть — зелёный, нет — коралловый, «возможно» — жёлтый.
- */
-fun buildRitmColors(amoled: Boolean, accentIndex: Int, light: Boolean = true): RitmThemeColors {
+fun buildRitmColors(amoled: Boolean, accentIndex: Int, light: Boolean = false): RitmThemeColors {
     val preset = AccentPreset.entries.getOrElse(accentIndex) { AccentPreset.CYAN }
     if (light) {
-        val bg = Color(0xFFF3F4EE)
         return RitmThemeColors(
             amoled = false,
-            bgBrush = SolidColor(bg),
-            textPrimary = TalkieInk,
-            textSecondary = Color(0xFF6E7468),
+            bgBrush = Brush.verticalGradient(listOf(Color(0xFFEAF4FF), Color(0xFFD3E7FA), Color(0xFFF5F9FE))),
+            textPrimary = Color(0xFF0B1B2E),
+            textSecondary = Color(0xFF4A5F78),
             accent = preset.lightColor,
-            danger = Color(0xFFE8503B),
-            warning = Color(0xFFC99300),
-            ok = Color(0xFF3A9A55),
-            light = true,
-            background = bg,
-            surface = Color.White,
-            surfaceAlt = Color(0xFFECEEE6),
-            button = TalkieOlive,
-            onButton = Color.White
+            // Чистые насыщенные цвета состояний: на белом они не выглядят блёкло и не путаются с акцентом.
+            danger = Color(0xFFDC2626),
+            warning = Color(0xFFCA8A04),
+            ok = Color(0xFF16A34A),
+            light = true
         )
     }
-    val bg = if (amoled) Color.Black else Color(0xFF171915)
     return RitmThemeColors(
         amoled = amoled,
-        bgBrush = SolidColor(bg),
-        textPrimary = Color(0xFFF2F4EC),
-        textSecondary = Color(0xFFA3A99C),
+        bgBrush = if (amoled) {
+            Brush.verticalGradient(listOf(Color(0xFF000000), Color(0xFF04070D), Color(0xFF000000)))
+        } else {
+            Brush.verticalGradient(listOf(Color(0xFF071122), Color(0xFF0E2240), Color(0xFF060E1C)))
+        },
+        textPrimary = Color(0xFFF8FAFC),
+        textSecondary = if (amoled) Color(0xFFA3B3C6) else Color(0xFFB6CCE4),
         accent = preset.color,
-        danger = Color(0xFFFF7A66),
-        warning = Color(0xFFFFCB4D),
-        ok = Color(0xFF7CCB8E),
-        light = false,
-        background = bg,
-        surface = if (amoled) Color(0xFF151713) else Color(0xFF22251F),
-        surfaceAlt = if (amoled) Color(0xFF22251F) else Color(0xFF2E3229),
-        button = Color(0xFFDDE5D2),
-        onButton = TalkieInk
+        danger = Color(0xFFFF6B35),
+        warning = Color(0xFFFBBF24),
+        ok = Color(0xFF22C55E),
+        light = false
     )
 }
 
-val LocalRitmColors = staticCompositionLocalOf { buildRitmColors(amoled = false, accentIndex = 0) }
+val LocalRitmColors = staticCompositionLocalOf { buildRitmColors(amoled = true, accentIndex = 0) }
 
 @Composable
 fun RitmRootTheme(
@@ -214,32 +118,26 @@ fun RitmRootTheme(
     strings: RitmStrings = LocalRitmStrings.current,
     content: @Composable () -> Unit
 ) {
-    // Кнопки и переключатели Material — оливковые, как в Talkie.
     val scheme = if (colors.light) {
         lightColorScheme(
-            primary = colors.button,
-            onPrimary = colors.onButton,
-            outline = colors.textSecondary.copy(alpha = 0.45f),
+            primary = colors.accent,
+            onPrimary = colors.onAccent,
+            outline = colors.textSecondary.copy(alpha = 0.55f),
             onSurfaceVariant = colors.textSecondary,
-            surfaceVariant = colors.surfaceAlt,
-            background = colors.background,
-            surface = colors.background,
-            surfaceContainer = colors.surface,
-            surfaceContainerHigh = colors.surface,
+            surfaceVariant = Color(0xFFD7E6F5),
+            background = Color(0xFFEAF4FF),
+            surface = Color(0xFFEAF4FF),
             onBackground = colors.textPrimary,
             onSurface = colors.textPrimary
         )
     } else {
         darkColorScheme(
-            primary = colors.button,
-            onPrimary = colors.onButton,
+            primary = colors.accent,
+            onPrimary = colors.onAccent,
             outline = colors.textSecondary.copy(alpha = 0.45f),
             onSurfaceVariant = colors.textSecondary,
-            surfaceVariant = colors.surfaceAlt,
-            background = colors.background,
-            surface = colors.background,
-            surfaceContainer = colors.surface,
-            surfaceContainerHigh = colors.surface,
+            background = Color.Black,
+            surface = Color.Black,
             onBackground = colors.textPrimary,
             onSurface = colors.textPrimary
         )
@@ -258,139 +156,43 @@ fun RitmRootTheme(
     }
 }
 
-/**
- * Карточка Talkie: плоская, скруглённая, без рамки и теней. [tone] — пастельная заливка
- * (небесная, коралловая, салатовая, лавандовая, жёлтая или тёмно-оливковая).
- * [backdrop] — своя отрисовка фона вместо заливки. [raised] оставлен для совместимости вызовов.
- */
+/** Стеклянная карточка. На AMOLED — почти чёрная с тонкой обводкой, на светлой — молочное стекло. */
 @Composable
 fun GlassCard(
     modifier: Modifier = Modifier,
     radius: Dp = 24.dp,
-    @Suppress("UNUSED_PARAMETER") raised: Boolean = false,
-    tone: CardTone = CardTone.PLAIN,
-    backdrop: (androidx.compose.ui.graphics.drawscope.DrawScope.() -> Unit)? = null,
+    raised: Boolean = false,
     content: @Composable ColumnScope.() -> Unit
 ) {
     val colors = LocalRitmColors.current
     val shape = RoundedCornerShape(radius)
-    val nested = tone == CardTone.PLAIN && colors.tone != CardTone.PLAIN
-    val inner = colors.forTone(tone)
-    val base = when {
-        tone != CardTone.PLAIN -> inner.surface
-        nested -> colors.surfaceAlt
-        else -> colors.surface
+    val fill = when {
+        colors.light -> Brush.verticalGradient(listOf(Color(0xE6FFFFFF), Color(0xD9F2F8FF)))
+        colors.amoled && raised -> Brush.verticalGradient(listOf(Color(0xF2121926), Color(0xE6080C12)))
+        colors.amoled -> Brush.verticalGradient(listOf(Color(0xE60B1018), Color(0xD905080D)))
+        raised -> Brush.verticalGradient(listOf(Color(0xBA22395E), Color(0x8E12223B)))
+        else -> Brush.verticalGradient(listOf(Color(0x99172946), Color(0x780D192C)))
     }
-    CompositionLocalProvider(LocalRitmColors provides inner) {
-        Column(
-            modifier = modifier
-                .clip(shape)
-                .drawBehind { if (backdrop != null) backdrop() else drawRect(base) }
-                .padding(16.dp),
-            content = content
-        )
+    val border = when {
+        colors.light -> Brush.verticalGradient(listOf(Color(0x99FFFFFF), Color(0x332B6CB0)))
+        colors.amoled -> Brush.verticalGradient(listOf(Color(0x40FFFFFF), Color(0x14FFFFFF)))
+        else -> Brush.verticalGradient(listOf(Color(0x66BAE6FD), Color(0x267DD3FC)))
     }
-}
-
-/** Крупное жирное число (как «1 day streak», «13:00» у Talkie). [unit] — мелкая приписка справа. */
-@Composable
-fun GlowNumber(
-    text: String,
-    modifier: Modifier = Modifier,
-    fontSize: androidx.compose.ui.unit.TextUnit = 40.sp,
-    unit: String? = null,
-    color: Color? = null
-) {
-    val c = LocalRitmColors.current
-    androidx.compose.foundation.layout.Row(modifier, verticalAlignment = androidx.compose.ui.Alignment.Bottom) {
-        androidx.compose.material3.Text(
-            text,
-            color = color ?: c.textPrimary,
-            fontSize = fontSize,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Black,
-            letterSpacing = (-0.03f * fontSize.value).sp,
-            style = androidx.compose.ui.text.TextStyle(fontFeatureSettings = "tnum"),
-            maxLines = 1
-        )
-        if (unit != null) {
-            androidx.compose.material3.Text(
-                " $unit", color = c.textSecondary, fontSize = (fontSize.value * 0.38f).coerceAtLeast(12f).sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.Medium,
-                modifier = Modifier.padding(bottom = (fontSize.value * 0.14f).dp), maxLines = 1
-            )
-        }
+    // Тонировка поверх жидкого стекла: ровно столько, чтобы текст читался на цветном фоне.
+    val tint = when {
+        colors.light -> if (raised) Color(0x99FFFFFF) else Color(0x80FFFFFF)
+        colors.amoled -> if (raised) Color(0xA6050810) else Color(0x8C050810)
+        else -> if (raised) Color(0x73132443) else Color(0x5C0F1D36)
     }
-}
-
-/** Круглая кнопка-значок: белый круг (или чуть темнее фона в пастельной карточке). */
-@Composable
-fun RoundIconButton(icon: RitmIcon, onClick: () -> Unit, modifier: Modifier = Modifier, contentDescription: String? = null, rotate: Float = 0f) {
-    val c = LocalRitmColors.current
-    androidx.compose.foundation.layout.Box(
-        modifier.size(44.dp).livePress(CircleShape, onClick, rim = false)
-            .background(if (c.tone == CardTone.PLAIN) c.surface else c.surfaceAlt),
-        contentAlignment = androidx.compose.ui.Alignment.Center
-    ) {
-        RitmIconView(icon, c.textPrimary, Modifier.size(20.dp).rotate(rotate), contentDescription = contentDescription)
-    }
-}
-
-/** Мелкая подпись над значением. */
-@Composable
-fun SmallLabel(text: String, modifier: Modifier = Modifier, color: Color = LocalRitmColors.current.textSecondary) {
-    androidx.compose.material3.Text(
-        text, color = color, fontSize = 13.sp, modifier = modifier, maxLines = 1,
-        overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis
-    )
-}
-
-/** Заголовок раздела Talkie: жирное название слева и «Усі» цвета акцента справа (как «Your vocabulary · See all»). */
-@Composable
-fun SectionHeading(title: String, modifier: Modifier = Modifier, onMore: (() -> Unit)? = null) {
-    val c = LocalRitmColors.current
-    androidx.compose.foundation.layout.Row(
-        modifier.fillMaxWidth().padding(start = 4.dp, top = 10.dp, end = 4.dp),
-        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically
-    ) {
-        androidx.compose.material3.Text(
-            title, color = c.textPrimary, fontSize = 20.sp,
-            fontWeight = androidx.compose.ui.text.font.FontWeight.Bold, modifier = Modifier.weight(1f)
-        )
-        if (onMore != null) {
-            androidx.compose.material3.Text(
-                LocalRitmStrings.current.lang.tr("Все", "Усі"), color = c.accent, fontSize = 14.sp,
-                fontWeight = androidx.compose.ui.text.font.FontWeight.SemiBold,
-                modifier = Modifier.clip(RoundedCornerShape(50)).livePress(RoundedCornerShape(50), onMore, rim = false)
-                    .padding(horizontal = 8.dp, vertical = 4.dp)
-            )
-        }
-    }
-}
-
-/** Пилюля с обводкой. */
-@Composable
-fun OutlinePill(text: String, modifier: Modifier = Modifier, color: Color = LocalRitmColors.current.textPrimary) {
-    androidx.compose.material3.Text(
-        text,
-        color = color,
-        fontSize = 12.sp,
-        maxLines = 1,
+    val glass = LocalGlassBackdrop.current != null && glassSupported
+    Column(
         modifier = modifier
-            .border(1.dp, color.copy(alpha = 0.4f), RoundedCornerShape(50))
-            .padding(horizontal = 10.dp, vertical = 3.dp)
+            .clip(shape)
+            .liquidGlass(cornerRadius = radius, tint = tint, fallback = fill)
+            .then(if (glass) Modifier else Modifier.border(BorderStroke(1.dp, border), shape))
+            .padding(14.dp),
+        content = content
     )
-}
-
-/** Круглая оливковая кнопка-стрелка в углу карточки. */
-@Composable
-fun ArrowDot(modifier: Modifier = Modifier) {
-    val c = LocalRitmColors.current
-    androidx.compose.foundation.layout.Box(
-        modifier.size(34.dp).clip(CircleShape).background(c.button),
-        contentAlignment = androidx.compose.ui.Alignment.Center
-    ) {
-        RitmIconView(RitmIcon.CHEVRON_DOWN, c.onButton, Modifier.size(18.dp).rotate(-90f))
-    }
 }
 
 /** Логотип «Кольцо ритма». */
@@ -422,7 +224,7 @@ fun OrbitArcLogo(accent: Color, modifier: Modifier = Modifier) {
 @Composable
 @ReadOnlyComposable
 fun ritmInkColor(): Color =
-    if (LocalRitmColors.current.light) InkDark else Color.White
+    if (LocalRitmColors.current.light) Color(0xFF0B1B2E) else Color.White
 
 /** Полупрозрачная подложка в цвете «чернил» (плашки, дорожки, фон чипов). */
 @Composable

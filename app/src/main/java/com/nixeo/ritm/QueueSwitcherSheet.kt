@@ -64,7 +64,11 @@ fun QueueSwitcherSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = c.background,
+        containerColor = when {
+            c.light -> Color(0xFFF2F7FD)
+            c.amoled -> Color(0xFF0A0F18)
+            else -> Color(0xFF0E1D36)
+        },
         contentColor = c.textPrimary
     ) {
         Column(
@@ -81,7 +85,7 @@ fun QueueSwitcherSheet(
                 onClick = onFindByAddress,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = c.onButton)
+                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
                 RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -205,7 +209,11 @@ fun AddPlaceSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        containerColor = c.background,
+        containerColor = when {
+            c.light -> Color(0xFFF2F7FD)
+            c.amoled -> Color(0xFF0A0F18)
+            else -> Color(0xFF0E1D36)
+        },
         contentColor = c.textPrimary
     ) {
         Column(
@@ -244,7 +252,7 @@ fun AddPlaceSheet(
                 onClick = onFindByAddress,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
                 shape = RoundedCornerShape(14.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = c.onButton)
+                colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
                 RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
@@ -288,7 +296,7 @@ fun AddPlaceSheet(
                     enabled = queue != null,
                     modifier = Modifier.weight(1f).heightIn(min = 50.dp),
                     shape = RoundedCornerShape(14.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = c.onButton)
+                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
                 ) {
                     Text(strings.save, fontSize = 15.sp, fontWeight = FontWeight.Bold)
                 }

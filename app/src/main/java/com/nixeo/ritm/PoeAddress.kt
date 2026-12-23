@@ -382,7 +382,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                                     },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
                                     shape = RoundedCornerShape(14.dp),
-                                    colors = ButtonDefaults.buttonColors(containerColor = c.button, contentColor = c.onButton)
+                                    colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
                                 ) {
                                     Text(t("Выбрать очередь ", "Обрати чергу ", "Choose group ", "Gruppe wählen ", "グループを選択 ", "اختيار المجموعة ", "בחירת קבוצה ") + r.queue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
                                 }

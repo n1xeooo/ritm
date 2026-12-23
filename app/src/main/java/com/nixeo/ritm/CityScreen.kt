@@ -79,10 +79,8 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val yellow = state.level == AlertLevel.YELLOW
-    // Talkie: пастельная плашка (жёлтая или коралловая) и тёмный текст.
-    val tone = if (yellow) CardTone.SUN else CardTone.SALMON
-    val background = if (c.light) tone.bg else tone.darkBg
-    val textColor = c.textPrimary
+    val background = if (yellow) c.warning else c.danger
+    val textColor = if (yellow) Color.Black else Color.White
 
     val prefix = buildString {
         if (state.test) append(lang.tr("ТЕСТ · ", "ТЕСТ · ", "TEST · ", "TEST · ", "テスト · ", "اختبار · ", "בדיקה · "))
@@ -109,12 +107,12 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
         modifier
             .fillMaxWidth()
             .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(14.dp)))
-            .background(background)
+            .background(background.copy(alpha = 0.95f))
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = 12.dp, vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        TonedIcon(RitmIcon.WARNING, tone, size = 28)
+        RitmIconView(RitmIcon.WARNING, textColor, Modifier.size(18.dp))
         Spacer(Modifier.width(8.dp))
         Text(
             text = text,
@@ -151,10 +149,6 @@ fun CityScreen(
     ) {
         // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
         androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
-        // Заголовок раздела, как «Discover» в Aura.
-        SectionHeading(
-            lang.tr("Город", "Місто")
-        )
         // Карточки — в порядке, который выбран в настройках («Порядок плиток»).
         vm.cardOrder(OrderArea.CITY).forEach { id ->
             androidx.compose.runtime.key(id) {
@@ -180,7 +174,7 @@ private fun CinemaSummaryCard(
     onOpen: () -> Unit,
     lang: AppLanguage
 ) {
-    val outer = LocalRitmColors.current
+    val c = LocalRitmColors.current
     val todayKey = LocalDate.now(KYIV_ZONE).toString()
     val today = days[todayKey].orEmpty()
     val now = LocalTime.now(KYIV_ZONE)
@@ -196,11 +190,8 @@ private fun CinemaSummaryCard(
     GlassCard(
         Modifier
             .fillMaxWidth()
-            .livePress(RoundedCornerShape(28.dp), onOpen, rim = false),
-        // Тёмная карточка в светлой теме; в тёмной — обычная (тёмное на тёмном не видно).
-        tone = if (outer.light) CardTone.INK else CardTone.PLAIN
+            .livePress(RoundedCornerShape(24.dp), onOpen, rim = false)
     ) {
-        val c = LocalRitmColors.current
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 SectionHeader(RitmIcon.FILM, lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
@@ -211,7 +202,7 @@ private fun CinemaSummaryCard(
                     today.isEmpty() -> lang.tr("Сегодня сеансов нет", "Сьогодні сеансів немає", "No showtimes today", "Heute keine Vorstellungen", "今日の上映はありません", "لا عروض اليوم", "אין הקרנות היום")
                     else -> lang.tr("Сегодня фильмов: ${today.size}", "Сьогодні фільмів: ${today.size}", "Films today: ${today.size}", "Filme heute: ${today.size}", "今日の映画: ${today.size}", "أفلام اليوم: ${today.size}", "סרטים היום: ${today.size}")
                 }
-                Text(headline, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp)
+                Text(headline, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 val detail = when {
                     next != null -> (lang.tr("Ближайший: ", "Найближчий: ", "Next: ", "Nächste: ", "次回: ", "الأقرب: ", "הקרוב: ")) + "${next.second} · ${next.third}"
                     today.isNotEmpty() -> lang.tr("На сегодня сеансы закончились", "На сьогодні сеанси закінчились", "No more showtimes today", "Heute keine Vorstellungen mehr", "今日の上映は終了しました", "انتهت عروض اليوم", "ההקרנות להיום הסתיימו")
@@ -222,10 +213,11 @@ private fun CinemaSummaryCard(
                 }
             }
             Spacer(Modifier.width(8.dp))
-            ArrowDot(
-                Modifier.semantics {
-                    contentDescription = lang.tr("Открыть расписание", "Відкрити розклад", "Open showtimes", "Programm öffnen", "上映情報を開く", "فتح المواعيد", "פתיחת הלוח")
-                }
+            RitmIconView(
+                RitmIcon.CHEVRON_DOWN,
+                c.accent,
+                Modifier.size(20.dp).rotate(-90f),
+                contentDescription = lang.tr("Открыть расписание", "Відкрити розклад", "Open showtimes", "Programm öffnen", "上映情報を開く", "فتح المواعيد", "פתיחת הלוח")
             )
         }
     }
@@ -305,10 +297,8 @@ private fun AlertCard(
     shelters: List<Shelter> = emptyList(),
     onOpenShelterMap: () -> Unit = {}
 ) {
-    // Спокойно — лавандовая карточка, тревога — лососевая.
-    val tone = if (state.active) CardTone.SALMON else CardTone.LAVENDER
-    GlassCard(Modifier.fillMaxWidth(), tone = tone) {
-        val c = LocalRitmColors.current
+    val c = LocalRitmColors.current
+    GlassCard(Modifier.fillMaxWidth(), raised = true) {
         SectionHeader(RitmIcon.WARNING, lang.tr("Тревога и укрытия", "Тривога й укриття", "Alert · Poltava", "Alarm · Poltawa", "警報 · ポルタヴァ", "الإنذار · بولتافا", "אזעקה · פולטבה"))
         Spacer(Modifier.height(8.dp))
         when {
@@ -367,9 +357,8 @@ private fun AlertCard(
             else -> Text(
                 lang.tr("Тревог сейчас нет", "Тривог зараз немає", "No alerts right now", "Derzeit kein Alarm", "現在、警報はありません", "لا إنذارات الآن", "אין אזעקות כרגע"),
                 color = c.ok,
-                fontSize = 26.sp,
-                fontWeight = FontWeight.Medium,
-                letterSpacing = (-0.5).sp
+                fontSize = 16.sp,
+                fontWeight = FontWeight.SemiBold
             )
         }
         // Укрытия — прямо здесь, отдельная карточка больше не нужна: сколько их, ближайшее и карта.

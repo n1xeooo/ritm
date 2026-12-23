@@ -72,21 +72,23 @@ fun Chip(
     modifier: Modifier = Modifier
 ) {
     val c = LocalRitmColors.current
-    // Talkie: выбранный — оливковая плашка с белым текстом, остальные — светлая подложка.
-    val selBg = c.button
-    val selFg = c.onButton
     Box(
         modifier = modifier
-            .livePress(RoundedCornerShape(14.dp), onClick, glow = selBg, glowAlpha = 0.18f, rim = false)
-            .background(if (selected) selBg else c.surfaceAlt)
-            .padding(horizontal = 10.dp, vertical = 10.dp),
+            .livePress(RoundedCornerShape(50), onClick, glow = if (selected) Color.White else c.accent, rim = selected)
+            .background(if (selected) c.accent.copy(alpha = 0.22f) else ritmTint(0.06f))
+            .border(
+                width = if (selected) 1.dp else 0.dp,
+                color = if (selected) c.accent.copy(alpha = 0.5f) else Color.Transparent,
+                shape = RoundedCornerShape(50)
+            )
+            .padding(horizontal = 10.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
             text = text,
-            color = if (selected) selFg else c.textPrimary,
-            fontSize = 14.sp,
-            fontWeight = if (selected) FontWeight.Medium else FontWeight.Normal,
+            color = if (selected) c.accent else c.textPrimary,
+            fontSize = 13.sp,
+            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             maxLines = 1
         )
     }
@@ -97,8 +99,8 @@ fun SectionTitle(text: String) {
     Text(
         text = text,
         color = LocalRitmColors.current.textSecondary,
-        fontSize = 13.sp,
-        fontWeight = FontWeight.Medium
+        fontSize = 12.sp,
+        fontWeight = FontWeight.SemiBold
     )
 }
 

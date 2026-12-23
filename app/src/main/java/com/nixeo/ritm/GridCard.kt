@@ -48,7 +48,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
     // Ещё раз по времени: приложение могло висеть открытым, и старые сообщения выпадают из окна.
     val posts = remember(allPosts) { GridStatus.recentOnly(allPosts) }
     val level = GridStatus.level(posts)
-    val (levelText, _) = when (level) {
+    val (levelText, levelColor) = when (level) {
         GridLevel.OK -> lang.tr("Без отключений", "Без відключень") to c.ok
         GridLevel.SCHEDULES -> lang.tr("Действуют графики отключений", "Діють графіки відключень") to c.warning
         GridLevel.ATTACK -> lang.tr("Атаки на энергосистему", "Атаки на енергосистему") to c.danger
@@ -56,10 +56,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
         GridLevel.UNKNOWN -> lang.tr("Сегодня без особых сообщений", "Сьогодні без особливих повідомлень") to c.textSecondary
     }
 
-    // Лаймовая карточка; при атаках и аварийных — лососевая, чтобы бросалась в глаза.
-    val tone = if (level == GridLevel.ATTACK || level == GridLevel.EMERGENCY) CardTone.SALMON else CardTone.LIME
-    GlassCard(Modifier.fillMaxWidth().animateContentSize(), tone = tone) {
-        @Suppress("NAME_SHADOWING") val c = LocalRitmColors.current
+    GlassCard(Modifier.fillMaxWidth().animateContentSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             SectionHeader(RitmIcon.BULB, lang.tr("Укренерго · Полтавщина", "Укренерго · Полтавщина"))
             Spacer(Modifier.weight(1f))
@@ -96,10 +93,9 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
             return@GlassCard
         }
         Row(verticalAlignment = Alignment.CenterVertically) {
-            // Цвет уровня уже передан цветом карточки — текст крупный, в цвет текста.
-            Box(Modifier.size(10.dp).clip(CircleShape).background(c.textPrimary))
-            Spacer(Modifier.width(10.dp))
-            Text(levelText, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Medium, letterSpacing = (-0.3).sp, lineHeight = 26.sp)
+            Box(Modifier.size(10.dp).clip(CircleShape).background(levelColor))
+            Spacer(Modifier.width(8.dp))
+            Text(levelText, color = if (level == GridLevel.UNKNOWN) c.textPrimary else levelColor, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         if (posts.take(3).any { GridStatus.mentionsPoltava(it.text) }) {
             Spacer(Modifier.height(4.dp))
@@ -152,7 +148,7 @@ private fun GridPostRow(post: GridPost, full: Boolean, lang: AppLanguage, onOpen
 }
 
 /** «12 хв тому», «3 год тому» или дата. */
-internal fun timeAgo(atMs: Long, lang: AppLanguage): String {
+private fun timeAgo(atMs: Long, lang: AppLanguage): String {
     if (atMs <= 0) return ""
     val min = ((System.currentTimeMillis() - atMs) / 60_000L).coerceAtLeast(0)
     return when {

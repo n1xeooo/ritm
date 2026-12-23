@@ -180,7 +180,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun selectTab(index: Int) {
-        tab = index.coerceIn(0, 3)
+        tab = index.coerceIn(0, 2)
     }
 
     fun selectDayOffset(offset: Int) {

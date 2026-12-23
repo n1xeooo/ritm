@@ -40,8 +40,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.ui.draw.rotate
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -192,6 +190,7 @@ class MainActivity : ComponentActivity() {
             // Отчёт о прошлом падении (если был) — предложим отправить после застереження.
             var pendingCrash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
             // Полный график (бывшая вкладка «Світло») — отдельным экраном по кнопке на главной.
+            var showSchedule by rememberSaveable { mutableStateOf(false) }
             // Открытый раздел настроек (null — меню разделов).
             var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }
             var openArticle by remember { mutableStateOf<NewsItem?>(null) }
@@ -199,7 +198,6 @@ class MainActivity : ComponentActivity() {
             var shelterMap by remember { mutableStateOf<Boolean?>(null) }
             var showCinema by remember { mutableStateOf(false) }
             var showTransport by remember { mutableStateOf(false) }
-            var showLightDetails by rememberSaveable { mutableStateOf(false) }
             var showAddressFinder by remember { mutableStateOf(false) }
             var showAbout by remember { mutableStateOf(false) }
             var showGames by rememberSaveable { mutableStateOf(false) }
@@ -227,11 +225,10 @@ class MainActivity : ComponentActivity() {
                 }
             }
 
-            // «Назад» с любой вкладки — на главную (обработчики ниже важнее).
-            BackHandler(enabled = vm.tab != 0) { vm.selectTab(0) }
             BackHandler(enabled = editingOrder) { editingOrder = false }
             // На «Світлі» и в настройках переставлять нечего — режим выключается.
-            LaunchedEffect(vm.tab) { if (vm.tab == 2 || vm.tab == 3) editingOrder = false }
+            LaunchedEffect(vm.tab) { if (vm.tab == 2) editingOrder = false }
+            BackHandler(enabled = showSchedule) { showSchedule = false }
             BackHandler(enabled = settingsSection != null) { settingsSection = null }
 
             // Быстрые действия с иконки приложения.
@@ -243,11 +240,11 @@ class MainActivity : ComponentActivity() {
                     AppShortcuts.SHELTER -> shelterMap = true
                     AppShortcuts.TRANSPORT -> showTransport = true
                     AppShortcuts.STATUS -> {
-                        vm.selectTab(3)
+                        showSchedule = true
                         vm.selectDayOffset(0)
                     }
                     AppShortcuts.TOMORROW -> {
-                        vm.selectTab(3)
+                        showSchedule = true
                         vm.selectDayOffset(1)
                     }
                     "refresh" -> {
@@ -301,20 +298,17 @@ class MainActivity : ComponentActivity() {
                             onOtherQueue = { showQueueSheet = true },
                             onAddPlace = { showAddPlace = true },
                             editing = editingOrder,
-                            canEdit = false,
+                            canEdit = vm.tab == 0 || vm.tab == 1,
                             onEditClick = { editingOrder = !editingOrder },
                             onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
-                            onNeedSchedules = vm::syncAllPlaces,
-                            tab = vm.tab
+                            onNeedSchedules = vm::syncAllPlaces
                         )
 
                         AnimatedContent(
                             targetState = vm.tab,
                             modifier = Modifier.weight(1f).fillMaxWidth(),
                             transitionSpec = {
-                                // Порядок кнопок внизу: Головна, Світло, Полтава, Налаштування.
-                                val pos = intArrayOf(0, 2, 3, 1)
-                                val dir = if (pos[targetState] > pos[initialState]) 1 else -1
+                                val dir = if (targetState > initialState) 1 else -1
                                 (slideInHorizontally(animationSpec = tween(280)) { full -> dir * full / 4 } +
                                     fadeIn(animationSpec = tween(260))) togetherWith
                                     (slideOutHorizontally(animationSpec = tween(240)) { full -> -dir * full / 4 } +
@@ -322,41 +316,86 @@ class MainActivity : ComponentActivity() {
                             },
                             label = "tabs"
                         ) { t ->
-                            // Новый интерфейс: каждая вкладка — свой экран, собранный заново (CubeeScreens.kt).
-                            when (t) {
-                                0 -> HomeDashboard(
-                                    vm = vm,
-                                    onOpenLight = { vm.selectTab(3) },
+                            // В режиме правки вместо вкладки — её карточки плашками, которые можно перетаскивать.
+                            androidx.compose.animation.Crossfade(
+                                targetState = editingOrder && (t == 0 || t == 1),
+                                animationSpec = tween(220),
+                                label = "orderEdit"
+                            ) { editing ->
+                            if (editing) {
+                                CardOrderEditor(vm = vm, area = if (t == 0) OrderArea.HOME else OrderArea.CITY)
+                            } else when (t) {
+                                0 -> StatusScreen(
+                                    versions = vm.versions,
+                                    queue = vm.queue,
+                                    favorites = vm.favorites,
+                                    displayMode = vm.displayMode,
+                                    syncing = vm.syncing,
+                                    syncMessage = vm.syncMessage,
+                                    lastSyncAtMs = vm.lastSyncAtMs,
+                                    demoMode = vm.demoMode,
+                                    onRefresh = { vm.runSync(force = true) },
+                                    onSelectQueue = vm::selectQueue,
                                     onOpenQueuePicker = { showQueueSheet = true },
+                                    onAddPlace = { showAddPlace = true },
+                                    onSyncAllPlaces = vm::syncAllPlaces,
+                                    onEnableDemo = { vm.setDemoEnabled(true) },
+                                    showDemoOffer = !vm.hasAnyApiKey(),
+                                    news = vm.news,
+                                    newsLoading = vm.newsLoading,
+                                    onOpenArticle = { openArticle = it },
+                                    currencyText = vm.currencyText,
+                                    batteryHint = vm.batteryHint,
                                     onFixBattery = { BatteryOptimization.openSettings(context) },
-                                    onFindShelter = { shelterMap = true }
-                                )
-                                1 -> CityDevices(
-                                    vm = vm,
-                                    onOpenShelterMap = { locate -> shelterMap = locate },
-                                    onOpenCinema = { showCinema = true },
-                                    onOpenTransport = { showTransport = true },
-                                    onOpenArticle = { openArticle = it }
-                                )
-                                3 -> LightAnalytics(
-                                    vm = vm,
+                                    onDismissBattery = vm::dismissBatteryHint,
+                                    update = vm.availableUpdate,
+                                    updateState = UpdateUiState(vm.updateProgress, vm.updateReady, vm.updateError),
+                                    onUpdate = vm::startUpdate,
+                                    onCancelUpdate = vm::cancelUpdateDownload,
+                                    onDismissUpdate = vm::dismissUpdate,
+                                    recentReport = vm.recentReport,
+                                    onReport = vm::reportPower,
+                                    showReports = vm.powerReportsEnabled,
+                                    homeSensor = vm.sensorState,
+                                    sensorWatching = vm.watchTopic != null,
+                                    homeOrder = vm.cardOrder(OrderArea.HOME),
+                                    onOpenSchedule = { showSchedule = true },
+                                    cityNow = {
+                                        CityNowCard(
+                                            weather = vm.weather,
+                                            alert = vm.shownAlert,
+                                            gpsRepository = vm.gpsRepository,
+                                            onOpenCity = { vm.selectTab(1) },
+                                            onOpenTransport = { showTransport = true },
+                                            order = vm.cardOrder(OrderArea.NOW)
+                                        )
+                                    },
                                     onShare = { dateLabel, slots, isEmergency ->
                                         val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
                                         shareScheduleText(context, shareTitle, text)
-                                    },
-                                    onAddPlace = { showAddPlace = true },
-                                    onOpenDetails = { showLightDetails = true }
+                                    }
                                 )
-                                else -> ProfileScreen(
+                                1 -> CityScreen(
                                     vm = vm,
+                                    onOpenShelterMap = { locate -> shelterMap = locate },
+                                    onOpenCinema = { showCinema = true },
+                                    onOpenTransport = { showTransport = true }
+                                )
+                                else -> SettingsScreen(
+                                    vm = vm,
+                                    section = null,
                                     onOpenSection = { settingsSection = it },
-                                    onOpenBugReport = { showBugReport = true },
+                                    onOpenQueuePicker = { showAddPlace = true },
                                     onFindByAddress = {
                                         finderForPlace = false
                                         showAddressFinder = true
                                     },
-                                    onOpenQueuePicker = { showQueueSheet = true }
+                                    onOpenAbout = { showAbout = true },
+                                    onOpenBugReport = { showBugReport = true },
+                                    onOpenTelegram = { showTelegram = true },
+                                    onOpenSensor = { showSensor = true }
                                 )
+                            }
                             }
                         }
 
@@ -367,16 +406,17 @@ class MainActivity : ComponentActivity() {
                         TransportOverlay(repository = vm.gpsRepository, onClose = { showTransport = false })
                     }
 
-
-                    // Подробный график: сравнение с другой очередью и точность — из «Світла».
-                    BackHandler(enabled = showLightDetails) { showLightDetails = false }
+                    // Полный график на сегодня и завтра — по кнопке «Повний графік» на главной.
                     AnimatedVisibility(
-                        visible = showLightDetails,
+                        visible = showSchedule,
                         modifier = Modifier.fillMaxSize(),
                         enter = fadeIn(tween(200)) + slideInVertically(tween(260)) { it / 10 },
                         exit = fadeOut(tween(160)) + slideOutVertically(tween(200)) { it / 10 }
                     ) {
-                        FullScreenPage(title = strings.lang.tr("Подробно", "Детально"), onBack = { showLightDetails = false }) {
+                        FullScreenPage(
+                            title = strings.lang.tr("Свет", "Світло"),
+                            onBack = { showSchedule = false }
+                        ) {
                             ScheduleScreen(
                                 versions = vm.versions,
                                 queue = vm.queue,
@@ -551,9 +591,7 @@ private fun Header(
     /** Кнопка мини-игр — только на главной (null — не показывать). */
     onGamesClick: (() -> Unit)? = null,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
-    onNeedSchedules: () -> Unit = {},
-    /** Текущая вкладка — от неё зависит название по центру. */
-    tab: Int = 0
+    onNeedSchedules: () -> Unit = {}
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -572,46 +610,44 @@ private fun Header(
     // Коротко: название места, а если его нет — «Черга 3.1».
     val queueText = placeLabel ?: "${strings.queueTitle} $queue"
 
-    // Talkie: слева — «пилюля» очереди (как флажок языка), справа — кнопка игр; ниже на вкладках — крупный заголовок.
-    val title = when (tab) {
-        3 -> lang.tr("Свет", "Світло")
-        1 -> lang.tr("Полтава", "Полтава")
-        2 -> lang.tr("Профиль", "Профіль")
-        else -> null
-    }
-    Column {
-    Row(Modifier.fillMaxWidth().heightIn(min = 48.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Высота как у кнопки справа — шапка не «прыгает» на вкладках, где кнопки нет.
+    Row(Modifier.heightIn(min = 38.dp), verticalAlignment = Alignment.CenterVertically) {
+        OrbitArcLogo(accent = c.accent, modifier = Modifier.size(34.dp))
+        Spacer(Modifier.width(8.dp))
+        Text(strings.appName, color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
+        Spacer(Modifier.width(10.dp))
+
+        // Глобальный выпадающий список очередей и мест: один на всех вкладках.
         Box(Modifier.weight(1f)) {
             Row(
                 modifier = Modifier
-                    .clip(RoundedCornerShape(16.dp))
-                    .livePress(RoundedCornerShape(16.dp), {
+                    .livePress(RoundedCornerShape(14.dp), {
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
-                    }, rim = false)
-                    .background(c.surface)
-                    .padding(start = 6.dp, end = 12.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically
+                    }, glow = c.accent, rim = false)
+                    .background(c.accent.copy(alpha = 0.14f))
+                    .padding(horizontal = 10.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                TonedIcon(RitmIcon.PIN, toneFor(currentState), size = 32)
-                Spacer(Modifier.width(8.dp))
+                Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(currentState, c)))
                 Text(
                     text = queueText,
-                    color = c.textPrimary,
-                    fontSize = 15.sp,
-                    fontWeight = FontWeight.Bold,
+                    color = c.accent,
+                    fontSize = 13.sp,
+                    fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.widthIn(max = 190.dp)
+                    modifier = Modifier.weight(1f, fill = false)
                 )
-                Spacer(Modifier.width(4.dp))
-                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(15.dp))
+                if (placeLabel != null) Text(queue, color = c.accent.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1)
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(14.dp))
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
-                shape = RoundedCornerShape(20.dp),
-                containerColor = c.surface,
+                shape = RoundedCornerShape(16.dp),
+                containerColor = if (c.light) Color(0xFFF7F9FC) else if (c.amoled) Color(0xFF0B0F17) else Color(0xFF172231),
                 modifier = Modifier.widthIn(min = 230.dp)
             ) {
                 entries.forEach { s ->
@@ -656,23 +692,26 @@ private fun Header(
                 )
             }
         }
+
         if (onGamesClick != null && !editing) {
-            RoundIconButton(RitmIcon.GAMEPAD, onGamesClick, contentDescription = lang.tr("Игры", "Ігри"))
-        }
-        if (canEdit || editing) {
             Spacer(Modifier.width(8.dp))
-            RoundIconButton(
-                if (editing) RitmIcon.CHECK else RitmIcon.PENCIL, onEditClick,
-                contentDescription = if (editing) lang.tr("Готово", "Готово") else lang.tr("Порядок плиток", "Порядок плиток")
+            IconChip(
+                icon = RitmIcon.GAMEPAD,
+                selected = false,
+                onClick = onGamesClick,
+                contentDescription = lang.tr("Игры", "Ігри")
             )
         }
-    }
-    if (title != null) {
-        Text(
-            title, color = c.textPrimary, fontSize = 32.sp, fontWeight = FontWeight.Black, letterSpacing = (-0.8).sp,
-            modifier = Modifier.padding(start = 2.dp, top = 6.dp)
-        )
-    }
+        // Справа — «Порядок плиток» (настройки теперь вкладкой внизу). В режиме правки — «✓ Готово».
+        if (canEdit || editing) {
+            Spacer(Modifier.width(8.dp))
+            IconChip(
+                icon = if (editing) RitmIcon.CHECK else RitmIcon.PENCIL,
+                selected = editing,
+                onClick = onEditClick,
+                contentDescription = if (editing) strings.lang.tr("Готово", "Готово") else strings.lang.tr("Порядок плиток", "Порядок плиток")
+            )
+        }
     }
 }
 
@@ -681,44 +720,74 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     val lang = LocalRitmStrings.current.lang
-    // Talkie: белая панель с подписями; у каждого раздела свой цвет, выбранный — значок в пастельном квадрате.
-    data class Item(val icon: RitmIcon, val label: String, val tab: Int, val tone: CardTone)
     val items = listOf(
-        Item(RitmIcon.HOUSE, lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי"), 0, CardTone.SALMON),
-        Item(RitmIcon.BULB, lang.tr("Свет", "Світло"), 3, CardTone.SUN),
-        Item(RitmIcon.PIN, lang.tr("Полтава", "Полтава"), 1, CardTone.BLUE),
-        Item(RitmIcon.STAR, lang.tr("Профиль", "Профіль"), 2, CardTone.LAVENDER)
+        RitmIcon.HOUSE to (lang.tr("Главная", "Головна", "Home", "Start", "ホーム", "الرئيسية", "ראשי")),
+        // Город — «Полтава»: тревога и укрытия, энергосистема, транспорт, места, кино.
+        RitmIcon.PIN to lang.tr("Полтава", "Полтава"),
+        RitmIcon.SLIDERS to LocalRitmStrings.current.tabSettings
     )
-    Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(c.surface).padding(horizontal = 6.dp, vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically
+    val gap = 4.dp
+    BoxWithConstraints(
+        Modifier
+            .fillMaxWidth()
+            .height(62.dp)
+            .clip(RoundedCornerShape(22.dp))
+            .liquidGlass(
+                cornerRadius = 22.dp,
+                tint = if (c.light) Color(0x8CFFFFFF) else if (c.amoled) Color(0x99050810) else Color(0x6612223B),
+                fallback = androidx.compose.ui.graphics.SolidColor(c.textPrimary.copy(alpha = 0.05f))
+            )
+            .padding(5.dp)
     ) {
-        items.forEach { item ->
-            val selectedTab = item.tab == current
-            val toneBg = if (c.light) item.tone.bg else item.tone.darkBg
-            val toneInk = if (c.light) item.tone.bg2 else androidx.compose.ui.graphics.lerp(item.tone.bg2, Color.White, 0.35f)
-            val bg by animateColorAsState(if (selectedTab) toneBg else Color.Transparent, tween(220), label = "tabBg")
-            val fg by animateColorAsState(if (selectedTab) toneInk else c.textSecondary, tween(220), label = "tabFg")
-            Column(
-                Modifier
-                    .weight(1f)
-                    .clip(RoundedCornerShape(18.dp))
-                    .livePress(RoundedCornerShape(18.dp), {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                        if (!selectedTab) onSelect(item.tab)
-                    }, rim = false, role = Role.Tab)
-                    .semantics(mergeDescendants = true) { this.selected = selectedTab }
-                    .padding(vertical = 6.dp),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Box(Modifier.size(width = 48.dp, height = 32.dp).clip(RoundedCornerShape(12.dp)).background(bg), contentAlignment = Alignment.Center) {
-                    RitmIconView(item.icon, fg, Modifier.size(20.dp), contentDescription = item.label)
-                }
-                Spacer(Modifier.height(3.dp))
-                Text(
-                    item.label, color = if (selectedTab) c.textPrimary else c.textSecondary, fontSize = 11.sp,
-                    fontWeight = if (selectedTab) FontWeight.Bold else FontWeight.Medium, maxLines = 1
+        val count = items.size
+        val tabWidth = (maxWidth - gap * (count - 1).toFloat()) / count.toFloat()
+        val indicatorX by animateDpAsState(
+            targetValue = (tabWidth + gap) * current.toFloat(),
+            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+            label = "tabIndicator"
+        )
+
+        Box(
+            Modifier
+                .offset { IntOffset(indicatorX.roundToPx(), 0) }
+                .width(tabWidth)
+                .fillMaxHeight()
+                .clip(RoundedCornerShape(17.dp))
+                .background(c.accent.copy(alpha = 0.2f))
+        )
+
+        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+            items.forEachIndexed { i, (icon, label) ->
+                val selectedTab = i == current
+                val tint by animateColorAsState(
+                    targetValue = if (selectedTab) c.accent else c.textSecondary,
+                    animationSpec = tween(220),
+                    label = "tabTint"
                 )
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .livePress(RoundedCornerShape(17.dp), {
+                            if (!selectedTab) onSelect(i)
+                        }, glow = c.accent, glowAlpha = 0.2f, rim = false, growDp = 3f, role = Role.Tab)
+                        .semantics(mergeDescendants = true) {
+                            this.selected = selectedTab
+                        },
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.Center
+                ) {
+                    RitmIconView(icon, tint, Modifier.size(20.dp), contentDescription = label)
+                    Spacer(Modifier.height(2.dp))
+                    Text(
+                        text = label,
+                        color = tint,
+                        fontSize = 10.sp,
+                        fontWeight = if (selectedTab) FontWeight.SemiBold else FontWeight.Normal,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
+                    )
+                }
             }
         }
     }
@@ -743,16 +812,26 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
             var backWidth by remember { mutableStateOf(0) }
             val sidePad = with(androidx.compose.ui.platform.LocalDensity.current) { backWidth.toDp() } + 8.dp
             Box(Modifier.fillMaxWidth().heightIn(min = 40.dp), contentAlignment = Alignment.Center) {
-                // Talkie: белый кружок со стрелкой «назад».
-                Box(Modifier.align(Alignment.CenterStart).onSizeChanged { backWidth = it.width }) {
-                    RoundIconButton(RitmIcon.CHEVRON_DOWN, onBack, rotate = 90f, contentDescription = LocalRitmStrings.current.lang.tr("Назад", "Назад"))
+                // Заметная кнопка «‹ Назад»: пилюля с фоном, живой отклик на палец.
+                Row(
+                    Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp)
+                        .onSizeChanged { backWidth = it.width }
+                        .livePress(CircleShape, onBack, glow = c.accent, glowAlpha = 0.2f)
+                        .background(ritmTint(0.12f))
+                        .border(1.dp, ritmTint(0.2f), CircleShape)
+                        .padding(start = 8.dp, end = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(20.dp).rotate(90f))
+                    Spacer(Modifier.width(2.dp))
+                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад"), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 // Одна строка: длинное название слегка уменьшается, а не переносится.
                 androidx.compose.foundation.text.BasicText(
                     title,
                     modifier = Modifier.padding(horizontal = sidePad),
                     style = androidx.compose.ui.text.TextStyle(
-                        color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.3).sp,
+                        color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     ),
                     maxLines = 1,

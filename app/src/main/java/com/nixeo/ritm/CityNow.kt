@@ -8,7 +8,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -28,14 +27,10 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -145,7 +140,7 @@ object WeatherRepository {
     }
 }
 
-internal fun formatTemp(t: Double): String {
+private fun formatTemp(t: Double): String {
     val r = t.roundToInt()
     return when {
         r > 0 -> "+$r°"
@@ -179,11 +174,8 @@ fun CityNowCard(
     val gps by gpsRepository.state.collectAsState()
     val onLine = remember(gps.routes) { PoltavaRoutes.lines(gps.routes).sumOf { it.online } }
 
-    // Aura: заголовок раздела с подписью, ниже — стеклянные плитки со значком в цветном квадрате.
-    Column(Modifier.fillMaxWidth()) {
-        SectionHeading(
-            t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו")
-        )
+    GlassCard(Modifier.fillMaxWidth()) {
+        SectionHeader(RitmIcon.PIN, t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"))
         Spacer(Modifier.height(10.dp))
         // Плитки — по две в ряд, в порядке из настроек («Порядок плиток»).
         val alertColor = when {
@@ -193,7 +185,7 @@ fun CityNowCard(
             else -> c.danger
         }
         val air = weather?.aqi?.let { WeatherRepository.airLabel(it, lang) }
-        val tile: @Composable (String, Modifier, Boolean, () -> Unit) -> Unit = { id, mod, open, expand ->
+        val tile: @Composable (String, Modifier) -> Unit = { id, mod ->
             when (id) {
                 // Пока данных нет совсем — скелет-заглушка, а не «—» и «нет данных», похожие на ошибку.
                 "weather" -> NowTile(
@@ -206,9 +198,7 @@ fun CityNowCard(
                         ).joinToString(" · ")
                     }.orEmpty(),
                     loading = weather == null,
-                    tone = CardTone.BLUE, icon = RitmIcon.DROP,
-                    modifier = mod,
-                    open = open, onExpand = expand
+                    modifier = mod
                 )
                 "air" -> NowTile(
                     title = t("Воздух", "Повітря", "Air", "Luft", "空気", "الهواء", "אוויר"),
@@ -216,9 +206,7 @@ fun CityNowCard(
                     valueColor = air?.second,
                     detail = weather?.aqi?.let { t("индекс ", "індекс ", "index ", "Index ", "指数 ", "المؤشر ", "מדד ") + it } ?: t("датчики молчат", "датчики мовчать", "no sensor data", "keine Messdaten", "センサーデータなし", "لا بيانات من المستشعرات", "אין נתוני חיישנים"),
                     loading = weather == null,
-                    tone = CardTone.LIME, icon = RitmIcon.CHART,
-                    modifier = mod,
-                    open = open, onExpand = expand
+                    modifier = mod
                 )
                 "alert" -> NowTile(
                     title = t("Тревога", "Тривога", "Alert", "Alarm", "警報", "الإنذار", "אזעקה"),
@@ -234,9 +222,7 @@ fun CityNowCard(
                         t("в Полтаве спокойно", "у Полтаві спокійно", "all quiet in Poltava", "ruhig in Poltawa", "ポルタヴァは平穏", "الهدوء يعمّ بولتافا", "שקט בפולטבה")
                     },
                     onClick = onOpenCity,
-                    tone = if (alert.active) CardTone.SALMON else CardTone.BLUE, icon = RitmIcon.WARNING,
-                    modifier = mod,
-                    open = open, onExpand = expand
+                    modifier = mod
                 )
                 "transport" -> NowTile(
                     title = t("Транспорт", "Транспорт", "Transport", "Verkehr", "交通", "المواصلات", "תחבורה"),
@@ -244,116 +230,72 @@ fun CityNowCard(
                     detail = t("на линии · карта", "на лінії · мапа", "in service · map", "in Betrieb · Karte", "運行中 · 地図", "في الخدمة · الخريطة", "בשירות · מפה"),
                     loading = gps.routes.isEmpty(),
                     onClick = onOpenTransport,
-                    tone = CardTone.LAVENDER, icon = RitmIcon.BUS,
-                    modifier = mod,
-                    open = open, onExpand = expand
+                    modifier = mod
                 )
             }
         }
-        // Cubee «устройства»: плитки в ряд-аккордеон — открытая широкая, остальные узкие с вертикальной подписью.
-        var expanded by androidx.compose.runtime.saveable.rememberSaveable { androidx.compose.runtime.mutableStateOf(order.firstOrNull() ?: "weather") }
-        Row(Modifier.fillMaxWidth().height(172.dp), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            order.forEach { id ->
-                androidx.compose.runtime.key(id) {
-                    val open = id == expanded || (expanded !in order && id == order.first())
-                    val w by androidx.compose.animation.core.animateFloatAsState(if (open) 3.4f else 1f, tween(320), label = "nowW")
-                    tile(id, Modifier.weight(w).fillMaxHeight(), open) { expanded = id }
-                }
+        order.chunked(2).forEachIndexed { row, pair ->
+            if (row > 0) Spacer(Modifier.height(8.dp))
+            Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                pair.forEach { id -> androidx.compose.runtime.key(id) { tile(id, Modifier.weight(1f)) } }
+                if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
     }
 }
 
-/** Поворот текста на 90° с правильным размером (для узких плиток-аккордеона). */
-private fun Modifier.verticalText(): Modifier = this
-    .rotate(-90f)
-    .layout { m, cons ->
-        val p = m.measure(androidx.compose.ui.unit.Constraints())
-        layout(p.height, p.width) { p.place((p.height - p.width) / 2, (p.width - p.height) / 2) }
-    }
-
 @Composable
-internal fun NowTile(
+private fun NowTile(
     title: String,
     value: String,
     detail: String,
     modifier: Modifier = Modifier,
-    open: Boolean = true,
-    onExpand: () -> Unit = {},
     valueColor: Color? = null,
     loading: Boolean = false,
-    tone: CardTone = CardTone.PLAIN,
-    icon: RitmIcon = RitmIcon.STAR,
     onClick: (() -> Unit)? = null
 ) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val spoken = if (loading) "$title: ${lang.tr("загрузка", "завантаження", "loading", "lädt", "読み込み中", "جارٍ التحميل", "טוען")}" else "$title: $value. $detail"
-    val shape = RoundedCornerShape(22.dp)
-    val glowColor = if (tone == CardTone.PLAIN) EnergyGreen else tone.bg2
-    val press: () -> Unit = { if (!open) onExpand() else onClick?.invoke() ?: Unit }
-    Box(
+    Column(
         modifier
-            .livePress(shape, press, rim = false)
-            .drawBehind {
-                drawRect(c.surface)
-                drawRect(androidx.compose.ui.graphics.Brush.verticalGradient(listOf(Color.White.copy(alpha = if (c.light) 0f else 0.04f), Color.Transparent)))
-                drawBottomGlow(glowColor, if (open) (if (c.light) 0.22f else 0.45f) else (if (c.light) 0.08f else 0.18f))
-            }
-            .border(1.dp, if (c.light) Color.Black.copy(alpha = 0.06f) else Color(0xFFB9F7D3).copy(alpha = 0.14f), shape)
+            .fillMaxHeight()
+            .heightIn(min = 84.dp)
+            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(18.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(18.dp)))
+            .background(ritmTint(0.07f))
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(12.dp)
     ) {
-        Box(
-            Modifier.size(32.dp).clip(RoundedCornerShape(11.dp)).background(glowColor.copy(alpha = 0.2f)),
-            contentAlignment = Alignment.Center
-        ) { RitmIconView(icon, glowColor, Modifier.size(17.dp)) }
-        if (!open) {
-            Text(
-                title, color = c.textSecondary, fontSize = 13.sp, maxLines = 1,
-                modifier = Modifier.align(Alignment.BottomCenter).verticalText()
-            )
-            return@Box
-        }
-        if (onClick != null) {
-            RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.align(Alignment.TopEnd).padding(top = 8.dp).size(15.dp).rotate(-90f))
-        }
-        Column(Modifier.align(Alignment.BottomStart).fillMaxWidth()) {
-            Text(title, color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
-            Spacer(Modifier.height(2.dp))
-            if (loading) {
-                // Скелет: мягко пульсирующие плашки на месте значения и подписи.
-                val pulse = rememberInfiniteTransition(label = "tileSkeleton")
-                val a by pulse.animateFloat(
-                    initialValue = 0.06f,
-                    targetValue = 0.14f,
-                    animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
-                    label = "tileSkeletonAlpha"
-                )
-                Box(Modifier.width(64.dp).height(28.dp).clip(RoundedCornerShape(8.dp)).background(ritmTint(a)))
-                Spacer(Modifier.height(8.dp))
-                Box(Modifier.fillMaxWidth(0.8f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(ritmTint(a)))
-            } else {
-                // Числа (температура, сколько машин) — крупно со светлым градиентом; слова — обычным шрифтом.
-                val numeric = value.isNotEmpty() && value.all { it.isDigit() || it in "+-−°,. " }
-                if (numeric) {
-                    androidx.compose.runtime.CompositionLocalProvider(
-                        androidx.compose.ui.platform.LocalLayoutDirection provides androidx.compose.ui.unit.LayoutDirection.Ltr
-                    ) { GlowNumber(value.replace(" ", ""), fontSize = 38.sp, color = valueColor) }
-                } else {
-                    Text(
-                        value,
-                        color = valueColor ?: c.textPrimary,
-                        fontSize = 24.sp,
-                        fontWeight = FontWeight.Medium,
-                        letterSpacing = (-0.4).sp,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
-                    )
-                }
-                Spacer(Modifier.height(4.dp))
-                Text(detail, color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(title, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+            if (onClick != null) {
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
             }
+        }
+        Spacer(Modifier.height(2.dp))
+        if (loading) {
+            // Скелет: мягко пульсирующие плашки на месте значения и подписи.
+            val pulse = rememberInfiniteTransition(label = "tileSkeleton")
+            val a by pulse.animateFloat(
+                initialValue = 0.06f,
+                targetValue = 0.14f,
+                animationSpec = infiniteRepeatable(tween(900), RepeatMode.Reverse),
+                label = "tileSkeletonAlpha"
+            )
+            Spacer(Modifier.height(6.dp))
+            Box(Modifier.width(56.dp).height(20.dp).clip(RoundedCornerShape(6.dp)).background(ritmTint(a)))
+            Spacer(Modifier.height(8.dp))
+            Box(Modifier.fillMaxWidth(0.8f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(ritmTint(a)))
+        } else {
+            Text(
+                value,
+                color = valueColor ?: c.textPrimary,
+                fontSize = 22.sp,
+                fontWeight = FontWeight.Bold,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            Text(detail, color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
         }
     }
 }
