@@ -64,7 +64,7 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 ## Где что
 - `MainActivity.kt` — корень UI, вкладки, полноэкранные страницы, циклы обновления на экране.
 - `StatusScreen.kt` (главная), `ScheduleScreen.kt` (график), `CityScreen.kt` (Полтава), `SettingsScreen.kt`.
-- Городские разделы (перенесены с портала `n1xeooo/ritm-portal`): вход — `ServicesCard` на вкладке «Полтава» (`ServicesUi.kt`), открываются через `service` в `MainActivity`.
+- Городские разделы (перенесены с портала `n1xeooo/ritm-portal`): вход — `ServicesCard` на вкладке «Полтава» (`ServicesUi.kt`), открываются через `service` в `MainActivity`; статистика света — с экрана «Світло» (`ScheduleScreen.kt`).
   `Prices.kt` (магазины, фасовка, сравнение, поиск) + `PricesScreen.kt`; `GoodsTables.kt` — разделы АТБ и слова для подсказок;
   `Events.kt` (афиша), `NewsFeed.kt` (лента), `LightStats.kt` (архив графиков облэнерго и подсчёт); экраны афиши, ленты, справочника и статистики — `CityServices.kt`.
   Телефоны справочника — в `CityServices.kt`, заведения — `assets/places.json` (выгрузка OSM, как на портале).

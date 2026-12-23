@@ -280,7 +280,7 @@ fun ScheduleScreen(
                 }
             }
             item(key = "more_stats") {
-                Chip(strings.lang.tr("Статистика за 7, 14 и 30 дней", "Статистика за 7, 14 і 30 днів"), true, onOpenStats, Modifier.fillMaxWidth())
+                GlassCard(Modifier.fillMaxWidth()) { ServiceRow(CityService.STATS, onOpenStats) }
             }
         }
     }

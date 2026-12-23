@@ -64,30 +64,36 @@ enum class CityService(val icon: RitmIcon) {
     }
 }
 
-/** Карточка на вкладке «Полтава»: вход во все городские разделы. */
+/** Карточка на вкладке «Полтава»: вход в городские разделы. */
 @Composable
 fun ServicesCard(onOpen: (CityService) -> Unit) {
-    val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     GlassCard(Modifier.fillMaxWidth()) {
         SectionHeader(RitmIcon.GRID, lang.tr("Город под рукой", "Місто під рукою"))
         Spacer(Modifier.height(6.dp))
-        CityService.entries.forEach { s ->
-            Row(
-                Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { onOpen(s) }, rim = false).padding(vertical = 9.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                    RitmIconView(s.icon, c.accent, Modifier.size(20.dp))
-                }
-                Spacer(Modifier.width(12.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(s.title(lang), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    Text(s.about(lang), color = c.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                }
-                RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(18.dp).rotate(-90f))
-            }
+        // Статистика света живёт на экране «Світло».
+        CityService.entries.filter { it != CityService.STATS }.forEach { s -> ServiceRow(s) { onOpen(s) } }
+    }
+}
+
+/** Строка-вход в раздел: иконка, название, пояснение и стрелка. */
+@Composable
+fun ServiceRow(s: CityService, onOpen: () -> Unit) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    Row(
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), onOpen, rim = false).padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
+            RitmIconView(s.icon, c.accent, Modifier.size(20.dp))
         }
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f)) {
+            Text(s.title(lang), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+            Text(s.about(lang), color = c.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(18.dp).rotate(-90f))
     }
 }
 
