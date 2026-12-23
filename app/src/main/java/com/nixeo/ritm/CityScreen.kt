@@ -138,18 +138,21 @@ fun CityScreen(
     onOpenShelterMap: (locate: Boolean) -> Unit,
     onOpenTransport: () -> Unit,
     onOpenService: (CityService) -> Unit,
+    /** Правка плиток. */
+    editing: Boolean = false
 ) {
     val lang = LocalRitmStrings.current.lang
+    val scroll = rememberScrollState()
+    androidx.compose.runtime.LaunchedEffect(editing) { scroll.scrollTo(0) }
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()),
+        Modifier.fillMaxSize().verticalScroll(scroll),
         verticalArrangement = Arrangement.spacedBy(12.dp)
     ) {
         // Энергосистема: сообщения Укренерго (обновляются при открытии вкладки, не чаще раза в 15 мин).
         androidx.compose.runtime.LaunchedEffect(Unit) { vm.refreshGrid() }
         // Карточки — в порядке, который выбран в настройках («Порядок плиток»).
-        vm.visibleCards(OrderArea.CITY).forEach { id ->
-            androidx.compose.runtime.key(id) {
-                when (id) {
+        val card: @Composable (String) -> Unit = { id ->
+            when (id) {
                     "alert" -> AlertCard(
                         state = vm.shownAlert, lang = lang, onFindShelter = { onOpenShelterMap(true) },
                         shelters = vm.shelters, onOpenShelterMap = { onOpenShelterMap(false) }
@@ -157,9 +160,10 @@ fun CityScreen(
                     "services" -> ServicesCard(onOpenService)
                     "grid" -> GridCard(allPosts = vm.gridPosts, loading = vm.gridLoading, lang = lang, checked = vm.gridChecked)
                     "transport" -> TransportSummaryCard(repository = vm.gpsRepository, onOpen = onOpenTransport, lang = lang)
-                }
             }
         }
+        if (editing) AreaBoard(vm, OrderArea.CITY, scroll::dispatchRawDelta, card)
+        else vm.visibleCards(OrderArea.CITY).forEach { id -> androidx.compose.runtime.key(id) { card(id) } }
     }
 }
 

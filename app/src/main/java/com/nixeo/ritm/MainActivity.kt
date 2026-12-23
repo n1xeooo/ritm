@@ -327,15 +327,20 @@ class MainActivity : ComponentActivity() {
                             },
                             label = "tabs"
                         ) { t ->
-                            // В режиме правки вместо вкладки — её карточки плашками, которые можно перетаскивать.
-                            androidx.compose.animation.Crossfade(
-                                targetState = editingOrder && (t == 0 || t == 1),
-                                animationSpec = tween(220),
-                                label = "orderEdit"
-                            ) { editing ->
-                            if (editing) {
-                                CardOrderEditor(vm = vm, area = if (t == 0) OrderArea.HOME else OrderArea.CITY)
-                            } else when (t) {
+                            // Правка — на самих карточках вкладки: они уменьшаются и дрожат.
+                            val cityNow: @Composable ((@Composable (@Composable (String) -> Unit) -> Unit)?) -> Unit = { board ->
+                                CityNowCard(
+                                    weather = vm.weather,
+                                    alert = vm.shownAlert,
+                                    gpsRepository = vm.gpsRepository,
+                                    onOpenCity = { vm.selectTab(1) },
+                                    onOpenTransport = { showTransport = true },
+                                    onOpenWeather = { service = CityService.WEATHER },
+                                    order = vm.visibleCards(OrderArea.NOW),
+                                    board = board
+                                )
+                            }
+                            when (t) {
                                 0 -> StatusScreen(
                                     versions = vm.versions,
                                     queue = vm.queue,
@@ -368,16 +373,15 @@ class MainActivity : ComponentActivity() {
                                     sensorWatching = vm.watchTopic != null,
                                     homeOrder = vm.visibleCards(OrderArea.HOME),
                                     onOpenSchedule = { showSchedule = true },
-                                    cityNow = {
-                                        CityNowCard(
-                                            weather = vm.weather,
-                                            alert = vm.shownAlert,
-                                            gpsRepository = vm.gpsRepository,
-                                            onOpenCity = { vm.selectTab(1) },
-                                            onOpenTransport = { showTransport = true },
-                                            onOpenWeather = { service = CityService.WEATHER },
-                                            order = vm.visibleCards(OrderArea.NOW)
-                                        )
+                                    cityNow = { cityNow(null) },
+                                    board = if (!editingOrder) null else { hero, scrollBy ->
+                                        AreaBoard(vm, OrderArea.HOME, scrollBy) { id ->
+                                            when (id) {
+                                                "hero" -> hero()
+                                                "city_now" -> cityNow { tile -> TilesOf(vm, OrderArea.NOW, 2, scrollBy, tile = tile) }
+                                                "currency" -> CurrencyLine(vm.currencyText ?: OrderArea.HOME.label(id, strings.lang))
+                                            }
+                                        }
                                     },
                                     onShare = { dateLabel, slots, isEmergency ->
                                         val text = vm.shareCurrentDay(dateLabel, slots, isEmergency)
@@ -388,7 +392,8 @@ class MainActivity : ComponentActivity() {
                                     vm = vm,
                                     onOpenShelterMap = { locate -> shelterMap = locate },
                                     onOpenTransport = { showTransport = true },
-                                    onOpenService = { service = it }
+                                    onOpenService = { service = it },
+                                    editing = editingOrder
                                 )
                                 else -> SettingsScreen(
                                     vm = vm,
@@ -404,7 +409,6 @@ class MainActivity : ComponentActivity() {
                                     onOpenTelegram = { showTelegram = true },
                                     onOpenSensor = { showSensor = true }
                                 )
-                            }
                             }
                         }
 

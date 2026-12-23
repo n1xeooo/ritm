@@ -80,7 +80,8 @@ enum class RitmIcon {
     PHONE,
     NEWS,
     GLOBE,
-    EYE_OFF
+    MOVE,
+    CROSS
 }
 
 private class IconPaths(
@@ -731,10 +732,21 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
         }
 
         // Газета — новости.
-        // Перечёркнутый глаз — плитка спрятана.
-        RitmIcon.EYE_OFF -> {
-            drawRitmIcon(RitmIcon.EYE, color, buildIconPaths(RitmIcon.EYE))
-            drawLine(color, Offset(4.5f, 3.8f), Offset(19.5f, 20.2f), strokeWidth = 1.85f, cap = StrokeCap.Round)
+        // Четыре стрелки — кнопка, за которую перетаскивают плитку.
+        RitmIcon.MOVE -> {
+            val arrows = Path().apply {
+                moveTo(12f, 3f); lineTo(12f, 21f); moveTo(3f, 12f); lineTo(21f, 12f)
+                moveTo(9.4f, 5.6f); lineTo(12f, 3f); lineTo(14.6f, 5.6f)
+                moveTo(9.4f, 18.4f); lineTo(12f, 21f); lineTo(14.6f, 18.4f)
+                moveTo(5.6f, 9.4f); lineTo(3f, 12f); lineTo(5.6f, 14.6f)
+                moveTo(18.4f, 9.4f); lineTo(21f, 12f); lineTo(18.4f, 14.6f)
+            }
+            drawPath(arrows, color, style = Stroke(2.1f, cap = StrokeCap.Round, join = StrokeJoin.Round))
+        }
+
+        RitmIcon.CROSS -> {
+            drawLine(color, Offset(4.5f, 4.5f), Offset(19.5f, 19.5f), strokeWidth = 3.4f, cap = StrokeCap.Round)
+            drawLine(color, Offset(19.5f, 4.5f), Offset(4.5f, 19.5f), strokeWidth = 3.4f, cap = StrokeCap.Round)
         }
 
         // Глобус — сайт.

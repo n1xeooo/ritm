@@ -117,7 +117,9 @@ fun StatusScreen(
     currencyText: String? = null,
     cityNow: (@Composable () -> Unit)? = null,
     homeOrder: List<String> = OrderArea.HOME.defaults,
-    onOpenSchedule: () -> Unit = {}
+    onOpenSchedule: () -> Unit = {},
+    /** Правка плиток: рисует все карточки сама, карточку света получает готовой; null — обычный вид. */
+    board: (@Composable (hero: @Composable () -> Unit, scrollBy: (Float) -> Float) -> Unit)? = null
 ) {
     val c = LocalRitmColors.current
     val strings = LocalRitmStrings.current
@@ -154,8 +156,9 @@ fun StatusScreen(
         // Порядок карточек поменяли — список наверх, иначе новая первая карточка окажется выше экрана.
         val listState = androidx.compose.foundation.lazy.rememberLazyListState()
         val orderKey = remember { mutableStateOf(homeOrder) }
+        LaunchedEffect(board != null) { listState.scrollToItem(0) }
         LaunchedEffect(homeOrder) {
-            if (orderKey.value != homeOrder) {
+            if (board == null && orderKey.value != homeOrder) {
                 orderKey.value = homeOrder
                 listState.scrollToItem(0)
             }
@@ -166,19 +169,19 @@ fun StatusScreen(
             verticalArrangement = Arrangement.spacedBy(12.dp),
             contentPadding = PaddingValues(bottom = 8.dp)
         ) {
-            if (update != null) {
+            if (update != null && board == null) {
                 item(key = "app_update") {
                     UpdateCard(update, updateState, onUpdate = onUpdate, onCancel = onCancelUpdate, onDismiss = onDismissUpdate)
                 }
             }
 
-            if (batteryHint) {
+            if (batteryHint && board == null) {
                 item(key = "battery_hint") {
                     BatteryHintCard(onFix = onFixBattery, onDismiss = onDismissBattery)
                 }
             }
 
-            if (demoMode) {
+            if (demoMode && board == null) {
                 item(key = "demo_banner") {
                     BannerCard(
                         icon = RitmIcon.STAR,
@@ -187,6 +190,15 @@ fun StatusScreen(
                         text = strings.demoBannerText
                     )
                 }
+            }
+
+            if (slots == null && board != null) {
+                item(key = "board") {
+                    board({
+                        GlassCard(Modifier.fillMaxWidth(), raised = true) { Text(strings.scheduleMissingToday, color = c.textSecondary, fontSize = 15.sp) }
+                    }, listState::dispatchRawDelta)
+                }
+                return@LazyColumn
             }
 
             if (slots == null) {
@@ -238,7 +250,7 @@ fun StatusScreen(
                 return@LazyColumn
             }
 
-            if (todayVersion.isEmergency) {
+            if (todayVersion.isEmergency && board == null) {
                 item(key = "emergency_banner") {
                     BannerCard(
                         icon = RitmIcon.WARNING,
@@ -277,7 +289,7 @@ fun StatusScreen(
             }
             val freshness = formatRelativeUpdated(lastSyncAtMs, nowMinuteMs, todayVersion.updatedAt, strings)
 
-            fun heroItem() = item(key = "hero_ring") {
+            val hero: @Composable () -> Unit = {
                 val lang = strings.lang
                 val queueText = if (placeLabel != null) "$placeLabel · $queue" else "${strings.queueTitle} $queue"
                 // Для TalkBack — одна понятная фраза вместо набора цифр.
@@ -470,10 +482,15 @@ fun StatusScreen(
                 }
             }
 
+            if (board != null) {
+                item(key = "board") { board(hero, listState::dispatchRawDelta) }
+                return@LazyColumn
+            }
+
             // Остальное — в порядке из настроек («Порядок плиток»); баннеры выше всегда остаются сверху.
             homeOrder.forEach { id ->
                 when (id) {
-                    "hero" -> heroItem()
+                    "hero" -> item(key = "hero_ring") { hero() }
                     // «Полтава сейчас»: погода, воздух, тревога, транспорт — вместо дубля графика (он на вкладке «Свет»).
                     "city_now" -> if (cityNow != null) item(key = "city_now") { cityNow() }
                     "currency" -> if (currencyText != null) item(key = "currency") { CurrencyLine(currencyText) }

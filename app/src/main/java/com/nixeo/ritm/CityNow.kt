@@ -161,7 +161,9 @@ fun CityNowCard(
     onOpenCity: () -> Unit,
     onOpenTransport: () -> Unit,
     onOpenWeather: () -> Unit,
-    order: List<String> = OrderArea.NOW.defaults
+    order: List<String> = OrderArea.NOW.defaults,
+    /** Правка: раскладывает плитки сама; null — обычный вид. */
+    board: (@Composable (tile: @Composable (String) -> Unit) -> Unit)? = null
 ) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
@@ -236,7 +238,8 @@ fun CityNowCard(
                 )
             }
         }
-        order.chunked(2).forEachIndexed { row, pair ->
+        if (board != null) board { id -> tile(id, Modifier.fillMaxWidth()) }
+        else order.chunked(2).forEachIndexed { row, pair ->
             if (row > 0) Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { id -> androidx.compose.runtime.key(id) { tile(id, Modifier.weight(1f)) } }
