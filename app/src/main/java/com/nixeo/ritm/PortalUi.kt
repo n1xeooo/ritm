@@ -159,19 +159,18 @@ fun WelcomeCard(weather: CityWeather?, onOpenWeather: () -> Unit) {
     val date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) }
     val shadow = TextStyle(fontFamily = FixelFamily, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 10f))
     Box(
-        Modifier.fillMaxWidth().height(204.dp)
-            .livePress(RoundedCornerShape(28.dp), { step++ }, rim = false, growDp = 2f)
+        Modifier.fillMaxWidth().height(146.dp)
+            .livePress(RoundedCornerShape(24.dp), { step++ }, rim = false, growDp = 2f)
     ) {
         Image(painterResource(season.photo), lang.tr(season.ru, season.uk), Modifier.fillMaxSize(), contentScale = ContentScale.Crop)
         // Затемнение сверху и снизу, чтобы текст читался на любом снимке.
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xB3071422), 0.55f to Color(0x33071422), 1f to Color(0x99071422))))
-        Column(Modifier.align(Alignment.TopStart).padding(18.dp)) {
-            Text(date, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, style = shadow)
-            Spacer(Modifier.height(2.dp))
+        Column(Modifier.align(Alignment.TopStart).padding(horizontal = 16.dp, vertical = 13.dp)) {
+            Text(date, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, style = shadow)
             Text(buildAnnotatedString {
-                append(hello + "\n")
+                append("$hello ")
                 withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append(lang.tr("Полтава", "Полтаво")) }
-            }, color = Color.White, fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold, style = shadow)
+            }, color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, style = shadow)
         }
         Row(
             Modifier.align(Alignment.BottomStart).fillMaxWidth().padding(start = 12.dp, end = 14.dp, bottom = 12.dp),
@@ -179,12 +178,12 @@ fun WelcomeCard(weather: CityWeather?, onOpenWeather: () -> Unit) {
         ) {
             if (weather != null) Row(
                 Modifier.livePress(RoundedCornerShape(18.dp), onOpenWeather, rim = false)
-                    .background(if (c.light) Color(0xF2FFFFFF) else Color(0xE60B1018)).padding(start = 12.dp, end = 10.dp, top = 8.dp, bottom = 8.dp),
+                    .background(if (c.light) Color(0xF2FFFFFF) else Color(0xE60B1018)).padding(start = 10.dp, end = 9.dp, top = 6.dp, bottom = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                WeatherGlyph(weather.code, isDaylight(), Modifier.size(28.dp))
+                WeatherGlyph(weather.code, isDaylight(), Modifier.size(24.dp))
                 Spacer(Modifier.width(9.dp))
-                Text(formatTemp(weather.tempC), color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+                Text(formatTemp(weather.tempC), color = c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.width(9.dp))
                 Column(Modifier.widthIn(max = 130.dp)) {
                     Text(WeatherRepository.describe(weather.code, lang), color = c.textPrimary, fontSize = 13.sp, lineHeight = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
