@@ -490,8 +490,8 @@ class MainActivity : ComponentActivity() {
                         FullScreenPage(title = last.title(strings.lang), onBack = { service = null }) {
                             when (last) {
                                 CityService.PRICES -> PricesScreen()
-                                CityService.EVENTS -> EventsScreen(startWithVenues = false) { CinemaBlock(vm) }
-                                CityService.VENUES -> EventsScreen(startWithVenues = true) { CinemaBlock(vm) }
+                                CityService.EVENTS -> EventsScreen { CinemaBlock(vm) }
+                                CityService.VENUES -> VenuesScreen()
                                 CityService.HELP -> HelpScreen()
                                 CityService.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
                                 CityService.DIRECTORY -> DirectoryScreen()

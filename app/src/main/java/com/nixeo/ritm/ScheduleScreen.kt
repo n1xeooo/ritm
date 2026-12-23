@@ -355,7 +355,7 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
 }
 
 @Composable
-internal fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
+private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     Row(

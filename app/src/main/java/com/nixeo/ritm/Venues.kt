@@ -144,7 +144,7 @@ object Venues {
 }
 
 @Composable
-fun VenuesList(header: @Composable () -> Unit) {
+fun VenuesScreen() {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
@@ -176,7 +176,6 @@ fun VenuesList(header: @Composable () -> Unit) {
     }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        item(key = "tabs") { header() }
         item(key = "search") { ServiceSearch(query, { query = it }, lang.tr("Название, улица или кухня", "Назва, вулиця або кухня"), lang.tr("Пицца, Соборности, кофе", "Піца, Соборності, кава")) }
         item(key = "kinds") { ChipScroll { VenueKind.entries.forEach { k -> Chip(lang.tr(k.ru, k.uk), need.isEmpty() && k == kind, { kind = k; query = "" }) } } }
         item(key = "filters") {

@@ -59,16 +59,8 @@ private fun rowFill(): Color = if (LocalRitmColors.current.light) Color.White.co
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun EventsScreen(startWithVenues: Boolean, cinema: @Composable () -> Unit) {
+fun EventsScreen(cinema: @Composable () -> Unit) {
     val lang = LocalRitmStrings.current.lang
-    var venues by rememberSaveable(startWithVenues) { mutableStateOf(startWithVenues) }
-    val tabs: @Composable () -> Unit = {
-        DaySwitch(
-            listOf(lang.tr("Кино и события", "Кіно й події"), lang.tr("Заведения и досуг", "Заклади й дозвілля")),
-            if (venues) 1 else 0
-        ) { venues = it == 1 }
-    }
-    if (venues) { VenuesList(tabs); return }
     var events by remember { mutableStateOf<List<CityEvent>?>(null) }
     var loading by remember { mutableStateOf(true) }
     var attempt by remember { mutableIntStateOf(0) }
@@ -82,7 +74,6 @@ fun EventsScreen(startWithVenues: Boolean, cinema: @Composable () -> Unit) {
     val list = upcoming.filter { kind == null || it.kind == kind }
     PullToRefreshBox(isRefreshing = loading && attempt > 0, onRefresh = { attempt++ }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-            item(key = "tabs") { tabs() }
             item(key = "cinema") { cinema() }
             item(key = "kinds") {
                 Text(
