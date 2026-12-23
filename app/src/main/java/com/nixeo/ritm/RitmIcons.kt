@@ -74,7 +74,8 @@ enum class RitmIcon {
     CART,
     TICKET,
     PHONE,
-    NEWS
+    NEWS,
+    GLOBE
 }
 
 private class IconPaths(
@@ -713,6 +714,14 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
         }
 
         // Газета — новости.
+        // Глобус — сайт.
+        RitmIcon.GLOBE -> {
+            drawCircle(softTint, 8.8f, Offset(12f, 12f))
+            drawCircle(color, 8.8f, Offset(12f, 12f), style = st)
+            drawOval(color, Offset(8.2f, 3.2f), Size(7.6f, 17.6f), style = st)
+            drawLine(color, Offset(3.4f, 12f), Offset(20.6f, 12f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+        }
+
         RitmIcon.NEWS -> {
             drawRoundRect(softTint, Offset(3.6f, 4.4f), Size(16.8f, 15.2f), CornerRadius(2.4f, 2.4f))
             drawRoundRect(color, Offset(3.6f, 4.4f), Size(16.8f, 15.2f), CornerRadius(2.4f, 2.4f), style = st)

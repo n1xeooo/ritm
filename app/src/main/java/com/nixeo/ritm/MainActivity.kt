@@ -204,6 +204,7 @@ class MainActivity : ComponentActivity() {
             // Открытый городской раздел: цены, афиша, новости, справочник, статистика.
             var service by rememberSaveable { mutableStateOf<CityService?>(null) }
             var openGame by remember { mutableStateOf<MiniGame?>(null) }
+            var showSiteSoon by remember { mutableStateOf(false) }
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
             var showSensor by remember { mutableStateOf(false) }
@@ -302,6 +303,7 @@ class MainActivity : ComponentActivity() {
                             editing = editingOrder,
                             canEdit = vm.tab == 0 || vm.tab == 1,
                             onEditClick = { editingOrder = !editingOrder },
+                            onSiteClick = if (vm.tab == 0) ({ if (!SiteLink.open(context)) showSiteSoon = true }) else null,
                             onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
                             onNeedSchedules = vm::syncAllPlaces
                         )
@@ -528,6 +530,8 @@ class MainActivity : ComponentActivity() {
                         WhatsNewDialog(vm.whatsNew, onClose = vm::dismissWhatsNew)
                     }
 
+                    if (showSiteSoon) SiteSoonDialog(onClose = { showSiteSoon = false })
+
                     if (showQueueSheet) {
                         QueueSwitcherSheet(
                             currentQueue = vm.queue,
@@ -614,6 +618,7 @@ private fun Header(
     canEdit: Boolean,
     onEditClick: () -> Unit,
     /** Кнопка мини-игр — только на главной (null — не показывать). */
+    onSiteClick: (() -> Unit)? = null,
     onGamesClick: (() -> Unit)? = null,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
     onNeedSchedules: () -> Unit = {}
@@ -718,6 +723,15 @@ private fun Header(
             }
         }
 
+        if (onSiteClick != null && !editing) {
+            Spacer(Modifier.width(8.dp))
+            IconChip(
+                icon = RitmIcon.GLOBE,
+                selected = false,
+                onClick = onSiteClick,
+                contentDescription = lang.tr("Сайт", "Сайт")
+            )
+        }
         if (onGamesClick != null && !editing) {
             Spacer(Modifier.width(8.dp))
             IconChip(
