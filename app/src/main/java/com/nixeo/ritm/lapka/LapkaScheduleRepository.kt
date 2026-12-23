@@ -72,7 +72,7 @@ class LapkaScheduleRepository(
             }
         } catch (error: Exception) {
             if (cached != null) {
-                preferences.edit().putLong(checkedAtKey(queueId), now).apply()
+                // Время проверки не трогаем: иначе старый график минуту считался бы только что проверенным.
                 LapkaLoadResult(
                     schedule = cached.schedule,
                     fromCache = true,
