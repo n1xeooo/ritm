@@ -441,7 +441,7 @@ private fun IntervalRow(
                 timeRange(interval.startText, interval.endText),
                 color = c.textPrimary,
                 maxLines = 1,
-                style = androidx.compose.ui.text.TextStyle(fontSize = 15.sp, fontWeight = FontWeight.SemiBold, fontFeatureSettings = "tnum")
+                style = androidx.compose.ui.text.TextStyle(fontFamily = FixelFamily, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             )
             Text(
                 strings.stateLabel(interval.state),

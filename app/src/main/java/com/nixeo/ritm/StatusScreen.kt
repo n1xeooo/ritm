@@ -630,20 +630,19 @@ private fun FitCountdownText(text: String, color: Color) {
     androidx.compose.foundation.layout.BoxWithConstraints(Modifier.fillMaxWidth()) {
         val maxPx = constraints.maxWidth
         fun style(size: Float) = TextStyle(
+            fontFamily = FixelFamily,
             fontSize = size.sp,
             lineHeight = (size * 1.09f).sp,
             fontWeight = FontWeight.ExtraBold,
-            letterSpacing = (-1).sp,
-            fontFeatureSettings = "tnum"
+            letterSpacing = (-1).sp
         )
         val size = remember(maxPx, text.length, density.fontScale) {
-            // Ширина «самого широкого» варианта той же длины — без дёрганья размера посекундно.
-            val sample = text.map { if (it.isDigit()) '8' else it }.joinToString("")
+            // Цифры одинаковой ширины — размер не дёргается посекундно.
             var s = 46f
-            while (s > 26f && measurer.measure(sample, style(s)).size.width > maxPx) s -= 2f
+            while (s > 26f && steadyWidth(measurer, text, style(s)) > maxPx) s -= 2f
             s
         }
-        Text(text = text, color = color, maxLines = 1, softWrap = false, style = style(size))
+        SteadyDigits(text, color, style(size))
     }
 }
 
@@ -713,7 +712,7 @@ private fun TipContent(tip: HeroTip) {
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
             androidx.compose.foundation.layout.BoxWithConstraints(Modifier.weight(1f)) {
                 val maxPx = constraints.maxWidth
-                fun style(size: Float) = TextStyle(fontSize = size.sp, lineHeight = (size + 3f).sp, fontWeight = FontWeight.Bold)
+                fun style(size: Float) = TextStyle(fontFamily = FixelFamily, fontSize = size.sp, lineHeight = (size + 3f).sp, fontWeight = FontWeight.Bold)
                 val size = remember(tip.title, maxPx) {
                     var s = 12f
                     while (s > 9f && measurer.measure(tip.title, style(s)).size.width > maxPx) s -= 0.5f

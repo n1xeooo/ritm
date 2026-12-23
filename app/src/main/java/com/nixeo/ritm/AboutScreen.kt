@@ -115,6 +115,12 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
             lang.tr("© участники OpenStreetMap, лицензия ODbL.", "© учасники OpenStreetMap, ліцензія ODbL.")
         ),
         DataSource(
+            lang.tr("Шрифт", "Шрифт"),
+            "Fixel · MacPaw",
+            "https://github.com/MacPaw/Fixel",
+            lang.tr("Лицензия SIL Open Font License 1.1.", "Ліцензія SIL Open Font License 1.1.")
+        ),
+        DataSource(
             lang.tr("Фото Полтавы", "Фото Полтави"),
             "Wikimedia Commons · Alina Kvasha, Batsv, Alexostrov, Lahgo",
             "https://commons.wikimedia.org/?curid=92618134",

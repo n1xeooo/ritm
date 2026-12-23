@@ -157,7 +157,7 @@ fun WelcomeCard(weather: CityWeather?, onOpenWeather: () -> Unit) {
     }
     val locale = Locale.forLanguageTag(if (lang == AppLanguage.RU) "ru" else "uk")
     val date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) }
-    val shadow = TextStyle(shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 10f))
+    val shadow = TextStyle(fontFamily = FixelFamily, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 10f))
     Box(
         Modifier.fillMaxWidth().height(204.dp)
             .livePress(RoundedCornerShape(28.dp), { step++ }, rim = false, growDp = 2f)
@@ -254,7 +254,9 @@ fun LightDial(slots: List<SlotState>, tomorrow: List<SlotState>?, updated: Strin
                     Text(t, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.align(where))
                 }
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(heroCountdown(a.secondsToNextChange), color = c.textPrimary, fontSize = 33.sp, fontWeight = FontWeight.ExtraBold, maxLines = 1)
+                    val left = heroCountdown(a.secondsToNextChange)
+                    // «10:17:50» длиннее «2:17:50» — мельче, чтобы не задеть деления.
+                    SteadyDigits(left, c.textPrimary, TextStyle(fontFamily = FixelFamily, fontSize = (if (left.length > 7) 27 else 31).sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold))
                     Text(
                         when (a.nextState) {
                             SlotState.OUT -> lang.tr("до отключения", "до вимкнення")

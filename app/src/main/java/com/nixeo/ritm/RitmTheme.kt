@@ -151,6 +151,7 @@ fun RitmRootTheme(
     ) {
         MaterialTheme(
             colorScheme = scheme,
+            typography = RitmTypography,
             content = content
         )
     }

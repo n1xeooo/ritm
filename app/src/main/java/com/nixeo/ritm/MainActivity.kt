@@ -664,7 +664,7 @@ private fun Header(
         // Заголовок вкладки сам уменьшается, чтобы поместиться рядом с погодой и кнопками.
         androidx.compose.foundation.text.BasicText(
             title ?: strings.appName, maxLines = 1, modifier = if (showQueue) Modifier else Modifier.weight(1f),
-            style = androidx.compose.ui.text.TextStyle(color = c.textPrimary, fontSize = if (title == null) 19.sp else 25.sp, fontWeight = FontWeight.ExtraBold),
+            style = androidx.compose.ui.text.TextStyle(fontFamily = FixelFamily, color = c.textPrimary, fontSize = if (title == null) 19.sp else 25.sp, fontWeight = FontWeight.ExtraBold),
             autoSize = if (title == null || showQueue) null else androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 16.sp, maxFontSize = 25.sp)
         )
         Spacer(Modifier.width(10.dp))
@@ -897,7 +897,7 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
                 androidx.compose.foundation.text.BasicText(
                     title,
                     modifier = Modifier.padding(horizontal = sidePad),
-                    style = androidx.compose.ui.text.TextStyle(
+                    style = androidx.compose.ui.text.TextStyle(fontFamily = FixelFamily,
                         color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                         textAlign = androidx.compose.ui.text.style.TextAlign.Center
                     ),
