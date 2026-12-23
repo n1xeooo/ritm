@@ -1,6 +1,7 @@
 package com.nixeo.ritm
 
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
@@ -24,8 +25,8 @@ data class AppUpdate(
  * со своей versionName. APK берётся из файлов релиза. Выпуск — скриптом tools/release.ps1.
  */
 object UpdateChecker {
-    /** Фоновая проверка — раз в 6 часов: уведомление о версии не должно приходить ночью каждые 15 минут. */
-    const val BACKGROUND_INTERVAL_MS = 6 * 3600 * 1000L
+    /** Служба в фоне проверяет раз в минуту: уведомление приходит сразу после выпуска. */
+    const val POLL_MS = 60_000L
 
     /**
      * При каждом запуске приложения проверяем всегда; при возврате в уже открытое — не чаще раза
@@ -99,9 +100,13 @@ object UpdateChecker {
 
     /** Обновление, которое стоит показать: новее установленной и не отложенное («Позже») пользователем. */
     fun relevant(update: AppUpdate?, installed: String, dismissed: String?): AppUpdate? =
-        update?.takeIf { isNewer(it.versionName, installed) && (dismissed == null || isNewer(it.versionName, dismissed)) }
+        update?.takeIf { isWanted(it.versionName, installed, dismissed) }
 
-    fun isDue(lastCheckMs: Long, nowMs: Long, intervalMs: Long = BACKGROUND_INTERVAL_MS): Boolean =
+    /** Новее установленной и не отложена. */
+    fun isWanted(version: String, installed: String, dismissed: String?): Boolean =
+        isNewer(version, installed) && (dismissed == null || isNewer(version, dismissed))
+
+    fun isDue(lastCheckMs: Long, nowMs: Long, intervalMs: Long = FOREGROUND_INTERVAL_MS): Boolean =
         nowMs - lastCheckMs >= intervalMs
 
     /** Markdown описания релиза → простой текст: без заголовков, жирного и ссылок в скобках. */
@@ -120,22 +125,50 @@ object UpdateChecker {
         .joinToString("\n")
         .take(3000)
 
+    /** Служба и WorkManager могут проверить одновременно — второе уведомление не нужно. */
+    private val backgroundLock = kotlinx.coroutines.sync.Mutex()
+
     /**
-     * Фоновая проверка (из RitmSyncWorker): не чаще раза в 6 часов, уведомление — один раз на версию
-     * и не для той, что пользователь отложил кнопкой «Позже».
+     * Фоновая проверка (служба — раз в минуту, RitmSyncWorker — запасной путь): уведомление — один раз
+     * на версию и не для той, что пользователь отложил кнопкой «Позже».
+     * Сначала только номер версии с обычной страницы: у API GitHub лимит 60 запросов в час на адрес,
+     * а у мобильных операторов адрес общий на многих. К API идём, когда версия и правда новая.
      */
-    suspend fun checkInBackground(context: android.content.Context, storage: RitmStorage) {
-        if (!isConfigured || storage.demoMode) return
-        val now = System.currentTimeMillis()
-        if (!isDue(storage.lastUpdateCheckMs, now)) return
-        val result = fetch()
-        if (result is Result.Failed) return
-        storage.lastUpdateCheckMs = now
-        val update = relevant((result as? Result.Found)?.update, BuildConfig.VERSION_NAME, storage.dismissedUpdateVersion)
-            ?: return
-        if (storage.notifiedUpdateVersion == update.versionName) return
-        storage.notifiedUpdateVersion = update.versionName
+    suspend fun checkInBackground(context: android.content.Context, storage: RitmStorage) = backgroundLock.withLock {
+        if (!isConfigured || storage.demoMode) return@withLock
+        val tag = latestVersion() ?: return@withLock
+        if (storage.notifiedUpdateVersion == tag || !isWanted(tag, BuildConfig.VERSION_NAME, storage.dismissedUpdateVersion)) {
+            return@withLock
+        }
+        val update = when (val result = fetch()) {
+            is Result.Found -> result.update.takeIf { it.versionName == tag } ?: return@withLock // API ещё отдаёт старое
+            Result.NoRelease -> return@withLock // APK ещё не приложен — проверим через минуту
+            // Лимит API — сообщаем без описания, ждать незачем.
+            Result.Failed -> AppUpdate(tag, "", 0L, "", releasesPage)
+        }
+        storage.notifiedUpdateVersion = tag
         RitmNotifications.showUpdate(context, update, stringsFor(storage.language))
+    }
+
+    /** Версия из адреса, куда ведёт releases/latest: «…/releases/tag/v1.3.4.4» → «1.3.4.4». */
+    fun versionFromLocation(location: String?): String? =
+        location?.substringAfter("/releases/tag/", "")?.removePrefix("v")?.takeIf { parseVersion(it) != null }
+
+    private suspend fun latestVersion(): String? = withContext(Dispatchers.IO) {
+        runCatching {
+            val conn = (java.net.URL("$releasesPage/latest").openConnection() as java.net.HttpURLConnection).apply {
+                requestMethod = "HEAD"
+                instanceFollowRedirects = false // нужен только адрес, не страница
+                connectTimeout = 8_000
+                readTimeout = 10_000
+                setRequestProperty("User-Agent", "RitmApp/${BuildConfig.VERSION_NAME} (Android)")
+            }
+            try {
+                versionFromLocation(conn.getHeaderField("Location"))
+            } finally {
+                conn.disconnect()
+            }
+        }.getOrNull()
     }
 
     /** Итог проверки: найден релиз с APK, релизов (с APK) нет, или проверить не удалось. */

@@ -448,6 +448,7 @@ class SensorWatchService : Service() {
     private var alertsJob: kotlinx.coroutines.Job? = null
     private var scheduleJob: kotlinx.coroutines.Job? = null
     private var announceJob: kotlinx.coroutines.Job? = null
+    private var updateJob: kotlinx.coroutines.Job? = null
     private var last: SensorState? = null
     private var alert: AlertState? = null
 
@@ -521,6 +522,15 @@ class SensorWatchService : Service() {
                 while (true) {
                     runCatching { Announcements.check(this@SensorWatchService, storage) }
                     kotlinx.coroutines.delay(Announcements.POLL_MS)
+                }
+            }
+        }
+        // Новая версия «Ритма»: уведомление сразу после выпуска.
+        if (updateJob == null) {
+            updateJob = scope.launch {
+                while (true) {
+                    runCatching { UpdateChecker.checkInBackground(this@SensorWatchService, storage) }
+                    kotlinx.coroutines.delay(UpdateChecker.POLL_MS)
                 }
             }
         }

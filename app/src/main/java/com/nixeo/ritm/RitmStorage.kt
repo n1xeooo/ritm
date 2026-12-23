@@ -126,11 +126,6 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean("power_reports_enabled", false)
         set(v) = prefs.edit().putBoolean("power_reports_enabled", v).apply()
 
-    /** Когда последний раз проверяли update.json. */
-    var lastUpdateCheckMs: Long
-        get() = prefs.getLong("update_last_check", 0L)
-        set(v) = prefs.edit().putLong("update_last_check", v).apply()
-
     /** Версия, которую пользователь отложил кнопкой «Позже»: её на главной больше не предлагаем. */
     var dismissedUpdateVersion: String?
         get() = prefs.getString("update_dismissed_version", null)

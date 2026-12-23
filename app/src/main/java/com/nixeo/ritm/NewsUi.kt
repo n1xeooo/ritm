@@ -8,7 +8,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -32,9 +31,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
@@ -44,78 +41,6 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
 import java.time.Instant
 import java.time.format.DateTimeFormatter
-
-/** Блок новостей под сводкой по свету. */
-@Composable
-fun NewsBlock(
-    items: List<NewsItem>,
-    loading: Boolean,
-    nowMs: Long,
-    onOpen: (NewsItem) -> Unit,
-    /** Полная лента с рубриками и поиском. */
-    onOpenAll: () -> Unit = {}
-) {
-    val c = LocalRitmColors.current
-    val lang = LocalRitmStrings.current.lang
-
-    GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.EYE, lang.tr("Новости Полтавы", "Новини Полтави", "Poltava news", "Nachrichten aus Poltawa", "ポルタヴァのニュース", "أخبار بولتافا", "חדשות פולטבה"))
-        Spacer(Modifier.height(8.dp))
-        when {
-            items.isEmpty() && loading -> Text(
-                lang.tr("Загружаю новости…", "Завантажую новини…", "Loading news…", "Nachrichten werden geladen…", "ニュースを読み込み中…", "جارٍ تحميل الأخبار…", "טוען חדשות…"),
-                color = c.textSecondary,
-                fontSize = 14.sp
-            )
-            items.isEmpty() -> Text(
-                lang.tr("Новости сейчас недоступны", "Новини зараз недоступні", "News unavailable right now", "Nachrichten derzeit nicht verfügbar", "現在ニュースを取得できません", "الأخبار غير متاحة الآن", "החדשות אינן זמינות כרגע"),
-                color = c.textSecondary,
-                fontSize = 14.sp
-            )
-            else -> Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                items.take(8).forEach { item ->
-                    NewsRow(item = item, nowMs = nowMs, lang = lang, onOpen = { onOpen(item) })
-                }
-            }
-        }
-        Spacer(Modifier.height(10.dp))
-        Chip(lang.tr("Все новости", "Усі новини"), true, onOpenAll, Modifier.fillMaxWidth())
-    }
-}
-
-@Composable
-private fun NewsRow(item: NewsItem, nowMs: Long, lang: AppLanguage, onOpen: () -> Unit) {
-    val c = LocalRitmColors.current
-    Column(
-        Modifier
-            .fillMaxWidth()
-            .livePress(RoundedCornerShape(16.dp), onOpen, rim = false)
-            .background(ritmTint(0.05f))
-            .padding(horizontal = 12.dp, vertical = 10.dp)
-    ) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(
-                item.source,
-                color = c.accent,
-                fontSize = 11.sp,
-                fontWeight = FontWeight.SemiBold,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
-            Text(newsTimeLabel(item.publishedAtMs, nowMs, lang), color = c.textSecondary, fontSize = 11.sp)
-        }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            item.title,
-            color = c.textPrimary,
-            fontSize = 15.sp,
-            fontWeight = FontWeight.SemiBold,
-            maxLines = 3,
-            overflow = TextOverflow.Ellipsis
-        )
-    }
-}
 
 /** Новее — ближе к «только что»; старше суток — дата и время. */
 fun newsTimeLabel(publishedMs: Long, nowMs: Long, lang: AppLanguage): String {

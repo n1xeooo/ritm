@@ -31,7 +31,7 @@ enum class NewsTopic(val ru: String, val uk: String, pattern: String?) {
 
 data class FeedItem(val item: NewsItem, val topic: NewsTopic)
 
-/** Полная лента новостей: четыре полтавских издания за неделю. На главной остаётся короткий [NewsRepository]. */
+/** Полная лента новостей: четыре полтавских издания за неделю. Для уведомлений — короткий [NewsRepository]. */
 object NewsFeed {
     private const val HOUR = 3_600_000L
     private const val CACHE_MS = 5 * 60_000L

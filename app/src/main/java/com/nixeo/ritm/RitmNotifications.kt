@@ -15,10 +15,11 @@ object RitmNotifications {
     private const val CHANNEL_ALERTS_SILENT = "ritm_alerts_silent"
     private const val CHANNEL_CITY = "ritm_city"
     private const val CHANNEL_EMERGENCY = "ritm_emergency"
-    private const val CHANNEL_UPDATES = "ritm_updates"
+    private const val CHANNEL_UPDATES_OLD = "ritm_updates"
+    private const val CHANNEL_UPDATES = "ritm_updates_v2"
     private const val UPDATE_NOTIFICATION_ID = 4301
 
-    /** Новая версия приложения — тихий канал, по нажатию открывается приложение с карточкой обновления. */
+    /** Новая версия приложения — со звуком и всплывающим окном; по нажатию открывается приложение с карточкой обновления. */
     fun showUpdate(context: Context, update: AppUpdate, strings: RitmStrings) {
         val nm = ensureChannels(context, strings)
         val l = strings.lang
@@ -251,15 +252,19 @@ object RitmNotifications {
                     "חדשות חדשות מפולטבה והקרנות חדשות")
             }
         )
+        // Старый канал был беззвучным, а громкость созданного канала Android менять не даёт — заводим новый.
+        // Кто отключил старый, тому и новый не включаем.
+        val updatesOff = nm.getNotificationChannel(CHANNEL_UPDATES_OLD)?.importance == NotificationManager.IMPORTANCE_NONE
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_UPDATES,
                 l.tr("Обновления приложения", "Оновлення застосунку"),
-                NotificationManager.IMPORTANCE_LOW
+                if (updatesOff) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = l.tr("Когда выходит новая версия «Ритма»", "Коли виходить нова версія «Ритму»")
             }
         )
+        nm.deleteNotificationChannel(CHANNEL_UPDATES_OLD)
         return nm
     }
 

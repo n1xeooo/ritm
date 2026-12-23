@@ -1,7 +1,3 @@
-| Новини | [Суспільне Полтава](https://suspilne.media/poltava/), [Коло](https://kolo.news), [Полтавська хвиля](https://poltavawave.com.ua), [0532.ua](https://www.0532.ua), [ukr.net](https://www.ukr.net/news/poltava.html) |
-| Ціни | Онлайн-каталоги [«Сільпо»](https://silpo.ua), [АТБ](https://www.atbmarket.com), [METRO](https://metro.zakaz.ua) |
-| Афіша | [Concert.ua](https://concert.ua), [Karabas](https://karabas.com), [Internet-bilet](https://poltava.internet-bilet.ua) |
-| Заклади міста | © [учасники OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) |
 # Ритм
 
 **Графіки відключень світла в Полтаві та все про місто — в одному застосунку для Android.**
@@ -87,7 +83,10 @@
 | Повітряні тривоги | [alerts.in.ua](https://alerts.in.ua) |
 | Укриття | Реєстр ДСНС, портал «Полтава Цифрова»; карта © [учасники OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) |
 | Транспорт онлайн | [gps.poltava.ua](https://gps.poltava.ua) |
-| Новини | [Суспільне Полтава](https://suspilne.media/poltava/), [ukr.net](https://www.ukr.net/news/poltava.html) |
+| Новини | [Суспільне Полтава](https://suspilne.media/poltava/), [Коло](https://kolo.news), [Полтавська хвиля](https://poltavawave.com.ua), [0532.ua](https://www.0532.ua), [ukr.net](https://www.ukr.net/news/poltava.html) |
+| Ціни | Онлайн-каталоги [«Сільпо»](https://silpo.ua), [АТБ](https://www.atbmarket.com), [METRO](https://metro.zakaz.ua) |
+| Афіша | [Concert.ua](https://concert.ua), [Karabas](https://karabas.com), [Internet-bilet](https://poltava.internet-bilet.ua) |
+| Заклади міста | © [учасники OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) |
 | Курси валют | [Національний банк України](https://bank.gov.ua) |
 | Погода та якість повітря | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
 | Розклад кіно | [Multiplex «Екватор»](https://multiplex.ua/cinema/poltava/ekvator) |

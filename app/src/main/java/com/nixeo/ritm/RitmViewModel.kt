@@ -98,8 +98,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         private set
     var syncMessage by mutableStateOf<String?>(null)
         private set
-    var news by mutableStateOf<List<NewsItem>>(emptyList())
-        private set
     var newsLoading by mutableStateOf(false)
         private set
     var alertState by mutableStateOf(AlertState.NONE)
@@ -412,6 +410,8 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     }
 
     fun updateNotifyNews(enabled: Boolean) {
+        // Пока было выключено, новости не читались: сначала запоминаем свежую, а не шлём её сразу.
+        if (enabled && !notifyNews) storage.lastNewsUrl = ""
         notifyNews = enabled
         storage.notifyNews = enabled
     }
@@ -555,13 +555,13 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         rescheduleRemindersIfNeeded(force = true)
     }
 
+    /** Новости для уведомления: на экране их показывает лента, поэтому без уведомлений не грузим. */
     fun refreshNews() {
-        if (newsLoading) return
+        if (newsLoading || !notifyNews) return
         viewModelScope.launch(crashGuard) {
             newsLoading = true
             try {
                 val items = NewsRepository.load(force = false)
-                news = items
                 notifyAboutFreshNews(items)
             } finally {
                 newsLoading = false
@@ -665,7 +665,11 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     fun checkForUpdates(manual: Boolean = false, force: Boolean = false) {
         if (!UpdateChecker.isConfigured || checkingUpdate || updateProgress != null) return
         val now = System.currentTimeMillis()
-        if (!manual && !force &&
+        // О версии уже пришло уведомление, а карточки ещё нет (открыли по нему) — не ждём 15 минут.
+        val announced = availableUpdate == null && storage.notifiedUpdateVersion?.let {
+            UpdateChecker.isWanted(it, BuildConfig.VERSION_NAME, storage.dismissedUpdateVersion)
+        } == true
+        if (!manual && !force && !announced &&
             !UpdateChecker.isDue(lastForegroundCheckMs, now, UpdateChecker.FOREGROUND_INTERVAL_MS)
         ) return
         lastForegroundCheckMs = now
@@ -674,7 +678,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             if (manual) updateCheckMessage = null
             try {
                 val result = UpdateChecker.fetch()
-                if (result !is UpdateChecker.Result.Failed) storage.lastUpdateCheckMs = now
                 val found = (result as? UpdateChecker.Result.Found)?.update
                 val dismissed = if (manual) null else storage.dismissedUpdateVersion
                 availableUpdate = UpdateChecker.relevant(found, BuildConfig.VERSION_NAME, dismissed)

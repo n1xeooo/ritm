@@ -71,10 +71,18 @@ class UpdateCheckerTest {
     }
 
     @Test
-    fun checksAtMostEverySixHours() {
-        val h = 3600_000L
-        assertTrue(UpdateChecker.isDue(lastCheckMs = 0, nowMs = 10 * h))
-        assertFalse(UpdateChecker.isDue(lastCheckMs = 10 * h, nowMs = 15 * h))
-        assertTrue(UpdateChecker.isDue(lastCheckMs = 10 * h, nowMs = 16 * h))
+    fun foregroundCheckAtMostEveryFifteenMinutes() {
+        val m = 60_000L
+        assertTrue(UpdateChecker.isDue(lastCheckMs = 0, nowMs = 100 * m))
+        assertFalse(UpdateChecker.isDue(lastCheckMs = 100 * m, nowMs = 114 * m))
+        assertTrue(UpdateChecker.isDue(lastCheckMs = 100 * m, nowMs = 115 * m))
+    }
+
+    @Test
+    fun readsVersionFromLatestReleaseRedirect() {
+        assertEquals("1.3.4.4", UpdateChecker.versionFromLocation("https://github.com/n1xeooo/ritm/releases/tag/v1.3.4.4"))
+        assertNull(UpdateChecker.versionFromLocation("https://github.com/n1xeooo/ritm/releases")) // релизов нет
+        assertNull(UpdateChecker.versionFromLocation("https://github.com/n1xeooo/ritm/releases/tag/nightly"))
+        assertNull(UpdateChecker.versionFromLocation(null))
     }
 }
