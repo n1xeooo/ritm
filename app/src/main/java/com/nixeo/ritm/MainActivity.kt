@@ -366,6 +366,7 @@ class MainActivity : ComponentActivity() {
                                             gpsRepository = vm.gpsRepository,
                                             onOpenCity = { vm.selectTab(1) },
                                             onOpenTransport = { showTransport = true },
+                                            onOpenWeather = { service = CityService.WEATHER },
                                             order = vm.cardOrder(OrderArea.NOW)
                                         )
                                     },
@@ -472,6 +473,7 @@ class MainActivity : ComponentActivity() {
                                 CityService.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
                                 CityService.DIRECTORY -> DirectoryScreen()
                                 CityService.STATS -> LightStatsScreen(vm.queue, currentPlaceLabel)
+                                CityService.WEATHER -> WeatherScreen(vm.weather?.aqi)
                             }
                         }
                     }

@@ -63,8 +63,8 @@ data class CityWeather(
  * Погода — api.open-meteo.com, воздух — air-quality-api.open-meteo.com. Кэш — 20 минут.
  */
 object WeatherRepository {
-    private const val LAT = "49.5883"
-    private const val LON = "34.5514"
+    internal const val LAT = "49.5883"
+    internal const val LON = "34.5514"
     private const val CACHE_MS = 20 * 60 * 1000L
 
     @Volatile private var cache: CityWeather? = null
@@ -140,7 +140,7 @@ object WeatherRepository {
     }
 }
 
-private fun formatTemp(t: Double): String {
+internal fun formatTemp(t: Double): String {
     val r = t.roundToInt()
     return when {
         r > 0 -> "+$r°"
@@ -151,7 +151,7 @@ private fun formatTemp(t: Double): String {
 
 /**
  * «Полтава сейчас» на главной: четыре плитки — погода, воздух, тревога, транспорт.
- * Тревога ведёт на вкладку «Город», транспорт — сразу к выбору маршрута.
+ * Погода открывает подробный прогноз, тревога ведёт на вкладку «Город», транспорт — сразу к выбору маршрута.
  */
 @Composable
 fun CityNowCard(
@@ -160,6 +160,7 @@ fun CityNowCard(
     gpsRepository: GpsRealtimeRepository,
     onOpenCity: () -> Unit,
     onOpenTransport: () -> Unit,
+    onOpenWeather: () -> Unit,
     order: List<String> = OrderArea.NOW.defaults
 ) {
     val c = LocalRitmColors.current
@@ -198,6 +199,7 @@ fun CityNowCard(
                         ).joinToString(" · ")
                     }.orEmpty(),
                     loading = weather == null,
+                    onClick = onOpenWeather,
                     modifier = mod
                 )
                 "air" -> NowTile(

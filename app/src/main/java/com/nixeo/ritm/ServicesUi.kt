@@ -45,7 +45,8 @@ import androidx.compose.ui.unit.sp
 
 /** Разделы города, которые открываются отдельным экраном. */
 enum class CityService(val icon: RitmIcon) {
-    PRICES(RitmIcon.CART), EVENTS(RitmIcon.TICKET), NEWS(RitmIcon.NEWS), DIRECTORY(RitmIcon.PHONE), STATS(RitmIcon.CHART);
+    PRICES(RitmIcon.CART), EVENTS(RitmIcon.TICKET), NEWS(RitmIcon.NEWS), DIRECTORY(RitmIcon.PHONE), STATS(RitmIcon.CHART),
+    WEATHER(RitmIcon.MOON);
 
     fun title(lang: AppLanguage): String = when (this) {
         PRICES -> lang.tr("Цены", "Ціни")
@@ -53,6 +54,7 @@ enum class CityService(val icon: RitmIcon) {
         NEWS -> lang.tr("Новости", "Новини")
         DIRECTORY -> lang.tr("Справочник", "Довідник")
         STATS -> lang.tr("Статистика света", "Статистика світла")
+        WEATHER -> lang.tr("Погода в Полтаве", "Погода в Полтаві")
     }
 
     fun about(lang: AppLanguage): String = when (this) {
@@ -61,6 +63,7 @@ enum class CityService(val icon: RitmIcon) {
         NEWS -> lang.tr("Четыре издания, рубрики, поиск", "Чотири видання, рубрики, пошук")
         DIRECTORY -> lang.tr("Телефоны служб, аптеки, больницы", "Телефони служб, аптеки, лікарні")
         STATS -> lang.tr("Часы без света за 7–30 дней", "Години без світла за 7–30 днів")
+        WEATHER -> lang.tr("По часам и на 10 дней", "Погодинно й на 10 днів")
     }
 }
 
@@ -71,8 +74,8 @@ fun ServicesCard(onOpen: (CityService) -> Unit) {
     GlassCard(Modifier.fillMaxWidth()) {
         SectionHeader(RitmIcon.GRID, lang.tr("Город под рукой", "Місто під рукою"))
         Spacer(Modifier.height(6.dp))
-        // Статистика света живёт на экране «Світло».
-        CityService.entries.filter { it != CityService.STATS }.forEach { s -> ServiceRow(s) { onOpen(s) } }
+        // Статистика света живёт на экране «Світло», погода — на плитке главной.
+        CityService.entries.filter { it != CityService.STATS && it != CityService.WEATHER }.forEach { s -> ServiceRow(s) { onOpen(s) } }
     }
 }
 

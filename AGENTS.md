@@ -68,6 +68,7 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
   `Prices.kt` (магазины, фасовка, сравнение, поиск) + `PricesScreen.kt`; `GoodsTables.kt` — разделы АТБ и слова для подсказок;
   `Events.kt` (афиша), `NewsFeed.kt` (лента), `LightStats.kt` (архив графиков облэнерго и подсчёт); экраны афиши, ленты, справочника и статистики — `CityServices.kt`.
   Телефоны справочника — в `CityServices.kt`, заведения — `assets/places.json` (выгрузка OSM, как на портале).
+- `WeatherScreen.kt` — подробный прогноз (плитка «Погода» на главной), Open-Meteo; последний ответ в `cacheDir/forecast.json`, показывается и без сети.
 - `Games.kt` — мини-игры (Під'єднай, Злови світло, Реакція) с тремя уровнями сложности.
 - `RitmNotifications.kt` — каналы и показ уведомлений; `RitmStorage.kt` — настройки (SharedPreferences `ritm_prefs`).
 - `LivePress.kt` — «живые» кнопки (`Modifier.livePress`, `LiveButton`); `RitmIcons.kt` — свои иконки на Canvas.
