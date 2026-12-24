@@ -476,7 +476,8 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
                                     return true
                                 }
                             }
-                            loadDataWithBaseURL("https://ritm.app/", html, "text/html", "utf-8", null)
+                            // Адрес страницы для серверов карты: свой репозиторий, а не чужой домен.
+                            loadDataWithBaseURL("https://github.com/${BuildConfig.UPDATE_REPO}/", html, "text/html", "utf-8", null)
                         }
                     }
                 )
