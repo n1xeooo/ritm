@@ -310,7 +310,6 @@ class MainActivity : ComponentActivity() {
                             canEdit = vm.tab == 0 || vm.tab == 1,
                             onEditClick = { editingOrder = !editingOrder },
                             onSiteClick = if (vm.tab == 0) ({ if (!SiteLink.open(context)) showSiteSoon = true }) else null,
-                            onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
                             onNeedSchedules = vm::syncAllPlaces,
                             title = Tabs.title(vm.tab, strings.lang),
                             // Менять очередь — на «Світлі»: на главной кнопка не помещалась и отвлекала.
@@ -632,9 +631,8 @@ private fun Header(
     editing: Boolean,
     canEdit: Boolean,
     onEditClick: () -> Unit,
-    /** Кнопка мини-игр — только на главной (null — не показывать). */
+    /** Кнопка сайта — только на главной (null — не показывать). */
     onSiteClick: (() -> Unit)? = null,
-    onGamesClick: (() -> Unit)? = null,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
     onNeedSchedules: () -> Unit = {},
     /** Крупный заголовок вкладки вместо названия приложения. */
@@ -755,15 +753,6 @@ private fun Header(
                 selected = false,
                 onClick = onSiteClick,
                 contentDescription = lang.tr("Сайт", "Сайт")
-            )
-        }
-        if (onGamesClick != null && !editing) {
-            Spacer(Modifier.width(8.dp))
-            IconChip(
-                icon = RitmIcon.GAMEPAD,
-                selected = false,
-                onClick = onGamesClick,
-                contentDescription = lang.tr("Игры", "Ігри")
             )
         }
         // Справа — «Порядок плиток» (настройки теперь вкладкой внизу). В режиме правки — «✓ Готово».

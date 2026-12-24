@@ -87,7 +87,7 @@ enum class CityService(val icon: RitmIcon) {
 fun ServicesCard(onOpen: (CityService) -> Unit, onGames: () -> Unit, onSettings: () -> Unit, onAbout: () -> Unit) {
     val lang = LocalRitmStrings.current.lang
     GlassCard(Modifier.fillMaxWidth()) {
-        listOf(CityService.WEATHER, CityService.EVENTS, CityService.VENUES, CityService.DIRECTORY, CityService.STATS).forEach { s -> ServiceRow(s) { onOpen(s) } }
+        listOf(CityService.WEATHER, CityService.EVENTS, CityService.VENUES, CityService.DIRECTORY).forEach { s -> ServiceRow(s) { onOpen(s) } }
         ServiceLine(RitmIcon.GAMEPAD, lang.tr("Игры", "Ігри"), lang.tr("Скоротать время без света", "Скоротати час без світла"), onGames)
         ServiceRow(CityService.HELP) { onOpen(CityService.HELP) }
         ServiceLine(RitmIcon.SLIDERS, lang.tr("Настройки", "Налаштування"), lang.tr("Очередь, уведомления, вид", "Черга, сповіщення, вигляд"), onSettings)
