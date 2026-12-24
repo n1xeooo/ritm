@@ -130,6 +130,7 @@
 | Афіша | [Concert.ua](https://concert.ua), [Karabas](https://karabas.com), [Internet-bilet](https://poltava.internet-bilet.ua) |
 | Заклади міста, довідник | © [учасники OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) |
 | Фото Полтави | Вікісховище, CC BY-SA, зменшено й обрізано: [Alina Kvasha](https://commons.wikimedia.org/?curid=92618134), [Batsv](https://commons.wikimedia.org/?curid=25913701), [Alexostrov](https://commons.wikimedia.org/?curid=21355599), [Lahgo](https://commons.wikimedia.org/?curid=59454882) |
+| Бібліотека мап | [Leaflet](https://leafletjs.com) © Volodymyr Agafonkin, CloudMade, [BSD 2-Clause](app/src/main/assets/licenses/Leaflet-BSD-2.txt) |
 | Шрифт | [Fixel](https://github.com/MacPaw/Fixel) від MacPaw, [SIL OFL 1.1](app/src/main/assets/licenses/Fixel-OFL.txt) |
 | Курси валют | [Національний банк України](https://bank.gov.ua) |
 | Погода та якість повітря | [Open-Meteo](https://open-meteo.com) (CC BY 4.0) |
@@ -144,6 +145,10 @@
 ## Зворотний зв'язок
 
 Знайшли помилку чи маєте ідею — [створіть issue](https://github.com/n1xeooo/ritm/issues/new/choose). Для помилки додайте версію застосунку («Ще» → «Про застосунок»), модель телефона та скриншот.
+
+## Правовласникам
+
+Дані, фото й тексти з джерел вище належать їхнім власникам, застосунок показує їх із посиланням на джерело. Якщо ви правовласник і хочете, щоб щось прибрали, змінили чи інакше підписали, — [створіть issue](https://github.com/n1xeooo/ritm/issues/new) із назвою джерела й тим, що саме змінити. Такі звернення розглядаються першочергово.
 
 ## Для розробників
 

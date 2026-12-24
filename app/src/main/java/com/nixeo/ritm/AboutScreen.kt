@@ -121,6 +121,12 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
             lang.tr("Лицензия SIL Open Font License 1.1.", "Ліцензія SIL Open Font License 1.1.")
         ),
         DataSource(
+            lang.tr("Библиотека карт", "Бібліотека мап"),
+            "Leaflet · © Volodymyr Agafonkin, CloudMade",
+            "https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE",
+            lang.tr("Лицензия BSD 2-Clause.", "Ліцензія BSD 2-Clause.")
+        ),
+        DataSource(
             lang.tr("Фото Полтавы", "Фото Полтави"),
             "Wikimedia Commons · Alina Kvasha, Batsv, Alexostrov, Lahgo",
             "https://commons.wikimedia.org/?curid=92618134",

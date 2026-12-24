@@ -54,9 +54,7 @@ enum class VenueKind(val key: String, val ru: String, val uk: String, val oneRu:
 
 class Venue(
     val kind: VenueKind, val name: String, val address: String, val hours: String, val phone: String, val site: String,
-    val cuisines: List<String>, val lat: Double, val lon: Double,
-    /** На Google Картах отмечено как временно закрытое. */
-    val paused: Boolean = false
+    val cuisines: List<String>, val lat: Double, val lon: Double
 ) {
     /** Сколько о заведении известно: без расстояния сначала показываем те, где есть адрес, часы, телефон. */
     val known = listOf(address, hours, phone, site).count { it.isNotEmpty() }
@@ -98,7 +96,7 @@ object Venues {
             val c = p.optJSONArray("c")
             Venue(
                 kinds[p.optString("k")] ?: return@mapNotNull null, p.optString("n"), p.optString("a"), p.optString("h"), p.optString("p"),
-                safeUrl(p.optString("w")).orEmpty(), (0 until (c?.length() ?: 0)).map { c!!.getString(it) }, p.getDouble("la"), p.getDouble("lo"), p.optInt("x") == 1
+                safeUrl(p.optString("w")).orEmpty(), (0 until (c?.length() ?: 0)).map { c!!.getString(it) }, p.getDouble("la"), p.getDouble("lo")
             )
         }
     }
@@ -173,7 +171,7 @@ fun VenuesScreen() {
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestMultiplePermissions()) { r -> if (r.values.any { it }) find() else noPlace = true }
 
     val list = remember(all, kind, need, openOnly, me, now) {
-        val found = all.orEmpty().filter { v -> (if (need.isEmpty()) v.kind == kind else need in v.searchable) && (!openOnly || !v.paused && Venues.isOpen(v.hours, now) == true) }
+        val found = all.orEmpty().filter { v -> (if (need.isEmpty()) v.kind == kind else need in v.searchable) && (!openOnly || Venues.isOpen(v.hours, now) == true) }
         me?.let { (la, lo) -> found.sortedBy { it.km(la, lo) } } ?: found.sortedWith(compareByDescending<Venue> { it.known }.thenBy { it.name })
     }
 
@@ -208,8 +206,8 @@ fun VenuesScreen() {
         }
         item(key = "note") {
             ServiceNote(lang.tr(
-                "Заведения: © участники OpenStreetMap (ODbL), 24.12.2026. Часы могут быть неактуальны, особенно в праздники и во время отключений. Временно закрытые отмечены по Google Картам. Ваше место никуда не отправляется.",
-                "Заклади: © учасники OpenStreetMap (ODbL), 24.12.2026. Години можуть бути неактуальні, особливо у свята й під час відключень. Тимчасово зачинені позначено за Google Картами. Ваше місце нікуди не надсилається."
+                "Заведения: © участники OpenStreetMap (ODbL), 24.12.2026. Часы могут быть неактуальны, особенно в праздники и во время отключений. Ваше место никуда не отправляется.",
+                "Заклади: © учасники OpenStreetMap (ODbL), 24.12.2026. Години можуть бути неактуальні, особливо у свята й під час відключень. Ваше місце нікуди не надсилається."
             ))
         }
     }
@@ -231,8 +229,7 @@ private fun VenueCard(v: Venue, mixed: Boolean, me: Pair<Double, Double>?, now: 
         Text(listOfNotNull(what, far).joinToString(" · "), color = c.textSecondary, fontSize = 13.sp)
         Spacer(Modifier.height(4.dp))
         if (v.address.isNotEmpty()) Text(v.address, color = c.textPrimary, fontSize = 14.sp)
-        if (v.paused) Text(lang.tr("Временно закрыто", "Тимчасово зачинено"), color = c.warning, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        else if (v.hours.isNotEmpty()) {
+        if (v.hours.isNotEmpty()) {
             val open = remember(v, now) { Venues.isOpen(v.hours, now) }
             Text(buildAnnotatedString {
                 if (open != null) {
