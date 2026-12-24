@@ -73,11 +73,18 @@
             android:layout_weight="1"
             android:orientation="vertical">
 
-            <!-- Отсчёт идёт сам (Chronometer в режиме countDown), виджет не нужно обновлять каждую секунду. -->
+            <!-- Отсчёт идёт сам (Chronometer в режиме countDown), виджет не нужно обновлять каждую секунду.
+                 Ширина у лаунчеров разная: цифры уменьшаются, чтобы не переноситься на вторую строку. -->
             <Chronometer
                 android:id="@+id/widget_countdown"
-                android:layout_width="wrap_content"
-                android:layout_height="wrap_content"
+                android:layout_width="match_parent"
+                android:layout_height="42dp"
+                android:autoSizeMaxTextSize="38sp"
+                android:autoSizeMinTextSize="16sp"
+                android:autoSizeStepGranularity="1sp"
+                android:autoSizeTextType="uniform"
+                android:gravity="center_vertical|start"
+                android:maxLines="1"
                 android:fontFeatureSettings="tnum"
                 android:includeFontPadding="false"
                 android:textColor="#F8FAFC"

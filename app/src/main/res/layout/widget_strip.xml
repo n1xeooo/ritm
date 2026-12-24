@@ -22,7 +22,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="● Світло є"
+            android:text="● Світло є · Дім"
             android:textColor="#22C55E"
             android:textSize="14sp"
             android:textStyle="bold" />
@@ -33,7 +33,7 @@
             android:layout_height="wrap_content"
             android:ellipsize="end"
             android:maxLines="1"
-            android:text="Вимкнення о 18:00 · Дім"
+            android:text="Вимкнення о 18:00"
             android:textColor="#94A3B8"
             android:textSize="12sp" />
     </LinearLayout>
@@ -45,6 +45,7 @@
         android:layout_marginStart="8dp"
         android:fontFeatureSettings="tnum"
         android:includeFontPadding="false"
+        android:maxLines="1"
         android:textColor="#F8FAFC"
         android:textSize="22sp"
         android:textStyle="bold" />

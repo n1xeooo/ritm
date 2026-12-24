@@ -7,6 +7,9 @@ import android.content.ComponentName
 import android.content.Context
 import android.content.Intent
 import android.os.SystemClock
+import android.text.SpannableStringBuilder
+import android.text.Spanned
+import android.text.style.ForegroundColorSpan
 import android.view.View
 import android.widget.RemoteViews
 
@@ -24,11 +27,21 @@ class RitmStripWidget : AppWidgetProvider() {
     }
 }
 
+/** «Дім · 5.2»; если номер очереди уже есть в названии места («Моя 3.1»), второй раз его не пишем. */
+internal fun widgetPlace(label: String?, queue: String, queueTitle: String): String = when {
+    label.isNullOrBlank() -> "$queueTitle $queue"
+    queue in label -> label
+    else -> "$label · $queue"
+}
+
 /**
  * Маленькие виджеты. Считаются из того же [PowerSnapshot], что и большой виджет, плитка и статус
  * в шторке; обновляются вместе с ними в [RitmWidgetProvider.refreshAll]. Отсчёт ведёт сама система.
  */
 object SmallWidgets {
+    /** Серый средней яркости читается и на светлом, и на тёмном фоне (смена темы — без перерисовки). */
+    private const val NEUTRAL_GREY = 0xFF8A94A6.toInt()
+
     /** Можно ли попросить лаунчер поставить виджет из приложения (Android 8+, не все лаунчеры). */
     fun canPin(context: Context): Boolean = runCatching {
         AppWidgetManager.getInstance(context).isRequestPinAppWidgetSupported
@@ -105,9 +118,13 @@ object SmallWidgets {
         for (id in stripIds) {
             val v = RemoteViews(app.packageName, R.layout.widget_strip).apply {
                 theme.cardBackground(this, R.id.strip_root)
-                setTextViewText(R.id.strip_status, snap.state?.let { "● " + strings.stateLabel(it) } ?: strings.scheduleMissingToday)
+                // Место — рядом со статусом: в нижней строке оно не помещалось рядом со временем.
+                setTextViewText(R.id.strip_status, SpannableStringBuilder(snap.state?.let { "● " + strings.stateLabel(it) } ?: strings.scheduleMissingToday).apply {
+                    append(" · $place", ForegroundColorSpan(NEUTRAL_GREY), Spanned.SPAN_EXCLUSIVE_EXCLUSIVE)
+                })
                 theme.textColor(this, R.id.strip_status) { stateColorOf(it) }
-                setTextViewText(R.id.strip_subtitle, listOfNotNull(snap.targetText, place).joinToString(" · "))
+                setTextViewText(R.id.strip_subtitle, snap.targetText.orEmpty())
+                setViewVisibility(R.id.strip_subtitle, if (snap.targetText == null) View.GONE else View.VISIBLE)
                 theme.textColor(this, R.id.strip_subtitle) { it.textSecondary }
                 setViewVisibility(R.id.strip_countdown, if (counting) View.VISIBLE else View.GONE)
                 if (counting) {

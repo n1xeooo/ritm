@@ -92,7 +92,7 @@ class RitmWidgetProvider : AppWidgetProvider() {
             val snap = PowerSnapshot.load(storage, strings)
             val now = nowKyiv()
 
-            val place = snap.placeLabel?.let { "$it · ${snap.queue}" } ?: "${strings.queueTitle} ${snap.queue}"
+            val place = widgetPlace(snap.placeLabel, snap.queue, strings.queueTitle)
             fun stateColorOf(c: RitmThemeColors) = when (snap.state) {
                 SlotState.ON -> c.ok
                 SlotState.OUT -> c.danger
