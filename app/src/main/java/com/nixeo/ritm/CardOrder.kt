@@ -30,10 +30,13 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
 }
 
 object CardOrder {
-    /** Сохранённый порядок, дополненный тем, чего в нём нет (новые плитки — на своё место в конце). */
+    /** Сохранённый порядок, дополненный новыми плитками: каждая встаёт после той, за которой стоит обычно. */
     fun normalize(area: OrderArea, saved: List<String>): List<String> {
         val known = saved.filter { it in area.defaults }.distinct()
-        return known + area.defaults.filterNot { it in known }
+        return area.defaults.foldIndexed(known) { i, list, id ->
+            if (id in list) list
+            else list.toMutableList().apply { add(if (i == 0) 0 else indexOf(area.defaults[i - 1]) + 1, id) }
+        }
     }
 
     fun load(storage: RitmStorage, area: OrderArea): List<String> =

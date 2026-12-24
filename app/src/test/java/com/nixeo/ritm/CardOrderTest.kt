@@ -6,9 +6,14 @@ import org.junit.Test
 class CardOrderTest {
     @Test
     fun normalizeKeepsSavedOrderAndAddsMissing() {
-        // Недостающее добавляется в конец, убранные и неизвестные плитки выкидываются.
+        // Недостающее встаёт на своё обычное место, убранные и неизвестные плитки выкидываются.
         val saved = listOf("transport", "old", "services", "grid", "services")
-        assertEquals(listOf("services", "alert"), CardOrder.normalize(OrderArea.CITY, saved))
+        assertEquals(listOf("alert", "services"), CardOrder.normalize(OrderArea.CITY, saved))
+        // Обновились с 1.3.4d, где порядок меняли: фото — сверху, остальное как было.
+        assertEquals(
+            listOf("welcome", "hero", "city_now", "prices", "phones"),
+            CardOrder.normalize(OrderArea.HOME, listOf("currency", "hero", "city_now", "news"))
+        )
         assertEquals(OrderArea.NOW.defaults, CardOrder.normalize(OrderArea.NOW, emptyList()))
     }
 
