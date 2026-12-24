@@ -1,4 +1,4 @@
-#!/usr/bin/env bash<string name="disclaimer_version">%s</string> "$VER" |
+#!/usr/bin/env bash
 # Проверка на эмуляторе GitHub: ставит APK, запускает, проходит шаги, снимает экраны.
 #   tools/ci-emulator.sh <apk> [старый.apk]
 # Со старым APK сначала ставит его, затем новый поверх — как обновление у людей.
@@ -11,6 +11,8 @@ mkdir -p "$OUT"
 
 fail() { echo "::error::$1"; adb logcat -d > "$OUT/logcat.txt" 2>/dev/null; exit 1; }
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "снимок: $1"; }
+# Одинаковые снимки — значит экран закрыт окном или нажатия не попадают.
+same() { [ "$(md5sum "$OUT"/*.png | cut -d" " -f1 | sort -u | wc -l)" -lt "$(ls "$OUT"/*.png | wc -l)" ]; }
 start() { adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep "${1:-8}"; }
 alive() {
   if adb logcat -d -s AndroidRuntime:E | grep -A25 'FATAL EXCEPTION'; then fail "Приложение упало ($1)"; fi
@@ -48,7 +50,7 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 if [ -z "$OLD" ] && adb shell run-as $PKG true > /dev/null 2>&1; then
   adb shell "run-as $PKG mkdir -p shared_prefs"
   VER=$(adb shell dumpsys package $PKG | sed -nE "s/.*versionName=([0-9.]+).*/\1/p" | head -1)
-  printf '<?xml version="1.0" encoding="utf-8"?><map><boolean name="onboarding_done" value="true" /><string name="language">uk</string></map>' |
+  printf '<?xml version="1.0" encoding="utf-8"?><map><boolean name="onboarding_done" value="true" /><string name="language">uk</string><string name="disclaimer_version">%s</string></map>' "$VER" |
     adb shell "run-as $PKG sh -c 'cat > shared_prefs/ritm_prefs.xml'"
   start 12; alive "запуск"
   while IFS= read -r line <&3 || [ -n "$line" ]; do
@@ -67,6 +69,7 @@ if [ -z "$OLD" ] && adb shell run-as $PKG true > /dev/null 2>&1; then
     esac
     sleep 1
   done 3< tools/ci-steps.txt
+  if same; then echo "::warning::Есть одинаковые снимки: проверьте шаги"; fi
 else
   start 12; shot zapusk
 fi
