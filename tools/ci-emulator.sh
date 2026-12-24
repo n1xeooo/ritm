@@ -1,4 +1,4 @@
-#!/usr/bin/env bash
+#!/usr/bin/env bash<string name="disclaimer_version">%s</string> "$VER" |
 # Проверка на эмуляторе GitHub: ставит APK, запускает, проходит шаги, снимает экраны.
 #   tools/ci-emulator.sh <apk> [старый.apk]
 # Со старым APK сначала ставит его, затем новый поверх — как обновление у людей.
@@ -31,8 +31,8 @@ for n in ET.fromstring(sys.stdin.buffer.read()).iter("node"):
   adb shell input tap $p
 }
 
-# Как на эмуляторе автора, чтобы координаты вкладок совпадали.
-adb shell wm size 1080x2400; adb shell wm density 420
+# Экран (профиль pixel_6 в workflow) — 1080x2400, как на эмуляторе автора: координаты вкладок совпадают.
+adb shell wm size; adb shell wm density
 adb logcat -c
 
 if [ -n "$OLD" ]; then
@@ -47,7 +47,8 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 # В debug пропускаем знакомство. Release закрыт для run-as — там смотрим только запуск.
 if [ -z "$OLD" ] && adb shell run-as $PKG true > /dev/null 2>&1; then
   adb shell "run-as $PKG mkdir -p shared_prefs"
-  printf '%s' '<?xml version="1.0" encoding="utf-8"?><map><boolean name="onboarding_done" value="true" /><string name="language">uk</string></map>' |
+  VER=$(adb shell dumpsys package $PKG | sed -nE "s/.*versionName=([0-9.]+).*/\1/p" | head -1)
+  printf '<?xml version="1.0" encoding="utf-8"?><map><boolean name="onboarding_done" value="true" /><string name="language">uk</string></map>' |
     adb shell "run-as $PKG sh -c 'cat > shared_prefs/ritm_prefs.xml'"
   start 12; alive "запуск"
   while IFS= read -r line <&3 || [ -n "$line" ]; do

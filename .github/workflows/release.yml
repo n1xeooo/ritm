@@ -101,6 +101,7 @@ jobs:
           api-level: 35
           arch: x86_64
           target: google_apis
+          profile: pixel_6
           script: bash tools/ci-emulator.sh new.apk old.apk
       - uses: actions/upload-artifact@v4
         if: always()
