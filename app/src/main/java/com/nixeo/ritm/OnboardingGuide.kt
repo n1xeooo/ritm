@@ -1,5 +1,6 @@
 package com.nixeo.ritm
 
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,9 +19,17 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.res.painterResource
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 
@@ -44,31 +53,31 @@ fun guidePages(lang: AppLanguage, accent: Color): List<GuidePage> {
         GuidePage(
             RitmIcon.BULB, accent,
             tr("Свет по вашей очереди", "Світло за вашою чергою"),
-            tr("Главное — сразу на первом экране.", "Головне — одразу на першому екрані."),
-            tr("Главная", "Головна"),
+            tr("Есть ли свет сейчас и сколько осталось — первым делом.", "Чи є світло зараз і скільки лишилося — насамперед."),
+            tr("Главная и вкладка «Свет»", "Головна і вкладка «Світло»"),
             listOf(
-                GuideItem(RitmIcon.CLOCK, tr("Отсчёт до переключения", "Відлік до перемикання"),
-                    tr("Есть ли свет сейчас и сколько осталось до выключения или включения.", "Чи є світло зараз і скільки лишилося до вимкнення чи увімкнення.")),
-                GuideItem(RitmIcon.CHART, tr("Шкала всего дня", "Шкала всього дня"),
-                    tr("Красное — без света, зелёное — со светом. Нажмите на шкалу, чтобы увидеть время.", "Червоне — без світла, зелене — зі світлом. Торкніться шкали, щоб побачити час.")),
-                GuideItem(RitmIcon.CALENDAR, tr("«График, места и сравнение»", "«Графік, місця й порівняння»"),
-                    tr("Кнопка под шкалой: все интервалы, завтра, свет во всех ваших местах, общие часы с другой очередью и история изменений.", "Кнопка під шкалою: усі інтервали, завтра, світло в усіх ваших місцях, спільні години з іншою чергою та історія змін.")),
-                GuideItem(RitmIcon.REFRESH, tr("Актуальный график", "Актуальний графік"),
-                    tr("Из «Лапки Света», запасной источник — сайт Полтаваоблэнерго. Обновляется раз в минуту.", "З «Лапки Світла», запасне джерело — сайт Полтаваобленерго. Оновлюється щохвилини."))
+                GuideItem(RitmIcon.CLOCK, tr("Отсчёт и циферблат", "Відлік і циферблат"),
+                    tr("Таймер до переключения и весь день на круге: со светом и без.", "Таймер до перемикання і весь день на колі: зі світлом і без.")),
+                GuideItem(RitmIcon.CALENDAR, tr("Сегодня и завтра", "Сьогодні й завтра"),
+                    tr("Все интервалы, история изменений графика и сообщения Укрэнерго.", "Усі інтервали, історія змін графіка й повідомлення Укренерго.")),
+                GuideItem(RitmIcon.PIN, tr("Ваши места", "Ваші місця"),
+                    tr("Свет дома, на работе и у родителей — и общие часы с другой очередью.", "Світло вдома, на роботі й у батьків — і спільні години з іншою чергою.")),
+                GuideItem(RitmIcon.CHART, tr("Статистика", "Статистика"),
+                    tr("Сколько часов без света было за 7, 14 и 30 дней.", "Скільки годин без світла було за 7, 14 і 30 днів."))
             )
         ),
         GuidePage(
             RitmIcon.BELL, Color(0xFF7C5CE0),
             tr("Уведомления, которые не проспишь", "Сповіщення, які не проґавиш"),
             tr("Всё, что важно о свете, — заранее.", "Усе важливе про світло — заздалегідь."),
-            tr("Настройки → Уведомления", "Налаштування → Сповіщення"),
+            tr("Ещё → Настройки → Уведомления", "Ще → Налаштування → Сповіщення"),
             listOf(
                 GuideItem(RitmIcon.CLOCK, tr("Напоминание до переключения", "Нагадування до перемикання"),
                     tr("За 5–60 минут до выключения и включения — успеете зарядиться и приготовить.", "За 5–60 хвилин до вимкнення й увімкнення — встигнете зарядитися й приготувати.")),
                 GuideItem(RitmIcon.REFRESH, tr("Изменения и аварии", "Зміни й аварії"),
                     tr("Когда график меняется или выходит на завтра, и громко — при аварийных отключениях.", "Коли графік змінюється чи виходить на завтра, і гучно — під час аварійних відключень.")),
-                GuideItem(RitmIcon.CALENDAR, tr("Сводки утром и вечером", "Зведення вранці й увечері"),
-                    tr("Сколько отключений сегодня и завтра. Ночью — тишина, если включить «Тихие часы».", "Скільки відключень сьогодні й завтра. Уночі — тиша, якщо ввімкнути «Тихі години».")),
+                GuideItem(RitmIcon.HOUSE, tr("Датчик света дома", "Датчик світла вдома"),
+                    tr("Старый телефон на зарядке сообщит, есть ли свет на самом деле.", "Старий телефон на зарядці повідомить, чи є світло насправді.")),
                 GuideItem(RitmIcon.SHARE, tr("Дубль в Telegram", "Дубль у Telegram"),
                     tr("Себе или в семейную группу — через своего бота.", "Собі або в сімейну групу — через свого бота."))
             )
@@ -77,10 +86,10 @@ fun guidePages(lang: AppLanguage, accent: Color): List<GuidePage> {
             RitmIcon.WARNING, Color(0xFFE0702A),
             tr("Тревоги и укрытия", "Тривоги й укриття"),
             tr("Даже когда «Ритм» закрыт.", "Навіть коли «Ритм» закритий."),
-            tr("Полтава → Тревога и укрытия", "Полтава → Тривога й укриття"),
+            tr("Ещё → Тревога и укрытия", "Ще → Тривога й укриття"),
             listOf(
                 GuideItem(RitmIcon.WARNING, tr("Начало, уровень, отбой", "Початок, рівень, відбій"),
-                    tr("Уведомление в течение 30 секунд — для Полтавы и района.", "Сповіщення протягом 30 секунд — для Полтави й району.")),
+                    tr("Проверка каждые 30 секунд — для Полтавы и района.", "Перевірка кожні 30 секунд — для Полтави й району.")),
                 GuideItem(RitmIcon.BELL, tr("Как сообщать", "Як сповіщати"),
                     tr("Три вибрации, одна или беззвучно — выберите в настройках.", "Три вібрації, одна або беззвучно — оберіть у налаштуваннях.")),
                 GuideItem(RitmIcon.PIN, tr("Ближайшее укрытие", "Найближче укриття"),
@@ -88,49 +97,49 @@ fun guidePages(lang: AppLanguage, accent: Color): List<GuidePage> {
             )
         ),
         GuidePage(
-            RitmIcon.HOUSE, Color(0xFF16A34A),
-            tr("Датчик света дома", "Датчик світла вдома"),
-            tr("Знать, есть ли свет на самом деле, а не по графику.", "Знати, чи є світло насправді, а не за графіком."),
-            tr("Настройки → Уведомления → Датчик", "Налаштування → Сповіщення → Датчик"),
+            RitmIcon.CART, Color(0xFF16A34A),
+            tr("Где дешевле", "Де дешевше"),
+            tr("«Сільпо», АТБ и METRO рядом.", "«Сільпо», АТБ і METRO поруч."),
+            tr("Вкладка «Цены»", "Вкладка «Ціни»"),
             listOf(
-                GuideItem(RitmIcon.HOUSE, tr("Старый телефон — датчик", "Старий телефон — датчик"),
-                    tr("Оставьте его дома на зарядке: пропал свет — зарядка остановилась.", "Залиште його вдома на зарядці: зникло світло — зарядка зупинилася.")),
-                GuideItem(RitmIcon.BELL, tr("За секунды на ваш телефон", "За секунди на ваш телефон"),
-                    tr("«Дома нет света» и «Свет дали» — где бы вы ни были.", "«Удома немає світла» і «Світло дали» — де б ви не були.")),
-                GuideItem(RitmIcon.CHART, tr("Заряд и связь", "Заряд і зв'язок"),
-                    tr("Видно батарею датчика и когда он последний раз выходил на связь.", "Видно батарею датчика і коли він востаннє виходив на зв'язок."))
+                GuideItem(RitmIcon.SEARCH, tr("Поиск среди всех товаров", "Пошук серед усіх товарів"),
+                    tr("С подсказками, ценой упаковки и за килограмм или литр.", "З підказками, ціною упаковки та за кілограм чи літр.")),
+                GuideItem(RitmIcon.CART, tr("«Мой набор»", "«Мій набір»"),
+                    tr("Список покупок: количество, замена и сумма в каждом магазине.", "Список покупок: кількість, заміна й сума в кожному магазині.")),
+                GuideItem(RitmIcon.CHART, tr("Курс НБУ", "Курс НБУ"),
+                    tr("Доллар и евро — тут же, рядом с ценами.", "Долар і євро — тут же, біля цін."))
             )
         ),
         GuidePage(
             RitmIcon.PIN, Color(0xFF0EA5A4),
             tr("Вся Полтава", "Уся Полтава"),
-            tr("Город — на вкладке «Ещё».", "Місто — на вкладці «Ще»."),
-            tr("Вкладка «Полтава»", "Вкладка «Полтава»"),
+            tr("Город в одном приложении.", "Місто в одному застосунку."),
+            tr("Главная, «Новости» и «Ещё»", "Головна, «Новини» і «Ще»"),
             listOf(
-                GuideItem(RitmIcon.BUS, tr("Транспорт онлайн", "Транспорт наживо"),
-                    tr("Троллейбусы и автобусы на карте со стрелкой направления.", "Тролейбуси й автобуси на мапі зі стрілкою напрямку.")),
-                GuideItem(RitmIcon.DROP, tr("Погода и воздух", "Погода й повітря"),
-                    tr("Температура, ощущается как, качество воздуха.", "Температура, відчувається як, якість повітря.")),
-                GuideItem(RitmIcon.EYE, tr("Новости и энергосистема", "Новини й енергосистема"),
-                    tr("Новости Полтавы и свежие сообщения Укрэнерго о регионе.", "Новини Полтави та свіжі повідомлення Укренерго про регіон.")),
-                GuideItem(RitmIcon.FILM, tr("Кино и курсы", "Кіно й курси"),
-                    tr("Сеансы в «Экваторе» и курс доллара и евро НБУ.", "Сеанси в «Екваторі» та курс долара й євро НБУ."))
+                GuideItem(RitmIcon.BUS, tr("Погода и транспорт", "Погода й транспорт"),
+                    tr("Прогноз по часам и на 10 дней, троллейбусы и автобусы на карте.", "Прогноз погодинно й на 10 днів, тролейбуси й автобуси на мапі.")),
+                GuideItem(RitmIcon.NEWS, tr("Новости", "Новини"),
+                    tr("Четыре издания в одной ленте, с рубриками и поиском.", "Чотири видання в одній стрічці, з рубриками й пошуком.")),
+                GuideItem(RitmIcon.CUP, tr("Куда пойти", "Куди піти"),
+                    tr("Кино, концерты и театр, кафе и рестораны — что открыто сейчас.", "Кіно, концерти й театр, кафе та ресторани — що відчинено зараз.")),
+                GuideItem(RitmIcon.PHONE, tr("Справочник", "Довідник"),
+                    tr("Телефоны служб, больницы, аптеки и почта.", "Телефони служб, лікарні, аптеки й пошта."))
             )
         ),
         GuidePage(
             RitmIcon.STAR, Color(0xFFDB2777),
             tr("Под себя", "Під себе"),
             tr("Настройте «Ритм» так, как удобно вам.", "Налаштуйте «Ритм» так, як зручно вам."),
-            tr("Список очереди вверху и ✏️ справа", "Список черги вгорі та ✏️ праворуч"),
+            tr("Вкладка «Свет» и ✏️ вверху", "Вкладка «Світло» та ✏️ вгорі"),
             listOf(
                 GuideItem(RitmIcon.STAR, tr("Места", "Місця"),
-                    tr("Дом, Работа, Родители — переключайтесь в одно касание в списке вверху.", "Дім, Робота, Батьки — перемикайтеся в один дотик у списку вгорі.")),
+                    tr("Дом, Работа, Родители — переключайтесь в одно касание вверху вкладки «Свет».", "Дім, Робота, Батьки — перемикайтеся в один дотик угорі вкладки «Світло».")),
                 GuideItem(RitmIcon.PENCIL, tr("Порядок плиток", "Порядок плиток"),
-                    tr("Карандаш вверху справа — и перетаскивайте карточки пальцем.", "Олівець угорі праворуч — і перетягуйте картки пальцем.")),
+                    tr("Карандаш вверху: тяните карточки за кнопку в углу, лишние прячьте крестиком.", "Олівець угорі: тягніть картки за кнопку в куті, зайві ховайте хрестиком.")),
                 GuideItem(RitmIcon.GRID, tr("Виджеты и ярлыки", "Віджети й ярлики"),
                     tr("Виджеты 1×1, 4×1 и 4×2 на рабочий стол, быстрые действия при долгом нажатии на иконку.", "Віджети 1×1, 4×1 і 4×2 на робочий стіл, швидкі дії при довгому натисканні на іконку.")),
                 GuideItem(RitmIcon.SHARE, tr("Нашли ошибку?", "Знайшли помилку?"),
-                    tr("Настройки → «Сообщить об ошибке» — на почту или в Telegram.", "Налаштування → «Повідомити про помилку» — на пошту або в Telegram."))
+                    tr("Ещё → Настройки → «Сообщить об ошибке» — на почту или в Telegram.", "Ще → Налаштування → «Повідомити про помилку» — на пошту або в Telegram."))
             )
         )
     )
@@ -200,25 +209,29 @@ fun GuideWelcome(pages: List<GuidePage>) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-        GlassCard(Modifier.fillMaxWidth(), raised = true) {
-            Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        // Полтава в нынешнюю пору года, как на главной.
+        val season = Season.entries[seasonIndex(java.time.LocalDate.now(KYIV_ZONE).monthValue)]
+        val shadow = TextStyle(fontFamily = FixelFamily, shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 2f), 10f))
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
+            Image(painterResource(season.photo), lang.tr(season.ru, season.uk), Modifier.matchParentSize(), contentScale = ContentScale.Crop)
+            Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color(0x80071422), 0.4f to Color(0x59071422), 1f to Color(0xD9071422))))
+            Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 30.dp, bottom = 14.dp)) {
+                Text(buildAnnotatedString {
+                    append(lang.tr("Привет! Это ", "Вітаємо! Це "))
+                    withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append("«Ритм»") }
+                }, color = Color.White, fontSize = 30.sp, lineHeight = 35.sp, fontWeight = FontWeight.Bold, style = shadow)
                 Spacer(Modifier.height(6.dp))
-                OrbitArcLogo(accent = c.accent, modifier = Modifier.size(84.dp))
-                Spacer(Modifier.height(14.dp))
                 Text(
-                    lang.tr("Свет и Полтава — в одном приложении", "Світло й Полтава — в одному застосунку"),
-                    color = c.textPrimary, fontSize = 23.sp, fontWeight = FontWeight.Bold, lineHeight = 28.sp,
-                    textAlign = TextAlign.Center
+                    lang.tr("Свет, цены, погода, новости и всё о Полтаве — в одном приложении.", "Світло, ціни, погода, новини й усе про Полтаву — в одному застосунку."),
+                    color = Color.White.copy(alpha = 0.95f), fontSize = 16.sp, lineHeight = 21.sp, style = shadow
                 )
-                Spacer(Modifier.height(8.dp))
+                Spacer(Modifier.height(10.dp))
                 Text(
-                    lang.tr(
-                        "Покажу, что умеет «Ритм», — это меньше минуты. Потом выберем очередь и уведомления.",
-                        "Покажу, що вміє «Ритм», — це менше хвилини. Потім оберемо чергу та сповіщення."
-                    ),
-                    color = c.textSecondary, fontSize = 14.sp, lineHeight = 20.sp, textAlign = TextAlign.Center
+                    lang.tr("Покажу главное меньше чем за минуту, потом выберем очередь и уведомления.", "Покажу головне менш ніж за хвилину, потім оберемо чергу й сповіщення."),
+                    color = Color.White.copy(alpha = 0.8f), fontSize = 13.sp, lineHeight = 18.sp, style = shadow
                 )
-                Spacer(Modifier.height(6.dp))
+                Spacer(Modifier.height(12.dp))
+                Text("Фото: ${season.author}, ${season.license}", color = Color.White.copy(alpha = 0.7f), fontSize = 9.sp, style = shadow)
             }
         }
         // Оглавление гида: всё, что будет дальше, одним взглядом.
@@ -227,11 +240,14 @@ fun GuideWelcome(pages: List<GuidePage>) {
                 if (i > 0) Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Box(
-                        Modifier.size(32.dp).clip(RoundedCornerShape(10.dp)).background(page.color.copy(alpha = 0.14f)),
+                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(page.color.copy(alpha = 0.14f)),
                         contentAlignment = Alignment.Center
                     ) { RitmIconView(page.icon, page.color, Modifier.size(18.dp)) }
                     Spacer(Modifier.width(12.dp))
-                    Text(page.title, color = c.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
+                    Column(Modifier.weight(1f)) {
+                        Text(page.title, color = c.textPrimary, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
+                        Text(page.lead, color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
+                    }
                 }
             }
         }

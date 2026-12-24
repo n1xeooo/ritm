@@ -116,7 +116,6 @@ fun StatusScreen(
     sensorWatching: Boolean = false,
     cityNow: (@Composable () -> Unit)? = null,
     homeOrder: List<String> = OrderArea.HOME.defaults,
-    onOpenSchedule: () -> Unit = {},
     /** Карточки главной, которым не нужны данные графика: приветствие, цены, телефоны. */
     extra: @Composable (String) -> Unit = {},
     /** Правка плиток: рисует все карточки сама, карточку света получает готовой; null — обычный вид. */
@@ -329,7 +328,8 @@ fun StatusScreen(
                             Spacer(Modifier.weight(1f))
                             if (freshness.isNotBlank() || syncing) {
                                 Text(
-                                    text = if (syncing) strings.refreshing else freshness,
+                                    // Чей это график: на главной переключателя очереди нет, только подпись.
+                                    text = queueText + " · " + if (syncing) strings.refreshing else freshness,
                                     color = c.textSecondary.copy(alpha = 0.8f),
                                     fontSize = 11.sp,
                                     maxLines = 1,
@@ -448,23 +448,6 @@ fun StatusScreen(
                             )
                         }
 
-                        // Полный график (бывшая вкладка «Світло»): интервалы, завтра, сравнение, история версий.
-                        Spacer(Modifier.height(10.dp))
-                        Row(
-                            Modifier.fillMaxWidth()
-                                .livePress(RoundedCornerShape(50), onOpenSchedule, glow = c.accent, glowAlpha = 0.22f)
-                                .background(c.accent.copy(alpha = 0.12f))
-                                .padding(horizontal = 14.dp, vertical = 11.dp),
-                            verticalAlignment = Alignment.CenterVertically
-                        ) {
-                            RitmIconView(RitmIcon.BULB, c.accent, Modifier.size(19.dp))
-                            Spacer(Modifier.width(10.dp))
-                            Text(
-                                lang.tr("График, места и сравнение", "Графік, місця й порівняння"),
-                                color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f)
-                            )
-                            RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(16.dp).rotate(-90f))
-                        }
 
                         // Реальный свет дома — по датчику (второй телефон на зарядке).
                         if (sensorWatching) {

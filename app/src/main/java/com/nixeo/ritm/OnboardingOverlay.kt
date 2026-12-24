@@ -9,6 +9,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -33,6 +34,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.layout.SubcomposeLayout
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -99,10 +105,12 @@ fun OnboardingOverlay(
         )
     }
 
+    GlassBackground(Modifier.fillMaxSize()) {
+    // Тот же фон, что и в приложении: зимой идёт снег.
+    SkyFall(fallFor(SkyMode.AUTO, null, java.time.LocalDate.now(KYIV_ZONE).monthValue), Modifier.fillMaxSize())
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(c.bgBrush)
             .safeDrawingPadding()
             .imePadding()
             .padding(horizontal = 16.dp, vertical = 14.dp)
@@ -171,12 +179,7 @@ fun OnboardingOverlay(
                 },
                 label = "onboarding"
             ) { s ->
-                Column(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(14.dp)
-                ) {
+                FitPage(s) {
                     when (s) {
                         0 -> GuideWelcome(pages)
 
@@ -295,19 +298,9 @@ fun OnboardingOverlay(
                 }
             }
 
-            // Обзор можно пропустить — сразу к выбору очереди.
-            if (step in 0..GUIDE_PAGES) {
-                Text(
-                    lang.tr("Пропустить обзор", "Пропустити огляд"),
-                    color = c.textSecondary, fontSize = 14.sp,
-                    modifier = Modifier.align(Alignment.CenterHorizontally)
-                        .livePress(RoundedCornerShape(50), { step = QUEUE_STEP }, rim = false)
-                        .padding(horizontal = 14.dp, vertical = 6.dp)
-                )
-            }
-            // Индикатор шага
+            // Индикатор шага; справа — пропустить обзор и сразу выбрать очередь.
             Row(
-                modifier = Modifier.semantics {
+                modifier = Modifier.fillMaxWidth().heightIn(min = 30.dp).semantics {
                     contentDescription = t("Шаг ${step + 1} из $ONBOARDING_STEPS", "Крок ${step + 1} з $ONBOARDING_STEPS", "Step ${step + 1} of $ONBOARDING_STEPS", "Schritt ${step + 1} von $ONBOARDING_STEPS", "ステップ ${step + 1}/$ONBOARDING_STEPS", "الخطوة ${step + 1} من $ONBOARDING_STEPS", "שלב ${step + 1} מתוך $ONBOARDING_STEPS")
                 },
                 horizontalArrangement = Arrangement.spacedBy(6.dp),
@@ -320,6 +313,14 @@ fun OnboardingOverlay(
                             .width(if (i == step) 18.dp else 6.dp)
                             .clip(RoundedCornerShape(3.dp))
                             .background(if (i == step) c.accent else c.textSecondary.copy(alpha = 0.35f))
+                    )
+                }
+                if (step in 0..GUIDE_PAGES) {
+                    Spacer(Modifier.weight(1f))
+                    Text(
+                        lang.tr("Пропустить", "Пропустити"),
+                        color = c.textSecondary, fontSize = 14.sp, maxLines = 1,
+                        modifier = Modifier.livePress(RoundedCornerShape(50), { step = QUEUE_STEP }, rim = false).padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
             }
@@ -378,17 +379,37 @@ fun OnboardingOverlay(
             )
         }
     }
-}
-
-@Composable
-private fun OnbFeatureRow(icon: RitmIcon, text: String) {
-    val c = LocalRitmColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        RitmIconView(icon, c.accent, Modifier.size(22.dp))
-        Spacer(Modifier.width(12.dp))
-        Text(text, color = c.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
     }
 }
+
+/**
+ * Страница знакомства целиком на экране: если не хватает немного места, она чуть уменьшается,
+ * а не заставляет листать на пару пикселей. Прокрутка остаётся, только когда иначе было бы мелко.
+ */
+@Composable
+private fun FitPage(page: Int, content: @Composable () -> Unit) {
+    val density = LocalDensity.current
+    // Клавиатура сокращает экран — размер страницы от неё не меняем.
+    val tallest = remember(page) { intArrayOf(0) }
+    val scroll = rememberScrollState()
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        tallest[0] = maxOf(tallest[0], constraints.maxHeight)
+        val room = tallest[0]
+        SubcomposeLayout(Modifier.fillMaxWidth().verticalScroll(scroll)) { limits ->
+            val free = limits.copy(minHeight = 0, maxHeight = Constraints.Infinity)
+            fun at(scale: Float) = subcompose(scale) {
+                CompositionLocalProvider(LocalDensity provides Density(density.density * scale, density.fontScale)) {
+                    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(14.dp)) { content() }
+                }
+            }.first().measure(free)
+            val full = at(FIT_SCALES.first())
+            val placed = if (full.height <= room) full else FIT_SCALES.drop(1).firstNotNullOfOrNull { s -> at(s).takeIf { it.height <= room } } ?: full
+            layout(placed.width, placed.height) { placed.place(0, 0) }
+        }
+    }
+}
+
+private val FIT_SCALES = listOf(1f, 0.95f, 0.9f, 0.85f, 0.8f, 0.76f)
 
 @Composable
 private fun OnbSwitchRow(icon: RitmIcon, title: String, checked: Boolean, onChange: (Boolean) -> Unit) {

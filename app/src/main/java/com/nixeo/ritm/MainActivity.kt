@@ -313,7 +313,8 @@ class MainActivity : ComponentActivity() {
                             onGamesClick = if (vm.tab == 0) ({ showGames = true }) else null,
                             onNeedSchedules = vm::syncAllPlaces,
                             title = Tabs.title(vm.tab, strings.lang),
-                            showQueue = vm.tab == Tabs.HOME || vm.tab == Tabs.LIGHT,
+                            // Менять очередь — на «Світлі»: на главной кнопка не помещалась и отвлекала.
+                            showQueue = vm.tab == Tabs.LIGHT,
                             pill = if (vm.tab == Tabs.HOME || vm.tab == Tabs.LIGHT) null else ({
                                 WeatherPill(vm.weather, vm.shownAlert) { service = CityService.WEATHER }
                             })
@@ -410,7 +411,6 @@ class MainActivity : ComponentActivity() {
                                     homeSensor = vm.sensorState,
                                     sensorWatching = vm.watchTopic != null,
                                     homeOrder = vm.visibleCards(OrderArea.HOME),
-                                    onOpenSchedule = { vm.selectTab(Tabs.LIGHT) },
                                     extra = extraCard,
                                     cityNow = { cityNow(null) },
                                     board = if (!editingOrder) null else { hero, scrollBy ->
