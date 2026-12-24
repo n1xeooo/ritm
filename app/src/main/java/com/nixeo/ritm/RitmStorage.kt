@@ -91,10 +91,15 @@ class RitmStorage(context: Context) {
         get() = prefs.getString(K_SCHEDULE_SOURCE, SOURCE_LAPKA) ?: SOURCE_LAPKA
         set(v) = prefs.edit().putString(K_SCHEDULE_SOURCE, v).apply()
 
-    /** Выбранные товары «Моего набора» в ценах (украинские названия из [Prices.basket]). */
-    var priceBasket: Set<String>
+    /** Прежний выбор товаров «Моего набора» (украинские названия из [Prices.basket]). */
+    val priceBasket: Set<String>
         get() = prefs.getStringSet("price_basket", null)?.toSet() ?: Prices.basketDefault.toSet()
-        set(v) = prefs.edit().putStringSet("price_basket", v).apply()
+
+    /** Список покупок «Моего набора»; первый раз собирается из прежнего выбора товаров. */
+    var basketItems: List<BasketItem>
+        get() = prefs.getString("basket_items", null)?.let(Basket::decode)
+            ?: Prices.basket.filter { it.uk in priceBasket }.map { BasketItem(it.uk) }
+        set(v) = prefs.edit().putString("basket_items", Basket.encode(v)).apply()
 
     /** Новые новости в push-уведомлениях. */
     var notifyNews: Boolean

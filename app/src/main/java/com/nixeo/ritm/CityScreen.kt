@@ -379,19 +379,6 @@ private fun cinemaDayLabel(key: String, lang: AppLanguage): String {
     }
 }
 
-/** Строка с курсами валют на главном экране. */
-@Composable
-fun CurrencyLine(text: String) {
-    val c = LocalRitmColors.current
-    GlassCard(Modifier.fillMaxWidth(), radius = 18.dp) {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            RitmIconView(RitmIcon.CHART, c.accent, Modifier.size(18.dp))
-            Spacer(Modifier.width(8.dp))
-            Text(text, color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-        }
-    }
-}
-
 
 /**
  * Укрытия внутри карточки тревоги: «406 укриттів · 71 пункт незламності» и две компактные кнопки.

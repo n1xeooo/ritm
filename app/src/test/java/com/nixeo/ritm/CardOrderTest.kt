@@ -14,7 +14,7 @@ class CardOrderTest {
 
     @Test
     fun hidingKeepsLightCardAndAtLeastOneTile() {
-        assertEquals(setOf("currency"), CardOrder.cleanHidden(OrderArea.HOME, listOf("hero", "currency", "old", "")))
+        assertEquals(setOf("phones"), CardOrder.cleanHidden(OrderArea.HOME, listOf("hero", "phones", "currency", "")))
         assertEquals(setOf("alert"), CardOrder.cleanHidden(OrderArea.CITY, listOf("services", "alert")))
         // Последнюю видимую плитку спрятать нельзя.
         assertEquals(setOf("weather", "air", "alert"), CardOrder.cleanHidden(OrderArea.NOW, OrderArea.NOW.defaults))

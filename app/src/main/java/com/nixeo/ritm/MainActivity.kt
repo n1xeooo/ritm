@@ -347,13 +347,13 @@ class MainActivity : ComponentActivity() {
                             val extraCard: @Composable (String) -> Unit = { id ->
                                 when (id) {
                                     "welcome" -> WelcomeCard()
-                                    "prices" -> HomePricesCard { vm.selectTab(Tabs.PRICES) }
+                                    "prices" -> HomePricesCard(vm.ratesText) { vm.selectTab(Tabs.PRICES) }
                                     "phones" -> HomePhonesCard { service = CityService.DIRECTORY }
                                 }
                             }
                             when (t) {
                                 Tabs.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
-                                Tabs.PRICES -> PricesScreen()
+                                Tabs.PRICES -> PricesScreen(vm.ratesText)
                                 Tabs.LIGHT -> ScheduleScreen(
                                     versions = vm.versions,
                                     queue = vm.queue,
@@ -396,7 +396,6 @@ class MainActivity : ComponentActivity() {
                                     onSyncAllPlaces = vm::syncAllPlaces,
                                     onEnableDemo = { vm.setDemoEnabled(true) },
                                     showDemoOffer = !vm.hasAnyApiKey(),
-                                    currencyText = vm.currencyText,
                                     batteryHint = vm.batteryHint,
                                     onFixBattery = { BatteryOptimization.openSettings(context) },
                                     onDismissBattery = vm::dismissBatteryHint,
@@ -420,7 +419,6 @@ class MainActivity : ComponentActivity() {
                                                 "hero" -> hero()
                                                 "city_now" -> cityNow { tile -> TilesOf(vm, OrderArea.NOW, 2, scrollBy, tile = tile) }
                                                 "welcome", "prices", "phones" -> extraCard(id)
-                                                "currency" -> CurrencyLine(vm.currencyText ?: OrderArea.HOME.label(id, strings.lang))
                                             }
                                         }
                                     },
@@ -489,7 +487,7 @@ class MainActivity : ComponentActivity() {
                         service?.let { last = it }
                         FullScreenPage(title = last.title(strings.lang), onBack = { service = null }) {
                             when (last) {
-                                CityService.PRICES -> PricesScreen()
+                                CityService.PRICES -> PricesScreen(vm.ratesText)
                                 CityService.EVENTS -> EventsScreen { CinemaBlock(vm) }
                                 CityService.VENUES -> VenuesScreen()
                                 CityService.HELP -> HelpScreen()

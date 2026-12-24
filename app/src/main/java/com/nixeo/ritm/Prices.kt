@@ -174,13 +174,16 @@ object Prices {
         return g
     }
 
+    // В «Моём наборе» поисков может быть много — магазины спрашиваем понемногу.
+    private val searchGate = Semaphore(3)
+
     /** Поиск среди всех товаров. [text] — как набрано (или подсказка), [known] — слово из нашего списка подсказок. */
     fun search(text: String, known: Boolean): PriceGroup {
         // В памяти — последние запросы, а не всё, что искали за день.
         if (groups.size > 60) groups.keys.filter { it.startsWith("?") }.take(20).forEach { groups.remove(it) }
         val words = text.replace(Regex("['`ʼ’]"), "’").replace(Regex("""[^\p{L}\p{N} .,%&+’-]"""), " ").replace(Regex("""\s+"""), " ").trim().take(60)
         val g = groups.getOrPut("?" + PoeAddressRepository.normalize(words)) { PriceGroup("кг", 5.0) }
-        start(g) { runSearch(g, words, known) }
+        start(g) { searchGate.withPermit { runSearch(g, words, known) } }
         return g
     }
 
@@ -248,10 +251,15 @@ object Prices {
 
     /** Все страницы раздела или поиска: первая говорит, сколько их всего, остальные берём по несколько сразу. */
     internal suspend fun loadPages(shop: Shop, url: (branch: Int, page: Int) -> String, onFirst: suspend (List<Product>) -> Unit = {}): List<Product> = coroutineScope {
-        suspend fun page(b: Int, n: Int) = fetchText(url(b, n)).let { withContext(Dispatchers.Default) { read(shop, it) to pages(shop, it) } }
+        val stores = if (shop == Shop.ATB) ATB_STORES else null
+        suspend fun page(b: Int, n: Int) = fetchText(url(b, n), headers = stores?.let { mapOf("Cookie" to "nstore_id=${it[b]}") }.orEmpty()).let { withContext(Dispatchers.Default) { read(shop, it) to pages(shop, it) } }
         // Страница не ответила — ещё одна попытка, чтобы список не вышел с дырой.
         suspend fun twice(b: Int, n: Int) = runCatching { page(b, n) }.recoverCatching { page(b, n) }
-        val branches = if (shop == Shop.SILPO) SILPO_BRANCHES.indices.toList() else listOf(0)
+        val branches = when (shop) {
+            Shop.SILPO -> SILPO_BRANCHES.indices.toList()
+            Shop.ATB -> ATB_STORES.indices.toList()
+            Shop.METRO -> listOf(0)
+        }
         val starts = branches.map { b -> async { twice(b, 1) } }.awaitAll()
         // Один магазин сети не ответил — показываем остальные; молчат все — это сбой.
         if (starts.all { it.isFailure }) throw starts.first().exceptionOrNull()!!
@@ -281,6 +289,8 @@ object Prices {
         "1edb7330-4b55-6878-a70f-73524574f50b", "1edb7351-8383-658a-a450-d5cf071d641d",
         "1edb736b-f3e3-68ec-9f84-73524574f50b", "1ef5671c-11ba-692a-b390-0d58805ea694"
     )
+    /** АТБ, Полтава: вул. Європейська, 28а и шосе Київське, 84Б. Цены в городе одинаковые, а ассортимент этих двух вместе полный. */
+    private val ATB_STORES = listOf(442, 960)
     private fun silpoApi(branch: Int) = "https://sf-ecom-api.silpo.ua/v1/uk/branches/${SILPO_BRANCHES[branch]}/products?limit=100&deliveryType=SelfPickup"
     private const val METRO_API = "https://stores-api.zakaz.ua/stores/48215625"
 
@@ -404,14 +414,17 @@ object Prices {
     }
 
     /** Самое дешёвое за единицу среди обычных фасовок. */
-    fun best(g: PriceGroup, shop: Shop, row: PriceRow? = null): Product? = g.shops[shop].orEmpty().filter { p ->
+    fun best(g: PriceGroup, shop: Shop, row: PriceRow? = null): Product? = fit(g, shop, row).firstOrNull()
+
+    /** Товары, которые можно сравнивать: в наличии, обычной фасовки, именно того вида; выгодные — первыми. */
+    fun fit(g: PriceGroup, shop: Shop, row: PriceRow? = null): List<Product> = g.shops[shop].orEmpty().filter { p ->
         val amount = p.amount ?: return@filter false
         if (!p.available || !p.fits || amount > g.max || p.unit != g.unit || (g.strict && p.lead < 2)) return@filter false
         val only = row?.only ?: return@filter true
         val t = PoeAddressRepository.normalize(p.title)
         only.containsMatchIn(t) && !(row.category in kinds && processed.containsMatchIn(t))
         // В поиске «шоколад» сначала то, что так и называется, а не бисквит «Шоколад».
-    }.minWithOrNull(compareByDescending<Product> { it.lead }.thenBy { it.per })
+    }.sortedWith(compareByDescending<Product> { it.lead }.thenBy { it.per })
 
     /** Одинаковый товар в разных магазинах; сначала с наибольшей разницей в цене. */
     fun twins(g: PriceGroup): List<List<Product>> = g.all.filter { it.key != null && it.available }.groupBy { it.key }.values

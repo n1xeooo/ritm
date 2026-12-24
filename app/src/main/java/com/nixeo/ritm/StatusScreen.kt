@@ -114,7 +114,6 @@ fun StatusScreen(
     /** Свет дома по датчику (если подключён) и подключён ли датчик вообще. */
     homeSensor: SensorState? = null,
     sensorWatching: Boolean = false,
-    currencyText: String? = null,
     cityNow: (@Composable () -> Unit)? = null,
     homeOrder: List<String> = OrderArea.HOME.defaults,
     onOpenSchedule: () -> Unit = {},
@@ -496,7 +495,6 @@ fun StatusScreen(
                     // «Полтава сейчас»: погода, воздух, тревога, транспорт — вместо дубля графика (он на вкладке «Свет»).
                     "city_now" -> if (cityNow != null) item(key = "city_now") { cityNow() }
                     "welcome", "prices", "phones" -> item(key = id) { extra(id) }
-                    "currency" -> if (currencyText != null) item(key = "currency") { CurrencyLine(currencyText) }
                 }
             }
 

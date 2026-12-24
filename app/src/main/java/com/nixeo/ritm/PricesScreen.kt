@@ -40,10 +40,10 @@ import androidx.compose.ui.unit.sp
 import kotlinx.coroutines.delay
 import java.util.Locale
 
-private fun money(v: Double): String = "%.2f".format(Locale.US, v).replace('.', ',')
+internal fun money(v: Double): String = "%.2f".format(Locale.US, v).replace('.', ',')
 
 @Composable
-fun PricesScreen() {
+fun PricesScreen(rates: String?) {
     val lang = LocalRitmStrings.current.lang
     var basket by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -51,12 +51,12 @@ fun PricesScreen() {
             Chip(lang.tr("По товару", "За товаром"), !basket, { basket = false }, Modifier.weight(1f))
             Chip(lang.tr("Мой набор", "Мій набір"), basket, { basket = true }, Modifier.weight(1f))
         }
-        if (basket) BasketView() else ProductView()
+        if (basket) BasketView(rates) else ProductView(rates)
     }
 }
 
 @Composable
-private fun ProductView() {
+private fun ProductView(rates: String?) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     var category by rememberSaveable { mutableStateOf("moloko") }
@@ -77,6 +77,7 @@ private fun ProductView() {
     val twins by remember(g) { derivedStateOf { g?.let { Prices.twins(it) }.orEmpty() } }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
+        if (rates != null) item(key = "rates") { RatesLine(rates) }
         item(key = "search") {
             ServiceSearch(query, { query = it }, lang.tr("Поиск среди всех товаров", "Пошук серед усіх товарів"), lang.tr("Шоколад, шампунь, Jacobs", "Шоколад, шампунь, Jacobs"))
         }
@@ -131,19 +132,19 @@ private fun ProductView() {
 }
 
 @Composable
-private fun PricesNote() {
+internal fun PricesNote() {
     val lang = LocalRitmStrings.current.lang
     ServiceNote(lang.tr(
-        "Цены из онлайн-каталогов, обновляются раз в час: «Сільпо» — самая низкая цена среди четырёх магазинов Полтавы, METRO — Полтава, АТБ — общий каталог без выбора города. На полке цена может отличаться. Сравниваем самый дешёвый товар каждого вида, а не одинаковое качество.",
-        "Ціни з онлайн-каталогів, оновлюються раз на годину: «Сільпо» — найнижча ціна серед чотирьох магазинів Полтави, METRO — Полтава, АТБ — загальний каталог без вибору міста. На полиці ціна може відрізнятися. Порівнюємо найдешевший товар кожного виду, а не однакову якість."
+        "Цены из онлайн-каталогов, обновляются раз в час: «Сільпо» — самая низкая цена среди четырёх магазинов Полтавы, METRO — Полтава, АТБ — магазины Полтавы. На полке цена может отличаться. Сравниваем самый дешёвый товар каждого вида, а не одинаковое качество.",
+        "Ціни з онлайн-каталогів, оновлюються раз на годину: «Сільпо» — найнижча ціна серед чотирьох магазинів Полтави, METRO — Полтава, АТБ — магазини Полтави. На полиці ціна може відрізнятися. Порівнюємо найдешевший товар кожного виду, а не однакову якість."
     ))
 }
 
 /** Название с фасовкой: «Сільпо» пишет её отдельно от названия. */
-private fun fullTitle(p: Product): String = if (p.size.isEmpty() || p.kilo) p.title else "${p.title}, ${p.size}"
+internal fun fullTitle(p: Product): String = if (p.size.isEmpty() || p.kilo) p.title else "${p.title}, ${p.size}"
 
 /** Мелкая подпись «46,44 грн за л»: по ней сравниваем разные упаковки. Для весового и штучного не нужна. */
-private fun perUnit(p: Product): String? = p.per?.takeIf { !p.kilo && p.unit != "шт" }?.let { "${money(it)} грн за ${p.unit}" }
+internal fun perUnit(p: Product): String? = p.per?.takeIf { !p.kilo && p.unit != "шт" }?.let { "${money(it)} грн за ${p.unit}" }
 
 /** По строке на магазин: цена упаковки, как на сайте. Выбираем самую выгодную за килограмм или литр. */
 @Composable
@@ -196,10 +197,10 @@ private fun BestRows(g: PriceGroup) {
 internal fun PriceCells(rows: List<PriceRow>, cells: List<List<Double?>>, waiting: Boolean) =
     PriceTable(emptyList(), cells = rows.mapIndexed { i, r -> r to (cells.getOrNull(i) ?: Shop.entries.map { null }) }, waiting = waiting)
 
-/** Таблица «товар × магазин»; самая низкая цена — зелёная с галочкой. [total] — строка «Разом». */
+/** Таблица «товар × магазин»; самая низкая цена — зелёная с галочкой. */
 @Composable
 private fun PriceTable(
-    rows: List<Pair<PriceRow, PriceGroup?>>, total: Pair<String, List<Double>>? = null,
+    rows: List<Pair<PriceRow, PriceGroup?>>,
     cells: List<Pair<PriceRow, List<Double?>>>? = null, waiting: Boolean = false
 ) {
     val c = LocalRitmColors.current
@@ -231,7 +232,6 @@ private fun PriceTable(
         val low = if (values.count { it != null } < 2) -1 else values.indexOf(values.filterNotNull().min())
         line(lang.tr(row.ru, row.uk), row.text, values.map { v -> v?.let(::money) ?: if (waiting) "…" else "—" }, low, false)
     }
-    if (total != null) line(lang.tr("Итого", "Разом"), total.first, total.second.map(::money), if (rows.any { it.second?.busy != false }) -1 else total.second.indexOf(total.second.min()), true)
 }
 
 @Composable
@@ -280,67 +280,3 @@ private fun OfferRow(p: Product) {
 }
 
 /** «Мой набор»: сколько стоит выбранное в каждом магазине. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun BasketView() {
-    val c = LocalRitmColors.current
-    val lang = LocalRitmStrings.current.lang
-    val context = LocalContext.current
-    val storage = remember { RitmStorage(context) }
-    var chosen by remember { mutableStateOf(storage.priceBasket) }
-    var groups by remember { mutableStateOf<Map<String, PriceGroup>>(emptyMap()) }
-    var attempt by remember { mutableIntStateOf(0) }
-    val rows = Prices.basket.filter { it.uk in chosen }
-    LaunchedEffect(chosen, attempt) { groups = rows.map { it.category }.distinct().associateWith { Prices.category(it) } }
-
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        item(key = "pick") {
-            GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.CART, lang.tr("Что покупаем", "Що купуємо"))
-                Spacer(Modifier.height(10.dp))
-                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    Prices.basket.forEach { b ->
-                        Chip(lang.tr(b.ru, b.uk), b.uk in chosen, {
-                            chosen = if (b.uk in chosen) chosen - b.uk else chosen + b.uk
-                            storage.priceBasket = chosen
-                        })
-                    }
-                }
-            }
-        }
-        if (rows.isEmpty()) item(key = "empty") { ServiceState(lang.tr("Выберите хотя бы один товар.", "Оберіть хоча б один товар.")) }
-        else item(key = "table") {
-            GlassCard(Modifier.fillMaxWidth(), raised = true) {
-                val full = rows.mapNotNull { r ->
-                    val g = groups[r.category] ?: return@mapNotNull null
-                    Shop.entries.map { s -> Prices.best(g, s, r)?.per?.times(r.count) ?: return@mapNotNull null }
-                }
-                val sums = Shop.entries.indices.map { i -> full.sumOf { it[i] } }
-                val left = rows.count { groups[it.category]?.busy != false }
-                if (full.isNotEmpty()) {
-                    val min = sums.min()
-                    Text(
-                        if (left > 0) lang.tr("Собираю цены…", "Збираю ціни…") else lang.tr("Дешевле всего: ", "Найдешевше: ") + Shop.entries[sums.indexOf(min)].title,
-                        color = c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold
-                    )
-                    Text(
-                        if (left > 0) lang.tr("Осталось товаров: $left", "Залишилося товарів: $left")
-                        else lang.tr("Разница с самым дорогим — ${money(sums.max() - min)} грн", "Різниця з найдорожчим — ${money(sums.max() - min)} грн"),
-                        color = c.textSecondary, fontSize = 13.sp
-                    )
-                    Spacer(Modifier.height(10.dp))
-                }
-                PriceTable(rows.map { it to groups[it.category] }, if (full.isEmpty()) null else lang.tr("товаров: ${full.size}", "товарів: ${full.size}") to sums)
-                if (left == 0 && full.size < rows.size) {
-                    Spacer(Modifier.height(8.dp))
-                    ServiceNote(lang.tr("В сумму входят только товары, которые есть во всех трёх магазинах.", "У суму входять лише товари, які є в усіх трьох магазинах."))
-                }
-            }
-        }
-        val failed = groups.values.filter { it.failed.isNotEmpty() && !it.busy }
-        if (failed.isNotEmpty()) item(key = "failed") {
-            ServiceState(lang.tr("Часть цен не загрузилась.", "Частина цін не завантажилася."), onRetry = { failed.forEach(Prices::retry); attempt++ })
-        }
-        item(key = "note") { PricesNote() }
-    }
-}

@@ -286,7 +286,7 @@ private fun Outs(day: String, runs: List<OutageInterval>, hours: Float, nowSlot:
 
 /** «Де дешевше» на главной: пять товаров, самая низкая цена в каждом магазине. */
 @Composable
-fun HomePricesCard(onOpen: () -> Unit) {
+fun HomePricesCard(rates: String?, onOpen: () -> Unit) {
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
     val c = LocalRitmColors.current
@@ -314,6 +314,10 @@ fun HomePricesCard(onOpen: () -> Unit) {
         PriceCells(rows, saved.cells, waiting = live)
         Spacer(Modifier.height(4.dp))
         Text(lang.tr("Самая низкая цена в гривнах за указанное количество.", "Найнижча ціна в гривнях за вказану кількість."), color = c.textSecondary, fontSize = 11.sp)
+        if (rates != null) {
+            Spacer(Modifier.height(10.dp))
+            RatesLine(rates)
+        }
     }
 }
 

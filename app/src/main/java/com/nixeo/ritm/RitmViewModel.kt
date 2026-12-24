@@ -132,12 +132,9 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     // Сводка «сколько машин на линии» для карточки и списка маршрутов; карта опрашивает машины сама.
     val gpsRepository = GpsRealtimeRepository(fetch = { GpsLiveApi.fetchOnline() }, pollIntervalMs = 20_000L)
 
-    /** Строка курсов для главного экрана; null, пока курс не загружен. */
-    val currencyText: String?
-        get() = currency?.let { rate ->
-            "USD ${"%.2f".format(rate.usd)} · EUR ${"%.2f".format(rate.eur)} · " +
-                language.tr("НБУ", "НБУ", "NBU", "NBU", "NBU", "NBU", "NBU") + " ${rate.date}"
-        }
+    /** Курс НБУ для строки возле цен: «дата|доллар|евро»; null, пока не загружен. */
+    val ratesText: String?
+        get() = currency?.let { r -> listOf(r.date, "%.2f".format(r.usd), "%.2f".format(r.eur)).joinToString("|") }
 
     private var lastRescheduleKey: String? = null
     private var alertsBusy = false

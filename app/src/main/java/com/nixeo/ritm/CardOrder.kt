@@ -3,7 +3,7 @@ package com.nixeo.ritm
 
 /** Где переставляются плитки: карточки главной, карточки «Міста» и квадраты «Полтава зараз». */
 enum class OrderArea(val prefKey: String, val defaults: List<String>) {
-    HOME("order_home", listOf("welcome", "hero", "city_now", "prices", "phones", "currency")),
+    HOME("order_home", listOf("welcome", "hero", "city_now", "prices", "phones")),
     CITY("order_city", listOf("alert", "services")),
     NOW("order_now", listOf("weather", "air", "alert", "transport"));
 
@@ -13,8 +13,7 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
             "city_now" -> lang.tr("Полтава сейчас", "Полтава зараз")
             "welcome" -> lang.tr("Приветствие и фото", "Вітання й фото")
             "prices" -> lang.tr("Где дешевле", "Де дешевше")
-            "phones" -> lang.tr("Важные телефоны", "Важливі телефони")
-            else -> lang.tr("Курсы валют", "Курси валют")
+            else -> lang.tr("Важные телефоны", "Важливі телефони")
         }
         CITY -> when (id) {
             "alert" -> lang.tr("Тревога и укрытия", "Тривога й укриття")
