@@ -16,32 +16,31 @@
 
 [Можливості](#можливості) · [Встановлення](#встановлення) · [Приватність](#приватність) · [Джерела даних](#джерела-даних) · [Для розробників](#для-розробників)
 
-<table>
-  <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-home.png" width="200" alt="Головна: фото Полтави, таймер до увімкнення, погода, повітря, тривога й транспорт"><br><b>Головна</b></td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-light.png" width="200" alt="Світло: циферблат на 24 години з відліком і часом вимкнень"><br><b>Світло</b></td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-basket.png" width="200" alt="Ціни, «Мій набір»: сума в «Сільпо», АТБ і METRO та товари з фото"><br><b>Де дешевше</b></td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-weather.png" width="200" alt="Погода: зараз, погодинно та по днях"><br><b>Погода</b></td>
-  </tr>
-  <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-shelters.png" width="200" alt="Мапа укриттів і пунктів незламності Полтави"><br><b>Укриття</b></td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-venues.png" width="200" alt="Куди піти: кав'ярні з адресою, годинами роботи й телефоном"><br><b>Куди піти</b></td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-cinema.png" width="200" alt="Афіша: сеанси кіно, концерти й театр"><br><b>Афіша</b></td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-stats.png" width="200" alt="Статистика: години без світла за днями та коли вимикають найчастіше"><br><b>Статистика</b></td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/v14-home.png" width="24%" alt="Головна: фото Полтави, таймер до увімкнення, погода, повітря, тривога й транспорт">
+  <img src="docs/screenshots/v14-light.png" width="24%" alt="Світло: циферблат на 24 години з відліком і часом вимкнень">
+  <img src="docs/screenshots/v14-basket.png" width="24%" alt="Ціни, «Мій набір»: сума в «Сільпо», АТБ і METRO та товари з фото">
+  <img src="docs/screenshots/v14-weather.png" width="24%" alt="Погода: зараз, погодинно та по днях">
+  <br><sub><b>Головна &nbsp;·&nbsp; Світло &nbsp;·&nbsp; Де дешевше &nbsp;·&nbsp; Погода</b></sub>
+</p>
+<p align="center">
+  <img src="docs/screenshots/v14-shelters.png" width="24%" alt="Мапа укриттів і пунктів незламності Полтави">
+  <img src="docs/screenshots/v14-venues.png" width="24%" alt="Куди піти: кав'ярні з адресою, годинами роботи й телефоном">
+  <img src="docs/screenshots/v14-cinema.png" width="24%" alt="Афіша: сеанси кіно, концерти й театр">
+  <img src="docs/screenshots/v14-stats.png" width="24%" alt="Статистика: години без світла за днями та коли вимикають найчастіше">
+  <br><sub><b>Укриття &nbsp;·&nbsp; Куди піти &nbsp;·&nbsp; Афіша &nbsp;·&nbsp; Статистика</b></sub>
+</p>
 
 <details>
 <summary><b>Ще скриншоти</b></summary>
 <br>
-<table>
-  <tr>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-compare.png" width="200" alt="Порівняння двох графіків: коли світло є в обох"><br>Порівняння графіків</td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-edit.png" width="200" alt="Правка плиток: перетягування за кнопку в куті та хрестик"><br>Правка плиток</td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-more.png" width="200" alt="Вкладка «Ще» з усіма розділами"><br>Усі розділи</td>
-    <td align="center" width="25%"><img src="docs/screenshots/v14-guide.png" width="200" alt="Знайомство із застосунком"><br>Знайомство</td>
-  </tr>
-</table>
+<p align="center">
+  <img src="docs/screenshots/v14-compare.png" width="24%" alt="Порівняння двох графіків: коли світло є в обох">
+  <img src="docs/screenshots/v14-edit.png" width="24%" alt="Правка плиток: перетягування за кнопку в куті та хрестик">
+  <img src="docs/screenshots/v14-more.png" width="24%" alt="Вкладка «Ще» з усіма розділами">
+  <img src="docs/screenshots/v14-guide.png" width="24%" alt="Знайомство із застосунком">
+  <br><sub><b>Порівняння графіків &nbsp;·&nbsp; Правка плиток &nbsp;·&nbsp; Усі розділи &nbsp;·&nbsp; Знайомство</b></sub>
+</p>
 </details>
 
 ## Можливості
