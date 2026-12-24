@@ -561,6 +561,10 @@ class SensorWatchService : Service() {
             this, NOTIFICATION_ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
+        val hide = PendingIntent.getActivity(
+            this, NOTIFICATION_ID + 1, hideIntent(this),
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
+        )
         val parts = mutableListOf<String>()
         alertsJob?.let {
             val a = alert
@@ -584,6 +588,8 @@ class SensorWatchService : Service() {
             .setContentTitle(lang.tr("«Ритм» на связи", "«Ритм» на зв'язку"))
             .setContentText(parts.joinToString(" · ").replaceFirstChar { it.uppercase() })
             .setContentIntent(open)
+            // Само приложение убрать его не может (так устроен Android) — ведём к нужному переключателю.
+            .addAction(Notification.Action.Builder(null, lang.tr("Скрыть это уведомление", "Сховати це сповіщення"), hide).build())
             .setOngoing(true)
             .build()
     }
@@ -593,6 +599,17 @@ class SensorWatchService : Service() {
         private const val NOTIFICATION_ID = 4602
         private const val ALERTS_PERIOD_MS = 30_000L
         private const val SCHEDULE_PERIOD_MS = 3 * 60_000L
+
+        /** Страница Android с одним переключателем — для уведомления «Ритм на связи». Служба работает и без него. */
+        fun hideIntent(context: Context): Intent = Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)
+            .putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .putExtra(android.provider.Settings.EXTRA_CHANNEL_ID, CHANNEL)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+
+        /** true — уведомление «Ритм на связи» видно в шторке. */
+        fun isShown(context: Context): Boolean =
+            (context.getSystemService(NOTIFICATION_SERVICE) as NotificationManager).getNotificationChannel(CHANNEL)
+                ?.let { it.importance != NotificationManager.IMPORTANCE_NONE } ?: false
 
         private fun sensorTopic(storage: RitmStorage): String? =
             HomeSensor.watchTopic(storage)?.takeIf { HomeSensor.watchLive(storage) }

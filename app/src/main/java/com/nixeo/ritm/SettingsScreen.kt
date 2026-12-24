@@ -4,6 +4,7 @@ import android.content.Intent
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
+import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -258,6 +259,7 @@ fun SettingsScreen(
                         vm::updateBackgroundAlerts
                     )
                 }
+                HideServiceRow()
                 SettingHint(lang.tr("Самый надёжный источник тревог — официальное приложение:", "Найнадійніше джерело тривог — офіційний застосунок:"))
                 SettingAction(
                     RitmIcon.WARNING,
@@ -882,6 +884,25 @@ private fun SettingHint(text: String) {
         lineHeight = 17.sp,
         modifier = Modifier.padding(top = 2.dp)
     )
+}
+
+/** «Сховати „Ритм на зв'язку“»: открывает переключатель Android; когда уже скрыто — строка говорит об этом. */
+@Composable
+private fun HideServiceRow() {
+    val lang = LocalRitmStrings.current.lang
+    val context = LocalContext.current
+    val owner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    var shown by remember { mutableStateOf(SensorWatchService.isShown(context)) }
+    // Вернулись из настроек Android — перечитываем.
+    androidx.compose.runtime.LaunchedEffect(owner) {
+        owner.lifecycle.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.RESUMED) { shown = SensorWatchService.isShown(context) }
+    }
+    SettingNavRow(
+        RitmIcon.BELL,
+        lang.tr("Уведомление «Ритм на связи»", "Сповіщення «Ритм на зв'язку»"),
+        if (shown) lang.tr("Нажмите и выключите — тревоги будут приходить так же быстро", "Натисніть і вимкніть — тривоги надходитимуть так само швидко")
+        else lang.tr("Скрыто. Тревоги проверяются как обычно", "Сховано. Тривоги перевіряються, як і раніше")
+    ) { runCatching { context.startActivity(SensorWatchService.hideIntent(context)) } }
 }
 
 /** Тонкий разделитель между группами внутри карточки. */
