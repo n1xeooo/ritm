@@ -1,0 +1,15 @@
+# Что снять на эмуляторе GitHub (tools/ci-emulator.sh). Меняйте под свою задачу.
+# Шаги: text:<надпись> | tap:x,y | back | swipe | swipeup | sleep:<мс> | shot:<имя>
+shot:1-golovna
+tap:340,2225
+sleep:4000
+shot:2-novyny
+tap:540,2225
+sleep:4000
+shot:3-ciny
+tap:740,2225
+sleep:3000
+shot:4-svitlo
+tap:940,2225
+sleep:3000
+shot:5-shche

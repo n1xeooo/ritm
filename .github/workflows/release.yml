@@ -1,0 +1,137 @@
+# Випуск нової версії без комп'ютера: Actions → Випуск → Run workflow.
+# Запускається лише вручну. Без позначки «Опублікувати» — повна перевірка без випуску.
+name: Випуск
+
+on:
+  workflow_dispatch:
+    inputs:
+      version:
+        description: Версія, наприклад 1.4.2 або 1.4.2a
+        required: true
+      notes:
+        description: Опис для людей (українською)
+        default: Виправлено помилки
+        required: true
+      publish:
+        description: Опублікувати (оновлення одразу піде користувачам)
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency: release
+
+env:
+  VERSION: ${{ inputs.version }}
+
+jobs:
+  build:
+    name: Тести й підписана збірка
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: release
+    steps:
+      - uses: actions/checkout@v5
+      - name: Версія
+        env:
+          PUBLISH: ${{ inputs.publish }}
+        run: |
+          TAG=$(bash tools/ci-version.sh "$VERSION")
+          if [ -n "$(git ls-remote --tags origin "refs/tags/v$TAG")" ]; then echo "::error::Тег v$TAG вже є"; exit 1; fi
+          if ! grep -qF "\"$VERSION\", listOf(" app/src/main/java/com/nixeo/ritm/WhatsNew.kt; then
+            if [ "$PUBLISH" = true ]; then echo "::error::У WhatsNew.kt немає запису про $VERSION"; exit 1; fi
+            echo "::warning::У WhatsNew.kt немає запису про $VERSION"
+          fi
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-disabled: true
+      - name: Тести
+        run: ./gradlew testDebugUnitTest --console=plain
+      - name: Підписана збірка
+        env:
+          KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
+          PROPS: ${{ secrets.KEYSTORE_PROPERTIES_BASE64 }}
+          LAPKA: ${{ secrets.LAPKA_API_KEY }}
+        run: |
+          if [ -z "$KEYSTORE" ] || [ -z "$PROPS" ] || [ -z "$LAPKA" ]; then
+            echo "::error::Немає секретів: один раз запустіть tools/upload-secrets.ps1 на комп'ютері"; exit 1
+          fi
+          trap 'rm -f ci-release.jks keystore.properties local.properties' EXIT
+          base64 -d <<< "$KEYSTORE" > ci-release.jks
+          base64 -d <<< "$PROPS" > keystore.properties
+          # Пізніший рядок перекриває шлях з комп'ютера автора.
+          printf '\nstoreFile=ci-release.jks\n' >> keystore.properties
+          printf 'lapka.api.key=%s\n' "$LAPKA" > local.properties
+          ./gradlew assembleRelease --no-configuration-cache --console=plain
+          mkdir -p build/release
+          cp app/build/outputs/apk/release/app-release.apk "build/release/ritm-$VERSION.apk"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: apk
+          path: build/release/*.apk
+          if-no-files-found: error
+
+  check:
+    name: Оновлення поверх минулої версії
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Минула версія
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release download --pattern '*.apk' --output old.apk
+          mv "apk/ritm-$VERSION.apk" new.apk
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: bash tools/ci-emulator.sh new.apk old.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: release-screens
+          path: build/screens
+          if-no-files-found: ignore
+
+  publish:
+    name: Публікація
+    needs: check
+    if: inputs.publish
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/download-artifact@v4
+        with:
+          name: apk
+          path: apk
+      - name: Коміт, тег і реліз
+        env:
+          GH_TOKEN: ${{ github.token }}
+          NOTES: ${{ inputs.notes }}
+        run: |
+          TAG="v$(bash tools/ci-version.sh "$VERSION")"
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git commit -q -m "Версія $VERSION" app/build.gradle.kts
+          git tag -a "$TAG" -m "Ритм $VERSION"
+          # Разом або ніяк: якщо main тим часом змінився, нічого не публікується.
+          git push --atomic origin HEAD:refs/heads/main "refs/tags/$TAG"
+          gh release create "$TAG" "apk/ritm-$VERSION.apk" --title "Ритм $VERSION" --notes "$NOTES" --latest --verify-tag

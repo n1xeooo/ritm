@@ -1,0 +1,77 @@
+# Запуск на емуляторі GitHub зі знімками екранів — щоб перевіряти зміни без комп'ютера.
+# Знімки: артефакт «screens» і гілка screens (там завжди останній запуск).
+name: Емулятор
+
+on:
+  push:
+    branches-ignore: [main, screens]
+    paths: ['app/**', 'gradle/**', '*.kts', 'tools/ci-*', '.github/workflows/screens.yml']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: screens-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  screens:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
+        with:
+          distribution: temurin
+          java-version: 25
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Збірка
+        run: ./gradlew assembleDebug --console=plain
+      - name: Прискорення емулятора
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: Прохід екранами
+        uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 35
+          arch: x86_64
+          target: google_apis
+          script: bash tools/ci-emulator.sh app/build/outputs/apk/debug/app-debug.apk
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: screens
+          path: build/screens
+          if-no-files-found: ignore
+
+  publish:
+    needs: screens
+    if: always() && needs.screens.result != 'cancelled'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    concurrency: screens-branch
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: screens
+          path: screens
+      - name: Знімки в гілку screens
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REF: ${{ github.ref_name }}
+          RESULT: ${{ needs.screens.result }}
+        run: |
+          cd screens
+          {
+            printf '# Знімки з емулятора\n\nГілка `%s`, коміт %s, результат: %s\n\n' "$REF" "$GITHUB_SHA" "$RESULT"
+            for f in *.png; do [ -e "$f" ] && printf '<img src="%s" width="270" alt="%s"> ' "$f" "$f"; done
+          } > README.md
+          git init -q -b screens
+          git config user.name 'github-actions[bot]'
+          git config user.email '41898282+github-actions[bot]@users.noreply.github.com'
+          git add -A
+          git commit -q -m "Знімки: $REF"
+          git push -q -f "https://x-access-token:$GH_TOKEN@github.com/$GITHUB_REPOSITORY.git" screens
