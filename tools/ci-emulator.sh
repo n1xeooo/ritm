@@ -50,7 +50,7 @@ adb shell pm grant $PKG android.permission.POST_NOTIFICATIONS
 if [ -z "$OLD" ] && adb shell run-as $PKG true > /dev/null 2>&1; then
   adb shell "run-as $PKG mkdir -p shared_prefs"
   VER=$(adb shell dumpsys package $PKG | sed -nE "s/.*versionName=([0-9.]+).*/\1/p" | head -1)
-  printf '<?xml version="1.0" encoding="utf-8"?><map><boolean name="onboarding_done" value="true" /><string name="language">uk</string><string name="disclaimer_version">%s</string></map>' "$VER" |
+  printf '<?xml version="1.0" encoding="utf-8"?><map><boolean name="onboarding_done" value="true" /><string name="language">uk</string><string name="disclaimer_version">%s</string><string name="last_seen_version">%s</string></map>' "$VER" "$VER" |
     adb shell "run-as $PKG sh -c 'cat > shared_prefs/ritm_prefs.xml'"
   start 12; alive "запуск"
   while IFS= read -r line <&3 || [ -n "$line" ]; do
