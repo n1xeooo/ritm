@@ -234,7 +234,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(lang.tr("Поддержать автора", "Підтримати автора"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text("donatello.to/n1xeooo", color = c.accent, fontSize = 14.sp)
+                        Text(lang.tr("Банка monobank", "Банка monobank"), color = c.accent, fontSize = 14.sp)
                     }
                     RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(-90f))
                 }
@@ -279,4 +279,4 @@ fun AboutOverlay(onClose: () -> Unit) {
 }
 
 /** Поддержка автора. */
-const val DONATE_URL = "https://donatello.to/n1xeooo"
+const val DONATE_URL = "https://send.monobank.ua/jar/4Xp7uqWtA1"

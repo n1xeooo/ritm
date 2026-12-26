@@ -664,7 +664,7 @@ fun SettingsScreen(
                 SettingNavRow(
                     RitmIcon.STAR,
                     lang.tr("Поддержать автора", "Підтримати автора"),
-                    lang.tr("Донат на Donatello", "Донат на Donatello")
+                    lang.tr("Банка monobank", "Банка monobank")
                 ) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(DONATE_URL))) }
                 }
