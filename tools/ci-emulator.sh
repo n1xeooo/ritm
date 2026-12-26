@@ -61,6 +61,7 @@ if [ -z "$OLD" ] && adb shell run-as $PKG true > /dev/null 2>&1; then
       text) tap_text "$a";;
       tap) adb shell input tap "${a%,*}" "${a#*,}";;
       back) adb shell input keyevent 4;;
+      start) adb shell am force-stop com.nixeo.ritm; start 6;;
       swipe) adb shell input swipe 540 1800 540 700 300;;
       swipeup) adb shell input swipe 540 700 540 1800 300;;
       sleep) sleep "$(awk "BEGIN{print $a/1000}")";;

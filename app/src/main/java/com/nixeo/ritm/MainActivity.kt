@@ -202,7 +202,6 @@ class MainActivity : ComponentActivity() {
             // Открытый городской раздел: цены, афиша, новости, справочник, статистика.
             var service by rememberSaveable { mutableStateOf<CityService?>(null) }
             var openGame by remember { mutableStateOf<MiniGame?>(null) }
-            var showSiteSoon by remember { mutableStateOf(false) }
             var showBugReport by remember { mutableStateOf(false) }
             var showTelegram by remember { mutableStateOf(false) }
             var showSensor by remember { mutableStateOf(false) }
@@ -309,7 +308,7 @@ class MainActivity : ComponentActivity() {
                             editing = editingOrder,
                             canEdit = vm.tab == 0 || vm.tab == 1,
                             onEditClick = { editingOrder = !editingOrder },
-                            onSiteClick = if (vm.tab == 0) ({ if (!SiteLink.open(context)) showSiteSoon = true }) else null,
+                            onOpenLink = if (vm.tab == Tabs.HOME) ({ url -> SiteLink.open(context, url, strings.lang) }) else null,
                             onNeedSchedules = vm::syncAllPlaces,
                             title = Tabs.title(vm.tab, strings.lang),
                             // Менять очередь — на «Світлі»: на главной кнопка не помещалась и отвлекала.
@@ -544,8 +543,6 @@ class MainActivity : ComponentActivity() {
                         WhatsNewDialog(vm.whatsNew, onClose = vm::dismissWhatsNew)
                     }
 
-                    if (showSiteSoon) SiteSoonDialog(onClose = { showSiteSoon = false })
-
                     if (showQueueSheet) {
                         QueueSwitcherSheet(
                             currentQueue = vm.queue,
@@ -631,8 +628,8 @@ private fun Header(
     editing: Boolean,
     canEdit: Boolean,
     onEditClick: () -> Unit,
-    /** Кнопка сайта — только на главной (null — не показывать). */
-    onSiteClick: (() -> Unit)? = null,
+    /** Кнопки сайта и бота — только на главной (null — не показывать). */
+    onOpenLink: ((String) -> Unit)? = null,
     /** Открыли список, а у части мест ещё нет графика — догрузить. */
     onNeedSchedules: () -> Unit = {},
     /** Крупный заголовок вкладки вместо названия приложения. */
@@ -746,13 +743,20 @@ private fun Header(
             }
         }
 
-        if (onSiteClick != null && !editing) {
+        if (onOpenLink != null && !editing) {
             Spacer(Modifier.width(8.dp))
             IconChip(
                 icon = RitmIcon.GLOBE,
                 selected = false,
-                onClick = onSiteClick,
+                onClick = { onOpenLink(SiteLink.SITE) },
                 contentDescription = lang.tr("Сайт", "Сайт")
+            )
+            Spacer(Modifier.width(8.dp))
+            IconChip(
+                icon = RitmIcon.TELEGRAM,
+                selected = false,
+                onClick = { onOpenLink(SiteLink.BOT) },
+                contentDescription = lang.tr("Telegram-бот", "Telegram-бот")
             )
         }
         // Справа — «Порядок плиток» (настройки теперь вкладкой внизу). В режиме правки — «✓ Готово».

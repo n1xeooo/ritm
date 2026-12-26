@@ -80,6 +80,7 @@ enum class RitmIcon {
     PHONE,
     NEWS,
     GLOBE,
+    TELEGRAM,
     MOVE,
     CROSS,
     MENU,
@@ -782,6 +783,14 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
             drawCircle(color, 8.8f, Offset(12f, 12f), style = st)
             drawOval(color, Offset(8.2f, 3.2f), Size(7.6f, 17.6f), style = st)
             drawLine(color, Offset(3.4f, 12f), Offset(20.6f, 12f), strokeWidth = 1.7f, cap = StrokeCap.Round)
+        }
+
+        // Бумажный самолётик — Telegram-бот.
+        RitmIcon.TELEGRAM -> {
+            val plane = Path().apply { moveTo(3.2f, 11.4f); lineTo(20.8f, 4.2f); lineTo(17.6f, 19.8f); lineTo(10.4f, 14.4f); close() }
+            drawPath(plane, softTint)
+            drawPath(plane, color, style = st)
+            drawPath(Path().apply { moveTo(20.8f, 4.2f); lineTo(10.4f, 14.4f); lineTo(10.4f, 19.4f); lineTo(13.4f, 16.6f) }, color, style = st)
         }
 
         RitmIcon.NEWS -> {
