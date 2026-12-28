@@ -7,7 +7,8 @@ import java.time.format.DateTimeFormatter
 /**
  * Тревоги официального приложения «Повітряна тривога» (api.ukrainealarm.com).
  * API пускает один запрос в минуту на ключ, поэтому телефоны не ходят туда сами: ключ и общий кэш —
- * на сервере сайта «Ритма», а он отдаёт записи Полтавы: {"total": N, "list": [...]}.
+ * на сервере сайта «Ритма», а он отдаёт записи Полтавы: {"total": N, "list": [...], "at": время ответа}.
+ * Если alerts.in.ua узнал о тревоге раньше, сервер добавляет его запись — у неё regionId = null, есть только имя.
  */
 object UkraineAlarm {
     const val URL = "https://ritm-poltava.pages.dev/api/alarm"
@@ -27,10 +28,13 @@ object UkraineAlarm {
     private class Hit(val region: String, val type: String, val red: Boolean, val since: Instant?)
 
     /** null — ответ не похож на отчёт: «тревоги нет» из сбоя делать нельзя. */
-    internal fun parse(body: String, lang: AppLanguage): AlertState? = runCatching {
+    internal fun parse(body: String, lang: AppLanguage, now: Instant = Instant.now()): AlertState? = runCatching {
         val root = JSONObject(body)
         // Где-то в стране тревога есть всегда: пустой отчёт — скорее сбой.
         if (root.optInt("total") <= 0) return null
+        // Сервер мог отдать давний ответ: по нему нельзя говорить ни о тревоге, ни об отбое.
+        val at = root.text("at")?.let { instant(it) }
+        if (at != null && at.isBefore(now.minusMillis(MAX_AGE_MS))) return null
         val list = root.getJSONArray("list")
         val hits = mutableListOf<Hit>()
         for (i in 0 until list.length()) {
@@ -39,9 +43,9 @@ object UkraineAlarm {
             for (k in 0 until alerts.length()) {
                 val a = alerts.getJSONObject(k)
                 // У громады бывают записи её района и области — место берём из самой тревоги.
-                val id = a.optString("regionId").ifEmpty { region.optString("regionId") }
+                val id = placeId(a.text("regionId") ?: region.text("regionId"), region.text("regionName"))
                 val type = a.optString("type")
-                if (id !in places || type == "INFO") continue
+                if (id == null || type == "INFO") continue
                 val levels = a.optJSONArray("activeAlertLevels")
                 val all = (0 until (levels?.length() ?: 0)).map { levels!!.getJSONObject(it) }
                 hits += Hit(
@@ -73,7 +77,25 @@ object UkraineAlarm {
         )
     }.getOrNull()
 
+    /** Место Полтавы по номеру, а без номера — по имени; null — не Полтава. */
+    private fun placeId(id: String?, name: String?): String? {
+        if (id != null) return id.takeIf { it in places }
+        val n = name?.trim() ?: return null
+        return when {
+            n == "Полтава" || n.contains("м. Полтава") -> "1060"
+            !n.startsWith("Полтавськ") -> null
+            n.contains("область") -> "19"
+            n.contains("район") || n == "Полтавський" -> "109"
+            else -> "1060"
+        }
+    }
+
+    /** Строка или null: optString превратил бы JSON null в слово «null». */
+    private fun JSONObject.text(key: String): String? = if (isNull(key)) null else optString(key).ifBlank { null }
+
     private fun instant(s: String): Instant? = runCatching { Instant.parse(s) }.getOrNull()
+
+    private const val MAX_AGE_MS = 5 * 60_000L
 
     /** Сколько ждать основной источник, прежде чем спросить запасной. */
     internal const val PATIENCE_MS = 3 * 60_000L

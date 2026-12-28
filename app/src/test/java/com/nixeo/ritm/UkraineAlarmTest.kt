@@ -68,6 +68,28 @@ class UkraineAlarmTest {
     }
 
     @Test
+    fun entryWithoutRegionIdIsMatchedByName() {
+        fun place(name: String) = UkraineAlarm.parse(
+            """{"total":1,"list":[{"regionId":null,"regionName":"$name","source":"alerts.in.ua","activeAlerts":[
+                {"type":"AIR","lastUpdate":"2026-12-28T09:00:00Z","activeAlertLevels":[{"alertLevel":"Yellow","reason":""}]}]}]}""", AppLanguage.UK
+        )!!
+        assertEquals("Полтавська область", place("Полтавська область").place)
+        assertEquals("Полтавський район", place("Полтавський район").place)
+        assertEquals("Полтавська територіальна громада", place("м. Полтава та Полтавська територіальна громада").place)
+        assertEquals("11:00", place("Полтавська область").since)
+        assertEquals(AlertLevel.YELLOW, place("Полтавська область").level)
+        assertFalse(place("Новополтавська громада").active)
+    }
+
+    @Test
+    fun staleAnswerIsIgnored() {
+        val body = """{"total":1,"list":[],"at":"2026-12-28T09:27:05.334Z"}"""
+        val at = java.time.Instant.parse("2026-12-28T09:27:05Z")
+        assertFalse(UkraineAlarm.parse(body, AppLanguage.UK, at.plusSeconds(70))!!.active)
+        assertNull(UkraineAlarm.parse(body, AppLanguage.UK, at.plusSeconds(600)))
+    }
+
+    @Test
     fun shortOutageDoesNotSwitchSource() {
         assertTrue(UkraineAlarm.useFallback(null, 1_000))
         assertFalse(UkraineAlarm.useFallback(0, 60_000))
