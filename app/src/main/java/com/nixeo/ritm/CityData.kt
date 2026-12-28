@@ -30,7 +30,7 @@ data class AlertState(
     val since: String? = null,
     /** Тестовая тревога из настроек, не настоящая. */
     val test: Boolean = false,
-    /** Уровень опасности; без уровня в отчёте — красный (правило alerts.in.ua). */
+    /** Уровень опасности; без уровня в отчёте — красный. */
     val level: AlertLevel = AlertLevel.RED,
     /** Код типа тревоги (air_raid, artillery…): тексты строятся на языке приложения при показе. */
     val kindCode: String = ""
@@ -93,9 +93,7 @@ internal fun httpRequest(
 enum class AlertLevel { RED, YELLOW }
 
 /**
- * Тревоги: публичный живой отчёт alerts.in.ua (та же служба, что ведёт карту тревог). Ключ не нужен.
- * Отчёт обновляется в течение секунд после начала или отбоя тревоги. Приложение на экране
- * проверяет его раз в 20 секунд, в фоне — раз в 2 минуты.
+ * Запасной источник тревог: публичный отчёт alerts.in.ua, ключ не нужен. Основной — [UkraineAlarm].
  *
  * Раздел «CURRENT WARNING STATUS» состоит из записей, каждая начинается с жирного заголовка
  * `**Poltavska oblast (Полтавська область)**`:
@@ -116,14 +114,7 @@ object AlertsRepository {
     private val sinceRx = Regex("""since\s+(?:[A-Za-z]{3}\s+\d{1,2},\s*)?(\d{1,2}:\d{2})""")
     private val nextSectionRx = Regex("""\n\s*(?:#{1,6}\s|\d+\.\s+[A-Z])""")
 
-    /** null — отчёт не загрузился или не похож на отчёт alerts.in.ua; остаётся прежнее состояние. */
-    suspend fun load(lang: AppLanguage): AlertState? = withContext(Dispatchers.IO) {
-        val body = runCatching {
-            httpRequest(SOURCE_URL, accept = "text/markdown, text/plain;q=0.9, */*;q=0.8")
-        }.getOrNull() ?: return@withContext null
-        parse(body, lang)
-    }
-
+    /** null — ответ не похож на отчёт alerts.in.ua; остаётся прежнее состояние. */
     internal fun parse(body: String, lang: AppLanguage): AlertState? {
         if (!body.contains("WARNING STATE") && !body.contains("alerts.in.ua")) return null
         val section = currentStatusSection(body)

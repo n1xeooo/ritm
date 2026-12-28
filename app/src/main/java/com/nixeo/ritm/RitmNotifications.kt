@@ -182,8 +182,8 @@ object RitmNotifications {
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = l.tr(
-                    "Начало тревоги, смена уровня опасности и отбой — в течение 30 секунд, даже когда приложение закрыто.",
-                    "Початок тривоги, зміна рівня небезпеки й відбій — протягом 30 секунд, навіть коли застосунок закритий.",
+                    "Начало тревоги, смена уровня опасности и отбой — обычно в течение полутора минут, даже когда приложение закрыто.",
+                    "Початок тривоги, зміна рівня небезпеки й відбій — зазвичай протягом півтори хвилини, навіть коли застосунок закритий.",
                     "Alert start and threat level changes. Instant while the app is open, up to ~15 min late in the background.",
                     "Alarmbeginn und Änderung der Gefahrenstufe. Sofort bei offener App, im Hintergrund bis zu ~15 Min. verzögert.",
                     "警報の開始と危険度の変化。アプリを開いている間は即時、バックグラウンドでは最大約15分遅れます。",

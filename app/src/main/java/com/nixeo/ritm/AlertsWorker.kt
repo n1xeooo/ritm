@@ -1,6 +1,7 @@
 package com.nixeo.ritm
 
 import android.content.Context
+import android.os.SystemClock
 import androidx.work.Constraints
 import androidx.work.CoroutineWorker
 import androidx.work.ExistingPeriodicWorkPolicy
@@ -20,15 +21,17 @@ import java.util.concurrent.TimeUnit
  * Одна проверка тревог для всех: приложение на экране, живая служба в фоне и запасная задача WorkManager.
  * Уведомляет о начале тревоги, смене уровня и отбое — сравнивая с сохранённым состоянием,
  * поэтому одно и то же событие не приходит дважды, кто бы его ни заметил первым.
- * Запрос условный (If-Modified-Since): пока отчёт не менялся, сервер отвечает пустым 304 — почти без трафика.
+ * Основной источник — «Повітряна тривога» через сервер «Ритма» ([UkraineAlarm]), запасной — отчёт alerts.in.ua.
  */
 object AlertsWatch {
     private val lock = Mutex()
     @Volatile private var modifiedHeader: String? = null
     private class CachedAlert(val state: AlertState, val lang: AppLanguage)
     @Volatile private var lastState: CachedAlert? = null
+    /** Когда основной источник ответил в последний раз (часы с запуска телефона — их не переводят). */
+    @Volatile private var primaryOkMs: Long? = null
 
-    /** Свежее состояние тревоги; при 304 — прежнее; null — отчёт не загрузился. */
+    /** Свежее состояние тревоги; null — узнать не удалось, остаётся прежнее. */
     suspend fun check(context: Context, storage: RitmStorage = RitmStorage(context)): AlertState? = lock.withLock {
         val lang = storage.language
         val fresh = fetch(lang) ?: return@withLock null
@@ -58,7 +61,20 @@ object AlertsWatch {
         fresh
     }
 
-    private suspend fun fetch(lang: AppLanguage): AlertState? = withContext(Dispatchers.IO) {
+    private suspend fun fetch(lang: AppLanguage): AlertState? {
+        val primary = withContext(Dispatchers.IO) {
+            runCatching { httpRequest(UkraineAlarm.URL) }.getOrNull()?.let { UkraineAlarm.parse(it, lang) }
+        }
+        val now = SystemClock.elapsedRealtime()
+        if (primary != null) {
+            primaryOkMs = now
+            return primary
+        }
+        return if (UkraineAlarm.useFallback(primaryOkMs, now)) fetchReport(lang) else null
+    }
+
+    /** Запасной отчёт. Запрос условный (If-Modified-Since): пока он не менялся, сервер отвечает пустым 304. */
+    private suspend fun fetchReport(lang: AppLanguage): AlertState? = withContext(Dispatchers.IO) {
         runCatching {
             val conn = (URL(AlertsRepository.SOURCE_URL).openConnection() as HttpURLConnection).apply {
                 connectTimeout = 8_000

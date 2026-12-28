@@ -122,7 +122,7 @@
 |---|---|
 | Графіки відключень | [Lapka API](https://api.lapka.help) — за замовчуванням; [Полтаваобленерго](https://www.poe.pl.ua/disconnection/power-outages/) — запасне джерело або головне, якщо обрати в налаштуваннях (аварійні — за повідомленнями [Укренерго](https://t.me/Ukrenergo)) |
 | Пошук черги за адресою | [Полтаваобленерго](https://www.poe.pl.ua) |
-| Повітряні тривоги | [alerts.in.ua](https://alerts.in.ua) |
+| Повітряні тривоги | [«Повітряна тривога»](https://api.ukrainealarm.com) через сайт «Ритму»; запасне джерело — [alerts.in.ua](https://alerts.in.ua) |
 | Укриття | Реєстр ДСНС, портал «Полтава Цифрова»; карта © [учасники OpenStreetMap](https://www.openstreetmap.org/copyright) (ODbL) |
 | Транспорт онлайн | [gps.poltava.ua](https://gps.poltava.ua) |
 | Новини | [Суспільне Полтава](https://suspilne.media/poltava/), [Коло](https://kolo.news), [Полтавська хвиля](https://poltavawave.com.ua), [0532.ua](https://www.0532.ua), [ukr.net](https://www.ukr.net/news/poltava.html) |
