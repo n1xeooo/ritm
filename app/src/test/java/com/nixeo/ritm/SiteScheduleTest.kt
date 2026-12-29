@@ -59,4 +59,31 @@ class SiteScheduleTest {
         val e = runCatching { LapkaApi.queueJson("""{"off":true}""", "4.2", "2026-12-29") }.exceptionOrNull()
         assertTrue(e is com.nixeo.ritm.lapka.SiteUsesOblenergoException)
     }
+
+    private val row = "0".repeat(17) + "111111" + "0".repeat(25)
+    private fun poe(iso: String = "2026-12-29", at: String = "2026-12-29T20:00:00Z", second: String = "null", first: String = row) =
+        """{"off":true,"source":"poe","iso":"$iso","at":"$at","days":[{"4.2":"$first","4.1":"01"},$second]}"""
+    private val today = java.time.LocalDate.of(2026, 12, 29)
+    private val now = java.time.Instant.parse("2026-12-29T20:10:00Z")
+
+    @Test
+    fun sharedOblenergoTable() {
+        val (a, b) = PoeSchedule.fromSite(poe(second = """{"4.2":"${"1".repeat(48)}"}"""), today, now)!!
+        assertEquals(setOf("4.2"), a.queues.keys) // неполная строка 4.1 отброшена
+        assertEquals("2026-12-30", b!!.date.toString())
+        val s = PoeSchedule.toSchedule("4.2", a, b, now.atZone(KYIV_ZONE))!!
+        assertEquals("08:30", s.today.intervals.single().start)
+        assertEquals("11:30", s.today.intervals.single().end)
+        assertTrue(s.tomorrow!!.halfHourSlots.all { it == LapkaPowerState.OFF })
+        assertNull(PoeSchedule.fromSite(poe(), today, now)!!.second)
+    }
+
+    @Test
+    fun oldOrMissingSharedTableIsIgnored() {
+        assertNull(PoeSchedule.fromSite("""{"off":true}""", today, now))
+        assertNull(PoeSchedule.fromSite(poe(iso = "2026-12-28"), today, now))
+        assertNull(PoeSchedule.fromSite(poe(at = "2026-12-29T19:30:00Z"), today, now))
+        assertNull(PoeSchedule.fromSite(poe(first = "0".repeat(47) + "x"), today, now))
+        assertNull(PoeSchedule.fromSite("<html>", today, now))
+    }
 }

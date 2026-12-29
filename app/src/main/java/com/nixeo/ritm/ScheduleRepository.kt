@@ -124,8 +124,8 @@ object ScheduleRepository {
 
     /**
      * Откуда брать график — одинаково для всех, без выбора в настройках:
-     *  1. общая копия на сайте «Ритма» (не чаще раза в минуту, «потянуть вниз» — сразу);
-     *  2. сайт не ответил или на нём главным выбрано облэнерго — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
+     *  1. общая копия на сайте «Ритма» — «Лапка» или облэнерго, что выбрал автор на сервере (не чаще раза в минуту, «потянуть вниз» — сразу);
+     *  2. сайт не ответил или копии там нет — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
      *     Укренерго (не чаще раза в [GRID_CHECK_MS]);
      *  3. не ответило и облэнерго — API «Лапки» напрямую (у ключей есть лимиты, поэтому последним);
      *  4. последний сохранённый график.
@@ -145,19 +145,26 @@ object ScheduleRepository {
         // При сбое refresh отдаёт старый график с refreshError — это не ответ: ищем свежий дальше.
         val site = runCatching { repo.refresh(queue) }.onFailure { warn("сайт", it) }
         val shared = site.getOrNull()
-        val siteChosePoe = site.exceptionOrNull() is com.nixeo.ritm.lapka.SiteUsesOblenergoException
+        val siteAnswer = (site.exceptionOrNull() as? com.nixeo.ritm.lapka.SiteUsesOblenergoException)?.answer
+        val siteChosePoe = siteAnswer != null
         if (shared != null && shared.refreshError == null) {
-            lastSource = "сайт «Ритму»"
+            lastSource = "сайт «Ритму», дані «Лапки»"
             return shared
         }
 
-        val poeToday = PoeSchedule.day(today, force)
+        // Таблица облэнерго: общая копия с сайта, а если её там нет — прямо от облэнерго.
+        val fromSite = siteAnswer?.let { PoeSchedule.fromSite(it, today, now.toInstant()) }?.takeIf { queue in it.first.queues }
+        val poeToday = fromSite?.first ?: PoeSchedule.day(today, force)
         if (poeToday != null) {
-            val poeTomorrow = PoeSchedule.day(today.plusDays(1), force)
+            val poeTomorrow = if (fromSite != null) fromSite.second else PoeSchedule.day(today.plusDays(1), force)
             if (isMain) refreshGridIfDue(storage, nowMs)
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
-                lastSource = if (siteChosePoe) "обленерго" else "обленерго — сайт «Ритму» не відповів"
+                lastSource = when {
+                    fromSite != null -> "сайт «Ритму», дані обленерго"
+                    siteChosePoe -> "обленерго"
+                    else -> "обленерго — сайт «Ритму» не відповів"
+                }
                 return LapkaLoadResult(
                     if (emergency) schedule.copy(isEmergency = true) else schedule,
                     fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs

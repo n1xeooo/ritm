@@ -113,6 +113,28 @@ object PoeSchedule {
         return if (complete.isEmpty()) null else Day(date, complete)
     }
 
+    private const val SITE_MAX_AGE_MS = 30 * 60_000L
+
+    /**
+     * Общая копия таблицы с сайта «Ритма»: {"off":true,"iso":сегодня,"at":когда получена,"days":[{"4.2":"48 знаков"},{…}|null]},
+     * 1 — света нет. null — копии нет, она вчерашняя или старая: тогда спрашиваем облэнерго сами.
+     */
+    internal fun fromSite(json: String, today: LocalDate, now: java.time.Instant): Pair<Day, Day?>? = runCatching {
+        val root = JSONObject(json)
+        val days = root.optJSONArray("days") ?: return null
+        val at = java.time.Instant.parse(root.getString("at"))
+        if (root.getString("iso") != today.toString() || at.isBefore(now.minusMillis(SITE_MAX_AGE_MS))) return null
+        fun day(i: Int, date: LocalDate): Day? {
+            val rows = days.optJSONObject(i) ?: return null
+            val queues = rows.keys().asSequence().toList()
+                .associateWith { rows.getString(it) }
+                .filterValues { row -> row.length == 48 && row.all { it == '0' || it == '1' } }
+                .mapValues { (_, row) -> row.map { it == '1' } }
+            return if (queues.isEmpty()) null else Day(date, queues)
+        }
+        day(0, today)?.let { it to day(1, today.plusDays(1)) }
+    }.getOrNull()
+
     /** Расписание очереди в том же виде, что у «Лапки» — дальше его обрабатывает общий код. */
     fun toSchedule(queue: String, today: Day, tomorrow: Day?, now: ZonedDateTime): LapkaQueueSchedule? {
         val halves = today.queues[queue] ?: return null

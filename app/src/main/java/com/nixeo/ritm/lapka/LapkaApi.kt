@@ -52,8 +52,11 @@ object LapkaKeys {
     internal fun resetForTests() = exhaustedUntil.clear()
 }
 
-/** На сайте «Ритма» главным источником выбрано облэнерго: /api/light отвечает {"off":true}. Это не сбой. */
-class SiteUsesOblenergoException : Exception("На сайті обрано обленерго")
+/**
+ * На сайте «Ритма» главным источником выбрано облэнерго. Это не сбой: в [answer] обычно лежит общая копия
+ * его графика (разбирает PoeSchedule.fromSite), а без неё приложение идёт к облэнерго само.
+ */
+class SiteUsesOblenergoException(val answer: String) : Exception("На сайті обрано обленерго")
 
 /**
  * Графики «Лапки Світла» через сайт «Ритма»: он спрашивает «Лапку» один раз на всех и хранит ключ у себя.
@@ -159,7 +162,7 @@ class LapkaApi(private val apiKeys: String) {
         .onFailure { android.util.Log.w("Ritm", "Сайт «Ритма» не ответил: $it") }.getOrNull()
 
     companion object {
-        const val URL = "https://ritm-poltava.pages.dev/api/light"
+        const val URL = "https://ritm-poltava.pages.dev/api/light?shared=1"
         private const val DIRECT_URL = "https://api.lapka.help"
         const val HOME_URL = "https://lapka.help"
         const val DEFAULT_REGION_SLUG = "poltava"
@@ -174,7 +177,7 @@ class LapkaApi(private val apiKeys: String) {
         /** Из ответа по области — одна очередь в том виде, который разбирает [LapkaQueueSchedule.fromJson]. */
         internal fun queueJson(region: String, queueId: String, todayIso: String): String {
             val root = JSONObject(region)
-            if (root.optBoolean("off")) throw SiteUsesOblenergoException()
+            if (root.optBoolean("off")) throw SiteUsesOblenergoException(region)
             // Сразу после полуночи в общей копии может быть ещё вчерашний день.
             check(root.optString("todayDateIso") == todayIso) { "Графік не на сьогодні" }
             val operators = root.getJSONArray("operators")
