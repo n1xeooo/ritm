@@ -1,18 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Одним цветом: дуга короче, чтобы солнце не сливалось с ней. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M19.8,16.5 A9,9 0 1,1 14,3.2"
-        android:strokeColor="#FFFFFF"
-        android:strokeLineCap="round"
-        android:strokeWidth="2.2" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M18.6,6.1m-2,0a2,2 0,1 1,4 0a2,2 0,1 1,-4 0" />
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M13,7 L8.7,12.8 H11.8 L11,17.3 L15.4,11.3 H12.2 Z" />
+    <group
+        android:scaleX="0.2"
+        android:scaleY="0.2"
+        android:translateX="2"
+        android:translateY="2">
+        <path
+            android:pathData="M85,74.5A42.7,42.7 0,1 1,67.6 11.1"
+            android:strokeWidth="13"
+            android:strokeColor="#FFFFFFFF"
+            android:strokeLineCap="round" />
+        <path
+            android:fillColor="#FFFFFFFF"
+            android:pathData="M82,24m-10,0a10,10 0,1 1,20 0a10,10 0,1 1,-20 0" />
+    </group>
 </vector>
