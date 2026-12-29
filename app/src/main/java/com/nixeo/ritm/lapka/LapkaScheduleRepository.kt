@@ -43,14 +43,13 @@ class LapkaScheduleRepository(
 
     /**
      * Fetches fresh data; if the network fails, returns the last valid cached schedule.
-     * [direct] — спросить «Лапку» напрямую, а не общую копию на сайте «Ритма».
      */
-    suspend fun refresh(queueId: String, direct: Boolean = false, force: Boolean = false): LapkaLoadResult = withContext(Dispatchers.IO) {
+    suspend fun refresh(queueId: String, force: Boolean = false): LapkaLoadResult = withContext(Dispatchers.IO) {
         val cached = readCached(queueId)
         val now = System.currentTimeMillis()
 
         try {
-            when (val response = ask(queueId, cached?.etag, direct, force)) {
+            when (val response = api.getQueue(queueId, cached?.etag, force)) {
                 is LapkaApiResponse.Data -> saveAndReturn(queueId, response.body, response.etag, now)
                 LapkaApiResponse.NotModified -> {
                     if (cached != null) {
@@ -64,7 +63,7 @@ class LapkaScheduleRepository(
                         )
                     } else {
                         // Defensive retry: a 304 is useless when the local body is missing.
-                        when (val retry = ask(queueId, null, direct, force)) {
+                        when (val retry = api.getQueue(queueId, null, force)) {
                             is LapkaApiResponse.Data -> saveAndReturn(queueId, retry.body, retry.etag, now)
                             LapkaApiResponse.NotModified -> throw IllegalStateException(
                                 "API returned 304, but there is no cached schedule."
@@ -90,9 +89,6 @@ class LapkaScheduleRepository(
             }
         }
     }
-
-    private suspend fun ask(queueId: String, etag: String?, direct: Boolean, force: Boolean): LapkaApiResponse =
-        if (direct) api.getQueueDirect(queueId, etag) else api.getQueue(queueId, etag, force)
 
     fun clearCached(queueId: String) {
         preferences.edit()

@@ -14,44 +14,6 @@ sealed class LapkaApiResponse {
     object NotModified : LapkaApiResponse()
 }
 
-class LapkaApiException(
-    val httpCode: Int,
-    val apiCode: String?,
-    message: String,
-    val retryAfterSec: Long? = null
-) : Exception(message)
-
-/**
- * Несколько ключей «Лапки» по очереди. Исчерпанный ключ откладывается до времени из Retry-After
- * (или на час), пока остальные работают; если исчерпаны все — пробуем тот, что «освободится» раньше.
- */
-object LapkaKeys {
-    private val exhaustedUntil = java.util.concurrent.ConcurrentHashMap<String, Long>()
-
-    fun split(raw: String?): List<String> =
-        raw.orEmpty().split(',', ';', '\n').map { it.trim() }.filter { it.isNotEmpty() }.distinct()
-
-    fun order(keys: List<String>): List<String> {
-        val now = System.currentTimeMillis()
-        val (ready, resting) = keys.partition { (exhaustedUntil[it] ?: 0L) <= now }
-        return ready + resting.sortedBy { exhaustedUntil[it] ?: 0L }
-    }
-
-    fun markExhausted(key: String, retryAfterSec: Long?) {
-        val sec = (retryAfterSec ?: 3600L).coerceIn(60L, 24 * 3600L)
-        exhaustedUntil[key] = System.currentTimeMillis() + sec * 1000L
-    }
-
-    /** 429 или ошибка про лимит/квоту — ключ временно исчерпан. */
-    fun isQuotaError(e: LapkaApiException): Boolean {
-        if (e.httpCode == 429) return true
-        val text = ((e.apiCode ?: "") + " " + (e.message ?: "")).lowercase()
-        return e.httpCode in setOf(402, 403) && listOf("limit", "quota", "ліміт", "лимит").any { it in text }
-    }
-
-    internal fun resetForTests() = exhaustedUntil.clear()
-}
-
 /**
  * На сайте «Ритма» главным источником выбрано облэнерго. Это не сбой: в [answer] обычно лежит общая копия
  * его графика (разбирает PoeSchedule.fromSite), а без неё приложение идёт к облэнерго само.
@@ -61,87 +23,13 @@ class SiteUsesOblenergoException(val answer: String) : Exception("На сайт�
 /**
  * Графики «Лапки Світла» через сайт «Ритма»: он спрашивает «Лапку» один раз на всех и хранит ключ у себя.
  * Один ответ — сразу все очереди области, поэтому несколько мест обновляются одним запросом.
- * Последний запасной путь — «Лапка» напрямую ключами [apiKeys] (через запятую): [getQueueDirect].
  */
-class LapkaApi(private val apiKeys: String) {
+class LapkaApi {
     /** [etag] — отметка сохранённого графика: если очередь не изменилась, вернётся [LapkaApiResponse.NotModified]. */
     suspend fun getQueue(queueId: String, etag: String? = null, force: Boolean = false): LapkaApiResponse = withContext(Dispatchers.IO) {
         val body = queueJson(region(force), queueId, LocalDate.now(KYIV_ZONE).toString())
         val tag = "${body.length}-${body.hashCode()}"
         if (tag == etag) LapkaApiResponse.NotModified else LapkaApiResponse.Data(body, tag)
-    }
-
-    /** Прямо к «Лапке»: у исчерпанного ключа запрос сразу повторяется со следующим. */
-    suspend fun getQueueDirect(queueId: String, etag: String? = null): LapkaApiResponse {
-        var lastError: LapkaApiException? = null
-        for (key in LapkaKeys.order(LapkaKeys.split(apiKeys))) {
-            try {
-                return requestQueue(key, queueId, etag)
-            } catch (e: LapkaApiException) {
-                if (!LapkaKeys.isQuotaError(e)) throw e
-                LapkaKeys.markExhausted(key, e.retryAfterSec)
-                lastError = e
-            }
-        }
-        throw lastError ?: LapkaApiException(0, "missing_api_key", "У збірці немає ключів «Лапки»")
-    }
-
-    private suspend fun requestQueue(apiKey: String, queueId: String, etag: String?): LapkaApiResponse =
-        withContext(Dispatchers.IO) {
-            require(queueId.matches(Regex("\\d{1,2}(?:\\.\\d{1,2})?"))) {
-                "Invalid queue number: $queueId"
-            }
-            val url = java.net.URL("$DIRECT_URL/v1/regions/$DEFAULT_REGION_SLUG/queues/$queueId")
-            val connection = (url.openConnection() as java.net.HttpURLConnection).apply {
-                requestMethod = "GET"
-                connectTimeout = 15_000
-                readTimeout = 20_000
-                useCaches = false
-                setRequestProperty("Accept", "application/json")
-                setRequestProperty("Authorization", "Bearer $apiKey")
-                setRequestProperty("User-Agent", "Ritm-Android")
-                if (!etag.isNullOrBlank()) setRequestProperty("If-None-Match", etag)
-            }
-
-            try {
-                val code = connection.responseCode
-                if (code == java.net.HttpURLConnection.HTTP_NOT_MODIFIED) {
-                    LapkaApiResponse.NotModified
-                } else {
-                    val stream = if (code in 200..299) connection.inputStream else connection.errorStream
-                    val body = stream?.use { it.bufferedReader(Charsets.UTF_8).readText() }.orEmpty()
-
-                    if (code !in 200..299) {
-                        val apiError = parseApiError(body)
-                        val retryAfter = connection.getHeaderField("Retry-After")
-                        val details = buildString {
-                            append(apiError.second ?: "HTTP $code")
-                            if (!retryAfter.isNullOrBlank()) append(" (повтори через $retryAfter сек.)")
-                        }
-                        // Когда ключ снова заработает: Retry-After, иначе X-RateLimit-Reset (эпоха в секундах, полночь по Киеву).
-                        val resetIn = connection.getHeaderField("X-RateLimit-Reset")?.trim()?.toLongOrNull()
-                            ?.let { it - System.currentTimeMillis() / 1000 }?.takeIf { it > 0 }
-                        throw LapkaApiException(code, apiError.first, details, retryAfter?.trim()?.toLongOrNull() ?: resetIn)
-                    }
-
-                    LapkaApiResponse.Data(
-                        body = body,
-                        etag = connection.getHeaderField("ETag")
-                    )
-                }
-            } finally {
-                connection.disconnect()
-            }
-        }
-
-    private fun parseApiError(body: String): Pair<String?, String?> {
-        return try {
-            val error = JSONObject(body).optJSONObject("error")
-            error?.optString("code")?.takeIf { it.isNotBlank() && it != "null" } to
-                error?.optString("message")?.takeIf { it.isNotBlank() && it != "null" }
-        } catch (_: Exception) {
-            null to body.takeIf { it.isNotBlank() }
-        }
     }
 
     private suspend fun region(force: Boolean): String = lock.withLock {
@@ -163,7 +51,6 @@ class LapkaApi(private val apiKeys: String) {
 
     companion object {
         const val URL = "https://ritm-poltava.pages.dev/api/light?shared=1"
-        private const val DIRECT_URL = "https://api.lapka.help"
         const val HOME_URL = "https://lapka.help"
         const val DEFAULT_REGION_SLUG = "poltava"
 

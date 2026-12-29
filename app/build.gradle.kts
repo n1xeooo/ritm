@@ -46,8 +46,6 @@ android {
         // поэтому он всегда растёт вместе с версией и Android ставит обновление поверх.
         versionName = appVersionNameNumeric
         versionCode = appVersionCode
-        // Запасные ключи «Лапки» — на случай, если сайт «Ритма» не отвечает.
-        buildConfigField("String", "LAPKA_API_KEY", "\"${localProps.getProperty("lapka.api.key", "")}\"")
         // Отдельный ключ «Повітряної тривоги» для приложения. Серверный сюда не класть: лимит — один запрос в минуту на ключ.
         buildConfigField("String", "ALARM_API_KEY", "\"${localProps.getProperty("alarm.api.key", "")}\"")
         // Репозиторий GitHub, в релизах которого приложение ищет обновления. Пусто — проверка выключена.

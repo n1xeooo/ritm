@@ -74,7 +74,7 @@ object ScheduleRepository {
             ) else v
         }
         if (realCurrent != current) storage.saveVersions(realCurrent)
-        val repo = LapkaScheduleRepository(context, LapkaApi(BuildConfig.LAPKA_API_KEY))
+        val repo = LapkaScheduleRepository(context, LapkaApi())
         val load = try {
             loadSchedule(repo, storage, queue, isMain = queue == storage.selectedQueue, force = force)
         } catch (e: Exception) {
@@ -130,8 +130,7 @@ object ScheduleRepository {
      *  1. общая копия на сайте «Ритма» — «Лапка» или облэнерго, что выбрал автор на сервере (не чаще раза в минуту, «потянуть вниз» — сразу);
      *  2. сайт не ответил или копии там нет — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
      *     Укренерго (не чаще раза в [GRID_CHECK_MS]);
-     *  3. не ответило и облэнерго — API «Лапки» напрямую (у ключей есть лимиты, поэтому последним);
-     *  4. последний сохранённый график.
+     *  3. последний сохранённый график.
      */
     private suspend fun loadSchedule(
         repo: LapkaScheduleRepository, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
@@ -175,14 +174,9 @@ object ScheduleRepository {
             }
         }
 
-        val direct = runCatching { repo.refresh(queue, direct = true) }.onFailure { warn("«Лапка»", it) }.getOrNull()
-        if (direct != null && direct.refreshError == null) {
-            lastSource = if (siteChosePoe) "«Лапка» — обленерго не відповіло" else "«Лапка» — сайт «Ритму» й обленерго не відповіли"
-            return direct
-        }
         lastSource = null
         // Настоящую причину («нет интернета») показываем вместо общего «не удалось».
-        return direct ?: shared ?: cached ?: throw site.exceptionOrNull()?.takeIf { !siteChosePoe } ?: IllegalStateException("Жодне джерело не відповіло, а збереженого графіка немає")
+        return shared ?: cached ?: throw site.exceptionOrNull()?.takeIf { !siteChosePoe } ?: IllegalStateException("Жодне джерело не відповіло, а збереженого графіка немає")
     }
 
     private fun warn(source: String, e: Throwable) {
