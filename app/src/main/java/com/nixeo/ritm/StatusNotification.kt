@@ -46,11 +46,11 @@ object StatusNotification {
             }
         )
 
-        val place = snap.placeLabel ?: "${strings.queueTitle} ${snap.queue}"
+        val place = snap.placeLabel ?: "${strings.mid(strings.queueTitle)} ${snap.queue}"
         val title = strings.stateLabel(state) + " · " + place
         val text = buildString {
             append(snap.targetText ?: strings.scheduleMissingToday)
-            if (snap.isEmergency) append(" · ").append(strings.emergencyBannerTitle)
+            if (snap.isEmergency) append(" · ").append(strings.mid(strings.emergencyBannerTitle))
             snap.staleSince?.let { append(l.tr(" · данные от $it", " · дані від $it")) }
         }
         val open = PendingIntent.getActivity(

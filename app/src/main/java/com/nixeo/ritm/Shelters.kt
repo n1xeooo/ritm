@@ -326,7 +326,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
     var locationError by remember { mutableStateOf<String?>(null) }
 
     val noLocation = lang.tr("Не удалось определить место. Включите геолокацию.", "Не вдалося визначити місце. Увімкніть геолокацію.", "Couldn't find your location. Turn on location services.", "Standort konnte nicht ermittelt werden. Standortdienste einschalten.", "現在地を特定できません。位置情報をオンにしてください。", "تعذّر تحديد موقعك. فعّل خدمة الموقع.", "לא הצלחנו לאתר את המיקום. הפעילו שירותי מיקום.")
-    val noPermission = lang.tr("Нет доступа к геолокации — найдите себя на карте вручную.", "Немає доступу до геолокації — знайдіть себе на карті вручну.", "No location access — find yourself on the map manually.", "Kein Standortzugriff — finde dich manuell auf der Karte.", "位置情報にアクセスできません。地図で手動で探してください。", "لا وصول إلى الموقع — ابحث عن نفسك على الخريطة يدويًا.", "אין גישה למיקום — מצאו את עצמכם במפה ידנית.")
+    val noPermission = lang.tr("Нет доступа к геолокации — найдите себя на карте вручную.", "Немає доступу до геолокації — знайдіть себе на мапі вручну.", "No location access — find yourself on the map manually.", "Kein Standortzugriff — finde dich manuell auf der Karte.", "位置情報にアクセスできません。地図で手動で探してください。", "لا وصول إلى الموقع — ابحث عن نفسك على الخريطة يدويًا.", "אין גישה למיקום — מצאו את עצמכם במפה ידנית.")
 
     fun locateNow() {
         locating = true

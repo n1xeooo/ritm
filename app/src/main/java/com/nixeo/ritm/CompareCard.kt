@@ -160,7 +160,7 @@ fun CompareCard(
             }
         } else {
             Text(
-                lang.tr("Пересечений по свету нет", "Перетинів по світлу немає"),
+                lang.tr("Пересечений по свету нет", "Спільних годин зі світлом немає"),
                 color = c.warning,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold

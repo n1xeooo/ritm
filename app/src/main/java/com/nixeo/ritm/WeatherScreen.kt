@@ -199,7 +199,7 @@ fun WeatherScreen(aqi: Int?) {
                     HourStrip(f.hours.filter { it.time >= from }.take(24).map { if (it.time == from) it.copy(code = f.now.code) else it }, from, lang)
                 }
             }
-            item(key = "days_title") { SectionHeader(RitmIcon.CALENDAR, lang.tr("По дням", "По днях")) }
+            item(key = "days_title") { SectionHeader(RitmIcon.CALENDAR, lang.tr("По дням", "За днями")) }
             val low = f.days.minOf { it.min }
             val high = f.days.maxOf { it.max }
             items(f.days, key = { it.date.toString() }) { d ->

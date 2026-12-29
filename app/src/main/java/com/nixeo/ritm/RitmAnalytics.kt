@@ -169,7 +169,7 @@ fun formatScheduleShareText(
     val titleSuffix = placeLabel?.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
 
     return buildString {
-        appendLine("⚡ ${strings.appName} · ${strings.queueTitle} $queue$titleSuffix")
+        appendLine("⚡ ${strings.appName} · ${strings.mid(strings.queueTitle)} $queue$titleSuffix")
         appendLine("📅 $dateLabel")
         if (isEmergency) {
             appendLine("⚠️ ${strings.emergencyBannerTitle}")
@@ -182,7 +182,7 @@ fun formatScheduleShareText(
                 SlotState.MAYBE -> "🟡"
             }
             val dur = strings.formatDuration(run.durationMinutes)
-            appendLine("$icon ${timeRange(run.startText, run.endText)} · ${strings.stateLabel(run.state)} ($dur)")
+            appendLine("$icon ${timeRange(run.startText, run.endText)} · ${strings.mid(strings.stateLabel(run.state))} ($dur)")
         }
         appendLine()
         append("💡 ${strings.hoursOnTitle}: ${"%.1f".format(hoursOn)} | 🔌 ${strings.hoursOutTitle}: ${"%.1f".format(hoursOut)}")

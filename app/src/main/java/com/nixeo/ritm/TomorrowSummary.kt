@@ -21,7 +21,7 @@ object TomorrowSummary {
         val l = strings.lang
         val outages = runsOf(slots).filter { it.state == SlotState.OUT }
         val outMinutes = outages.sumOf { it.durationMinutes }
-        val place = placeLabel?.takeIf { it.isNotBlank() } ?: "${strings.queueTitle} $queue"
+        val place = placeLabel?.takeIf { it.isNotBlank() } ?: "${strings.mid(strings.queueTitle)} $queue"
 
         val title = if (outages.isEmpty()) {
             l.tr("Завтра без отключений", "Завтра без вимкнень", "No outages tomorrow", "Morgen keine Abschaltungen",

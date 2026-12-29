@@ -108,7 +108,7 @@ fun buildTomorrowPublishedNotice(
 fun buildEmergencyNotice(queue: String, placeLabel: String?, operator: String, strings: RitmStrings): ScheduleChangeNotice {
     val l = strings.lang
     val place = placeLabel?.takeIf { it.isNotBlank() }?.let { " · $it" }.orEmpty()
-    val title = strings.emergencyBannerTitle + " · ${strings.queueTitle} $queue$place"
+    val title = strings.emergencyBannerTitle + " · ${strings.mid(strings.queueTitle)} $queue$place"
     val who = operator.takeIf { it.isNotBlank() }?.let { " ($it)" }.orEmpty()
     val text = l.tr(
         "Оператор$who объявил аварийные отключения: график может не действовать, свет могут отключить в любой момент. Зарядите телефон и павербанк.",

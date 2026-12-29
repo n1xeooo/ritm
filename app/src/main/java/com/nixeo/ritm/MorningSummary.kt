@@ -21,7 +21,7 @@ object MorningSummary {
         if (slots.size != SLOTS_PER_DAY || slots.all { it == SlotState.MAYBE }) return null
         val l = strings.lang
         val outages = runsOf(slots).filter { it.state == SlotState.OUT && it.endSlot > fromSlot }
-        val place = placeLabel?.takeIf { it.isNotBlank() } ?: "${strings.queueTitle} $queue"
+        val place = placeLabel?.takeIf { it.isNotBlank() } ?: "${strings.mid(strings.queueTitle)} $queue"
         if (outages.isEmpty()) {
             return ScheduleChangeNotice(
                 l.tr("Сегодня отключений больше нет", "Сьогодні вимкнень більше немає") + " · $place",

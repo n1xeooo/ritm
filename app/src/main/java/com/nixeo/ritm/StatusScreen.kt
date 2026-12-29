@@ -325,7 +325,7 @@ fun StatusScreen(
                             if (freshness.isNotBlank() || syncing) {
                                 Text(
                                     // Чей это график: на главной переключателя очереди нет, только подпись.
-                                    text = queueText + " · " + if (syncing) strings.refreshing else freshness,
+                                    text = queueText + " · " + strings.mid(if (syncing) strings.refreshing else freshness),
                                     color = c.textSecondary.copy(alpha = 0.8f),
                                     fontSize = 11.sp,
                                     maxLines = 1,

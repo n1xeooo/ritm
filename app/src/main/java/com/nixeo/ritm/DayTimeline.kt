@@ -101,7 +101,7 @@ private fun DayTimelineLtr(
         if (inspectedSlot != null) {
             val s = inspectedSlot!!
             val st = safeSlots[s]
-            badgeText = "${timeRange(slotToTime(s), slotToTime(s + 1))} · ${strings.stateLabel(st)}"
+            badgeText = "${timeRange(slotToTime(s), slotToTime(s + 1))} · ${strings.mid(strings.stateLabel(st))}"
             badgeDot = colorOf(st)
         } else if (nowSlot != null && nowLabel != null) {
             badgeText = nowLabel

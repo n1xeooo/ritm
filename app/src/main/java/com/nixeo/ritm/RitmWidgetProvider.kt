@@ -102,7 +102,7 @@ class RitmWidgetProvider : AppWidgetProvider() {
             val statusText = snap.state?.let { "● " + strings.stateLabel(it) } ?: strings.scheduleMissingToday
             val lang = strings.lang
             val subtitle = (snap.targetText?.let { t ->
-                if (snap.isEmergency) "$t · ${strings.emergencyBannerTitle}" else t
+                if (snap.isEmergency) "$t · ${strings.mid(strings.emergencyBannerTitle)}" else t
             } ?: strings.refreshAction) + snap.staleSince.let { s ->
                 // Давно не обновлялись — честно предупреждаем, что расчёт может быть неактуален.
                 if (s == null) "" else lang.tr("\n⚠ данные от $s", "\n⚠ дані від $s", "\n⚠ data from $s", "\n⚠ Daten von $s", "\n⚠ $s 時点のデータ", "\n⚠ بيانات من $s", "\n⚠ נתונים מ‑$s")
