@@ -46,6 +46,8 @@ android {
         // поэтому он всегда растёт вместе с версией и Android ставит обновление поверх.
         versionName = appVersionNameNumeric
         versionCode = appVersionCode
+        // Запасные ключи «Лапки» — на случай, если сайт «Ритма» не отвечает.
+        buildConfigField("String", "LAPKA_API_KEY", "\"${localProps.getProperty("lapka.api.key", "")}\"")
         // Репозиторий GitHub, в релизах которого приложение ищет обновления. Пусто — проверка выключена.
         buildConfigField("String", "UPDATE_REPO", "\"${localProps.getProperty("ritm.update.repo", "n1xeooo/ritm")}\"")
 

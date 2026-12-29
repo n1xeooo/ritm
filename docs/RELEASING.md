@@ -48,7 +48,7 @@ powershell -ExecutionPolicy Bypass -File .\tools\release.ps1 -Version 1.3.0 -Not
 powershell -ExecutionPolicy Bypass -File .\tools\upload-secrets.ps1
 ```
 
-Ключ підпису й паролі до нього збережуться в секретах GitHub (оточення `release`, доступне лише з `main`). Прочитати їх звідти назад не можна, тож резервна копія потрібна й далі.
+Ключ підпису, паролі до нього й ключ Lapka збережуться в секретах GitHub (оточення `release`, доступне лише з `main`). Прочитати їх звідти назад не можна, тож резервна копія потрібна й далі.
 
 Далі з будь-якого пристрою:
 

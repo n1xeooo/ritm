@@ -612,8 +612,6 @@ fun SettingsScreen(
         // 5. Обновление графика.
         if (show("data")) item(key = "data") {
             GlassCard(Modifier.fillMaxWidth()) {
-                ScheduleSourcePicker(vm.scheduleSource, vm::updateScheduleSource)
-                Spacer(Modifier.height(10.dp))
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),

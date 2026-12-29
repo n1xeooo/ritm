@@ -402,17 +402,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         SensorWatchService.sync(getApplication())
     }
 
-    /** Источник графика: смена сразу обновляет график из нового источника. */
-    var scheduleSource by mutableStateOf(storage.scheduleSource)
-        private set
-
-    fun updateScheduleSource(source: String) {
-        if (source == scheduleSource) return
-        scheduleSource = source
-        storage.scheduleSource = source
-        runSync(force = true)
-    }
-
     fun updateNotifyNews(enabled: Boolean) {
         // Пока было выключено, новости не читались: сначала запоминаем свежую, а не шлём её сразу.
         if (enabled && !notifyNews) storage.lastNewsUrl = ""
@@ -515,7 +504,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     ) {
         val q = chosenQueue.takeIf { it in ALL_QUEUES } ?: queue
         queue = q
-        scheduleSource = storage.scheduleSource // выбран на экране знакомства
         storage.selectedQueue = q
         if (placeLabel.isNotBlank()) {
             addOrUpdateFavorite(q, placeLabel)

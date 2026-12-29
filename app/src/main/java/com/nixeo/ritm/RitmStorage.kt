@@ -82,15 +82,6 @@ class RitmStorage(context: Context) {
         get() = prefs.getBoolean(K_NOTIFY_ALERTS, true)
         set(v) = prefs.edit().putBoolean(K_NOTIFY_ALERTS, v).apply()
 
-    /**
-     * Откуда брать график: [SOURCE_LAPKA] (по умолчанию) или [SOURCE_POE] (сайт облэнерго); второй — запасной.
-     * Ключ «_v2» — намеренно: с 1.3.4d прежний выбор («schedule_source») не читается, и обновление один раз
-     * переводит всех на «Лапку». Выбор, сделанный после этого, сохраняется как обычно.
-     */
-    var scheduleSource: String
-        get() = prefs.getString(K_SCHEDULE_SOURCE, SOURCE_LAPKA) ?: SOURCE_LAPKA
-        set(v) = prefs.edit().putString(K_SCHEDULE_SOURCE, v).apply()
-
     /** Прежний выбор товаров «Моего набора» (украинские названия из [Prices.basket]). */
     val priceBasket: Set<String>
         get() = prefs.getStringSet("price_basket", null)?.toSet() ?: Prices.basketDefault.toSet()
@@ -454,9 +445,6 @@ class RitmStorage(context: Context) {
         const val K_LAST_SYNC = "last_sync_ms"
         const val K_FAVORITES = "favorites_v1"
         const val K_VERSIONS = "versions_v2"
-        const val K_SCHEDULE_SOURCE = "schedule_source_v2"
-        const val SOURCE_POE = "poe"
-        const val SOURCE_LAPKA = "lapka"
         const val K_NOTIFY_ALERTS = "notify_alerts"
         const val K_NOTIFY_NEWS = "notify_news"
         const val K_NOTIFY_CINEMA = "notify_cinema"

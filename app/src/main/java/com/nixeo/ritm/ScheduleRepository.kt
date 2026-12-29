@@ -10,7 +10,7 @@ import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Источник графика: Lapka API или сайт АТ «Полтаваобленерго», второй — запасной (плюс демо-режим для ознакомления). */
+/** Источник графика: сайт «Ритма», запасные — «Лапка» и облэнерго (плюс демо-режим для ознакомления). */
 object ScheduleRepository {
 
     data class SyncResult(
@@ -74,9 +74,10 @@ object ScheduleRepository {
             ) else v
         }
         if (realCurrent != current) storage.saveVersions(realCurrent)
-        val repo = LapkaScheduleRepository(context, LapkaApi())
+        val api = LapkaApi(BuildConfig.LAPKA_API_KEY)
+        val repo = LapkaScheduleRepository(context, api)
         val load = try {
-            loadSchedule(repo, storage, queue, isMain = queue == storage.selectedQueue, force = force)
+            loadSchedule(repo, api, storage, queue, isMain = queue == storage.selectedQueue, force = force)
         } catch (e: Exception) {
             return SyncResult(realCurrent, friendlySyncError(e, strings.lang), false)
         }
@@ -98,8 +99,7 @@ object ScheduleRepository {
             notifyEmergency(context, queue, realCurrent, merged, today, storage, strings)
         }
 
-        // Откуда график: «· обленерго» или запасной источник с причиной — видно в настройках после «Оновити зараз».
-        val sourceNote = " · " + (lastSource ?: "обленерго")
+        val sourceNote = lastSource?.let { " · $it" }.orEmpty()
         return when {
             load.refreshError != null -> SyncResult(
                 merged,
@@ -124,38 +124,30 @@ object ScheduleRepository {
     }
 
     /**
-     * Откуда брать график. Главный источник выбирает пользователь ([RitmStorage.scheduleSource], по умолчанию
-     * «Лапка»), второй — запасной. С сайта облэнерго (без ключей и лимитов):
-     *  - сегодня и завтра — таблица на дату (завтрашнюю облэнерго выкладывает обычно вечером);
-     *  - аварийные отключения — из канала Укренерго (сам облэнерго их на странице графика не отмечает),
-     *    проверка не чаще раза в [GRID_CHECK_MS].
+     * Откуда брать график — одинаково для всех, без выбора в настройках:
+     *  1. общая копия на сайте «Ритма» (не чаще раза в минуту, «потянуть вниз» — сразу);
+     *  2. сайт не ответил — «Лапка» напрямую, см. [LapkaApi];
+     *  3. не ответила и она — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
+     *     Укренерго (не чаще раза в [GRID_CHECK_MS]);
+     *  4. последний сохранённый график.
      */
     private suspend fun loadSchedule(
-        repo: LapkaScheduleRepository, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
+        repo: LapkaScheduleRepository, api: LapkaApi, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
     ): LapkaLoadResult {
         val now = java.time.ZonedDateTime.now(KYIV_ZONE)
         val today = now.toLocalDate()
         val nowMs = System.currentTimeMillis()
 
-        // «Лапка» — главный источник: её общую копию с сайта «Ритма» — не чаще раза в минуту,
-        // «потянуть вниз» — сразу; не ответила — сайт облэнерго.
-        var staleLapka: LapkaLoadResult? = null
-        if (storage.scheduleSource == RitmStorage.SOURCE_LAPKA) {
-            val cached = repo.getCached(queue)
-            if (!force && cached != null && cached.schedule.today.dateIso == today.toString() &&
-                nowMs - cached.lastCheckedAtMs < LAPKA_MIN_MS
-            ) {
-                lastSource = "«Лапка»"
-                return cached
-            }
-            // При сбое или исчерпанном лимите refresh отдаёт старый график с refreshError — это не ответ:
-            // свежий возьмём с сайта облэнерго, а старый покажем, только если не ответит и он.
-            val fresh = runCatching { repo.refresh(queue) }.getOrNull()
-            if (fresh != null && fresh.refreshError == null) {
-                lastSource = "«Лапка»"
-                return fresh
-            }
-            staleLapka = fresh
+        val cached = repo.getCached(queue)
+        if (!force && cached != null && cached.schedule.today.dateIso == today.toString() &&
+            nowMs - cached.lastCheckedAtMs < SITE_MIN_MS
+        ) return cached
+
+        // При сбое refresh отдаёт старый график с refreshError — это не ответ: ищем свежий дальше.
+        val fresh = runCatching { repo.refresh(queue) }.getOrNull()
+        if (fresh != null && fresh.refreshError == null) {
+            lastSource = if (api.direct) "«Лапка» — сайт «Ритму» не відповів" else "сайт «Ритму»"
+            return fresh
         }
 
         val poeToday = PoeSchedule.day(today, force)
@@ -164,19 +156,15 @@ object ScheduleRepository {
             if (isMain) refreshGridIfDue(storage, nowMs)
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
-                lastSource = if (storage.scheduleSource == RitmStorage.SOURCE_LAPKA) "обленерго — «Лапка» не відповіла" else null
+                lastSource = "обленерго — сайт «Ритму» й «Лапка» не відповіли"
                 return LapkaLoadResult(
                     if (emergency) schedule.copy(isEmergency = true) else schedule,
                     fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs
                 )
             }
         }
-        // Сайт облэнерго не ответил — запасной источник «Лапка», затем последний сохранённый график.
-        val cached = repo.getCached(queue)
-        val lapka = if (storage.scheduleSource != RitmStorage.SOURCE_LAPKA) runCatching { repo.refresh(queue) }.getOrNull() else null
-        val why = PoeSchedule.lastError ?: "немає графіка"
-        lastSource = if (lapka != null) "«Лапка» — сайт обленерго: $why" else "збережений — сайт обленерго: $why"
-        return lapka ?: staleLapka ?: cached ?: throw IllegalStateException("Сайт обленерго не відповів, а збереженого графіка немає")
+        lastSource = "збережений"
+        return fresh ?: cached ?: throw IllegalStateException("Жодне джерело не відповіло, а збереженого графіка немає")
     }
 
     /** Сообщения Укренерго для флага «аварийные» — не чаще раза в [GRID_CHECK_MS] (их Telegram-страница без лимита). */
@@ -187,9 +175,9 @@ object ScheduleRepository {
     }
 
     private const val GRID_CHECK_MS = 10 * 60_000L
-    private const val LAPKA_MIN_MS = 55_000L
+    private const val SITE_MIN_MS = 55_000L
 
-    /** Откуда взят последний график, если не с облэнерго (для диагностики); null — с сайта облэнерго. */
+    /** Откуда взят последний график — видно в настройках после «Оновити зараз». */
     @Volatile private var lastSource: String? = null
     private const val K_GRID_CHECKED = "grid_checked_at"
 
