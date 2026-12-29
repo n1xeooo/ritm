@@ -52,6 +52,9 @@ object LapkaKeys {
     internal fun resetForTests() = exhaustedUntil.clear()
 }
 
+/** На сайте «Ритма» главным источником выбрано облэнерго: /api/light отвечает {"off":true}. Это не сбой. */
+class SiteUsesOblenergoException : Exception("На сайті обрано обленерго")
+
 /**
  * Графики «Лапки Світла» через сайт «Ритма»: он спрашивает «Лапку» один раз на всех и хранит ключ у себя.
  * Один ответ — сразу все очереди области, поэтому несколько мест обновляются одним запросом.
@@ -171,6 +174,7 @@ class LapkaApi(private val apiKeys: String) {
         /** Из ответа по области — одна очередь в том виде, который разбирает [LapkaQueueSchedule.fromJson]. */
         internal fun queueJson(region: String, queueId: String, todayIso: String): String {
             val root = JSONObject(region)
+            if (root.optBoolean("off")) throw SiteUsesOblenergoException()
             // Сразу после полуночи в общей копии может быть ещё вчерашний день.
             check(root.optString("todayDateIso") == todayIso) { "Графік не на сьогодні" }
             val operators = root.getJSONArray("operators")

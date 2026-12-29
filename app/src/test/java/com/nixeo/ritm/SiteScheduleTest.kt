@@ -53,4 +53,10 @@ class SiteScheduleTest {
         assertTrue(runCatching { LapkaApi.queueJson(region(), "9.9", "2026-12-29") }.isFailure)
         assertTrue(runCatching { LapkaApi.queueJson("Джерело відповіло 502", "4.2", "2026-12-29") }.isFailure)
     }
+
+    @Test
+    fun siteMayPreferOblenergo() {
+        val e = runCatching { LapkaApi.queueJson("""{"off":true}""", "4.2", "2026-12-29") }.exceptionOrNull()
+        assertTrue(e is com.nixeo.ritm.lapka.SiteUsesOblenergoException)
+    }
 }

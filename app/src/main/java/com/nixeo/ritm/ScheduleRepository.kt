@@ -125,7 +125,7 @@ object ScheduleRepository {
     /**
      * Откуда брать график — одинаково для всех, без выбора в настройках:
      *  1. общая копия на сайте «Ритма» (не чаще раза в минуту, «потянуть вниз» — сразу);
-     *  2. сайт не ответил — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
+     *  2. сайт не ответил или на нём главным выбрано облэнерго — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
      *     Укренерго (не чаще раза в [GRID_CHECK_MS]);
      *  3. не ответило и облэнерго — API «Лапки» напрямую (у ключей есть лимиты, поэтому последним);
      *  4. последний сохранённый график.
@@ -143,7 +143,9 @@ object ScheduleRepository {
         ) return cached
 
         // При сбое refresh отдаёт старый график с refreshError — это не ответ: ищем свежий дальше.
-        val shared = runCatching { repo.refresh(queue) }.onFailure { warn("сайт", it) }.getOrNull()
+        val site = runCatching { repo.refresh(queue) }.onFailure { warn("сайт", it) }
+        val shared = site.getOrNull()
+        val siteChosePoe = site.exceptionOrNull() is com.nixeo.ritm.lapka.SiteUsesOblenergoException
         if (shared != null && shared.refreshError == null) {
             lastSource = "сайт «Ритму»"
             return shared
@@ -155,7 +157,7 @@ object ScheduleRepository {
             if (isMain) refreshGridIfDue(storage, nowMs)
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
-                lastSource = "обленерго — сайт «Ритму» не відповів"
+                lastSource = if (siteChosePoe) "обленерго" else "обленерго — сайт «Ритму» не відповів"
                 return LapkaLoadResult(
                     if (emergency) schedule.copy(isEmergency = true) else schedule,
                     fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs
@@ -165,7 +167,7 @@ object ScheduleRepository {
 
         val direct = runCatching { repo.refresh(queue, direct = true) }.onFailure { warn("«Лапка»", it) }.getOrNull()
         if (direct != null && direct.refreshError == null) {
-            lastSource = "«Лапка» — сайт «Ритму» й обленерго не відповіли"
+            lastSource = if (siteChosePoe) "«Лапка» — обленерго не відповіло" else "«Лапка» — сайт «Ритму» й обленерго не відповіли"
             return direct
         }
         lastSource = null

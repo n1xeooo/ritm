@@ -73,6 +73,8 @@ class LapkaScheduleRepository(
                     }
                 }
             }
+        } catch (off: SiteUsesOblenergoException) {
+            throw off
         } catch (error: Exception) {
             if (cached != null) {
                 // Время проверки не трогаем: иначе старый график минуту считался бы только что проверенным.
