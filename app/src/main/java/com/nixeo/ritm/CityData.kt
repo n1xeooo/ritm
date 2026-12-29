@@ -222,7 +222,8 @@ object CurrencyRepository {
 
     private fun fetchRate(code: String): Pair<Double, String>? {
         val body = runCatching {
-            httpRequest("https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=$code&json")
+            SiteFirst.section("rates/${code.lowercase()}")?.takeIf { "\"rate\"" in it }
+                ?: httpRequest("https://bank.gov.ua/NBUStatService/v1/statdirectory/exchange?valcode=$code&json")
         }.getOrNull() ?: return null
         val arr = runCatching { JSONArray(body) }.getOrNull() ?: return null
         if (arr.length() == 0) return null

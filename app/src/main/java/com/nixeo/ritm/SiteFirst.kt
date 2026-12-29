@@ -17,6 +17,7 @@ object SiteFirst {
     private val exact = mapOf(
         "https://kolo.news/rss" to "news/kolo",
         "https://www.0532.ua/rss" to "news/0532",
+        "https://suspilne.media/poltava/" to "news/suspilne",
         "https://poltava.internet-bilet.ua/" to "events/ibilet",
         "https://poltava.karabas.com/" to "events/karabas",
         "https://concert.ua/uk/catalog/poltava/all-categories" to "events/concert",

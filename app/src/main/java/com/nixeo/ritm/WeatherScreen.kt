@@ -99,7 +99,9 @@ object ForecastRepository {
     suspend fun load(context: Context, force: Boolean): Forecast? = withContext(Dispatchers.IO) {
         val now = System.currentTimeMillis()
         if (!force) saved(context)?.takeIf { now - it.fetchedAtMs in 0 until CACHE_MS }?.let { return@withContext it }
-        val body = runCatching { httpRequest(URL) }.getOrNull() ?: return@withContext null
+        // Сайт годится, только если там есть всё, что показывает экран: УФ-индекс и порывы по дням.
+        val body = SiteFirst.section("weather")?.takeIf { "uv_index_max" in it && "wind_gusts_10m_max" in it }
+            ?: runCatching { httpRequest(URL) }.getOrNull() ?: return@withContext null
         parse(body, now)?.also { runCatching { file(context).writeText(body) } }
     }
 

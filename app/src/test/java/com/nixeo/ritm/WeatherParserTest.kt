@@ -25,4 +25,11 @@ class WeatherParserTest {
         assertNull(w.aqi)
         assertNull(w.feelsC)
     }
+
+    /** С сайта «Ритма» ветер приходит в м/с. */
+    @Test
+    fun windFromSiteIsConverted() {
+        val w = WeatherRepository.parse("""{"current_units":{"wind_speed_10m":"m/s"},"current":{"temperature_2m":1.0,"wind_speed_10m":5.0}}""", null, 1L)!!
+        org.junit.Assert.assertEquals(18.0, w.windKmh!!, 0.001)
+    }
 }

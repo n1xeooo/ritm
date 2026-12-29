@@ -74,13 +74,13 @@ object WeatherRepository {
         cache?.takeIf { now - it.fetchedAtMs < CACHE_MS }?.let { return@withContext it }
 
         val weatherBody = runCatching {
-            httpRequest(
+            SiteFirst.section("weather")?.takeIf { "temperature_2m" in it } ?: httpRequest(
                 "https://api.open-meteo.com/v1/forecast?latitude=$LAT&longitude=$LON" +
                     "&current=temperature_2m,apparent_temperature,weather_code,wind_speed_10m&timezone=Europe%2FKyiv"
             )
         }.getOrNull() ?: return@withContext cache
         val airBody = runCatching {
-            httpRequest(
+            SiteFirst.section("air")?.takeIf { "european_aqi" in it } ?: httpRequest(
                 "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=$LAT&longitude=$LON" +
                     "&current=european_aqi&timezone=Europe%2FKyiv"
             )
@@ -101,7 +101,9 @@ object WeatherRepository {
             tempC = temp,
             feelsC = cur.optDouble("apparent_temperature", Double.NaN).takeUnless { it.isNaN() },
             code = cur.optInt("weather_code", -1),
-            windKmh = cur.optDouble("wind_speed_10m", Double.NaN).takeUnless { it.isNaN() },
+            // Сайт «Ритма» отдаёт ветер в м/с, прямой запрос — в км/ч.
+            windKmh = cur.optDouble("wind_speed_10m", Double.NaN).takeUnless { it.isNaN() }
+                ?.let { if (JSONObject(weatherBody).optJSONObject("current_units")?.optString("wind_speed_10m") == "m/s") it * 3.6 else it },
             aqi = aqi,
             fetchedAtMs = now
         )
