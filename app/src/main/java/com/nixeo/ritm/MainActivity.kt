@@ -324,7 +324,7 @@ class AppActivity : ComponentActivity() {
                             title = Tabs.title(vm.tab, strings.lang),
                             // Менять очередь — на «Світлі»: на главной кнопка не помещалась и отвлекала.
                             showQueue = vm.tab == Tabs.LIGHT,
-                            pill = if (vm.tab == Tabs.HOME || vm.tab == Tabs.LIGHT) null else ({
+                            pill = if (vm.tab == Tabs.HOME) null else ({
                                 WeatherPill(vm.weather, vm.shownAlert) { service = CityService.WEATHER }
                             })
                         )
@@ -676,7 +676,7 @@ private fun Header(
         Spacer(Modifier.width(10.dp))
 
         // Глобальный выпадающий список очередей и мест: один на всех вкладках.
-        if (pill != null) pill()
+        if (pill != null && !showQueue) pill()
         if (showQueue) Box(Modifier.weight(1f)) {
             Row(
                 modifier = Modifier
@@ -750,6 +750,12 @@ private fun Header(
                     onClick = { menuOpen = false; onAddPlace() }
                 )
             }
+        }
+
+        // На «Світлі» погода — справа от очереди: длинное название места сокращается само.
+        if (pill != null && showQueue) {
+            Spacer(Modifier.width(8.dp))
+            pill()
         }
 
         if (onOpenLink != null && !editing) {
