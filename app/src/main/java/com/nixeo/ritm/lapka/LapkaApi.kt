@@ -69,6 +69,7 @@ class LapkaApi(private val apiKeys: String) {
         } catch (e: kotlinx.coroutines.CancellationException) {
             throw e
         } catch (e: Exception) {
+            android.util.Log.w("Ritm", "График с сайта не получен", e)
             return@withContext askLapka(queueId, etag) ?: throw e
         }
         direct = false
@@ -153,10 +154,19 @@ class LapkaApi(private val apiKeys: String) {
     private suspend fun region(): String = lock.withLock {
         val now = System.nanoTime()
         shared?.takeIf { now - it.second < SHARE_NS }?.let { return@withLock it.first }
-        val fresh = httpRequest(URL) ?: throw java.io.IOException("Сайт «Ритму» не віддав графік")
-        shared = fresh to now
+        val fresh = download() ?: run {
+            // Сеть могла моргнуть (сменился Wi-Fi, телефон только включился): одна быстрая повторная попытка.
+            if (System.nanoTime() - now < QUICK_FAIL_NS) {
+                kotlinx.coroutines.delay(1_500)
+                download()
+            } else null
+        } ?: throw java.io.IOException("Сайт «Ритму» не віддав графік")
+        shared = fresh to System.nanoTime()
         fresh
     }
+
+    private fun download(): String? = runCatching { httpRequest(URL) }
+        .onFailure { android.util.Log.w("Ritm", "Сайт «Ритма» не ответил: $it") }.getOrNull()
 
     companion object {
         const val URL = "https://ritm-poltava.pages.dev/api/light"
@@ -166,6 +176,8 @@ class LapkaApi(private val apiKeys: String) {
 
         // Места обновляются подряд — им хватает одного скачанного ответа.
         private const val SHARE_NS = 10_000_000_000L
+        /** Долгое ожидание второй раз не повторяем: пора спрашивать запасной источник. */
+        private const val QUICK_FAIL_NS = 4_000_000_000L
         private val lock = Mutex()
         @Volatile private var shared: Pair<String, Long>? = null
 
