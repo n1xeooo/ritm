@@ -137,7 +137,7 @@ class AppActivity : ComponentActivity() {
             }
         }
 
-        // Пока приложение на экране, статус тревоги обновляется каждые 20 секунд.
+        // Пока приложение на экране, статус тревоги обновляется раз в минуту.
         lifecycleScope.launch {
             repeatOnLifecycle(Lifecycle.State.STARTED) {
                 while (true) {

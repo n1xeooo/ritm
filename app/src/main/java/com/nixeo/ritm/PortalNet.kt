@@ -24,9 +24,9 @@ internal fun safeUrl(u: String?): String? = u?.trim()?.takeIf { it.startsWith("h
 
 internal fun enc(s: String): String = URLEncoder.encode(s, "UTF-8")
 
-/** Страница или JSON; исключение, если источник не ответил. */
+/** Страница или JSON — сначала с сайта «Ритма», затем прямо от источника; исключение, если не ответили оба. */
 internal suspend fun fetchText(url: String, accept: String = "*/*", headers: Map<String, String> = emptyMap()): String = withContext(Dispatchers.IO) {
-    httpRequest(url, accept = accept, readTimeoutMs = 25_000, headers = headers + ("Accept-Language" to "uk"))
+    SiteFirst.get(url, headers) ?: httpRequest(url, accept = accept, readTimeoutMs = 25_000, headers = headers + ("Accept-Language" to "uk"))
         ?: throw java.io.IOException("Нет ответа: $url")
 }
 

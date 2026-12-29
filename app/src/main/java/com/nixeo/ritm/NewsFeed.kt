@@ -1,8 +1,10 @@
 package com.nixeo.ritm
 
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withContext
 import org.jsoup.Jsoup
 import org.jsoup.nodes.Element
 import org.jsoup.parser.Parser
@@ -52,7 +54,7 @@ object NewsFeed {
         val now = System.currentTimeMillis()
         if (!force && cache.isNotEmpty() && now - cachedAt < CACHE_MS) return cache
         val parts = coroutineScope {
-            (rss.map { (name, url) -> async { runCatching { parseRss(fetchText(url), name, now, if (name == HVYLIA) hvyliaTitles() else emptyMap()) }.getOrNull() } } +
+            (rss.map { (name, url) -> async { runCatching { if (name == HVYLIA) hvylia(url, now) else parseRss(fetchText(url), name, now) }.getOrNull() } } +
                 async { runCatching { parseSuspilne(fetchText("https://suspilne.media/poltava/"), now) }.getOrNull() }).awaitAll()
         }
         if (parts.all { it == null }) return cache.ifEmpty { null }
@@ -64,6 +66,11 @@ object NewsFeed {
 
     private val fullText = Regex("""<(content:encoded|yandex:full-text)>[\s\S]*?</\1>""")
     private val cyrillic = Regex("[а-яіїєґ]")
+
+    /** На сайте «Ритма» лента «Хвилі» уже с украинскими заголовками; напрямую их приходится собирать с главной. */
+    private suspend fun hvylia(url: String, now: Long): List<FeedItem> =
+        withContext(Dispatchers.IO) { SiteFirst.section("news/hvylia") }?.let { parseRss(it, HVYLIA, now) }?.takeIf { it.isNotEmpty() }
+            ?: parseRss(fetchText(url), HVYLIA, now, hvyliaTitles())
 
     /** В RSS «Хвилі» заголовки на английском, украинские — только на главной сайта. */
     private suspend fun hvyliaTitles(): Map<String, String> =

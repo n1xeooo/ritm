@@ -378,7 +378,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     var alertSound by mutableStateOf(AlertSound.of(storage.alertSound))
         private set
 
-    /** Служба «Ритм на связи» теперь работает всегда — с ней график в фоне обновляется раз в 3 минуты. */
+    /** Служба «Ритм на связи» теперь работает всегда — с ней график в фоне обновляется раз в минуты. */
     val liveService: Boolean
         get() = true
 
@@ -1048,7 +1048,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         )
     }
 
-    /** Одна проверка статуса тревоги; вызывается каждые 20 с, пока приложение на экране. */
+    /** Одна проверка статуса тревоги; вызывается раз в минуту, пока приложение на экране. */
     suspend fun pollAlerts() {
         if (alertsBusy) return
         alertsBusy = true
@@ -1057,7 +1057,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            // Цикл опроса каждые 20 с не должен ронять приложение из-за одного неудачного ответа.
+            // Цикл опроса не должен ронять приложение из-за одного неудачного ответа.
             android.util.Log.w("Ritm", "Не удалось обновить тревоги", e)
         } finally {
             alertsBusy = false

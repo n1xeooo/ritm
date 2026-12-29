@@ -16,6 +16,7 @@ object GpsLiveApi {
         "Mozilla/5.0 (Linux; Android 14) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/126.0.0.0 Mobile Safari/537.36"
 
     suspend fun fetchOnline(): String = withContext(Dispatchers.IO) {
+        com.nixeo.ritm.SiteFirst.get("$BASE/online.json", readTimeoutMs = 8_000)?.let { return@withContext it }
         val url = URL("$BASE/online.json?time=${System.currentTimeMillis()}")
         val conn = (url.openConnection() as HttpURLConnection).apply {
             connectTimeout = 8_000

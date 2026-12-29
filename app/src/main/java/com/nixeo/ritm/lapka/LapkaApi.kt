@@ -65,8 +65,8 @@ class SiteUsesOblenergoException(val answer: String) : Exception("На сайт�
  */
 class LapkaApi(private val apiKeys: String) {
     /** [etag] — отметка сохранённого графика: если очередь не изменилась, вернётся [LapkaApiResponse.NotModified]. */
-    suspend fun getQueue(queueId: String, etag: String? = null): LapkaApiResponse = withContext(Dispatchers.IO) {
-        val body = queueJson(region(), queueId, LocalDate.now(KYIV_ZONE).toString())
+    suspend fun getQueue(queueId: String, etag: String? = null, force: Boolean = false): LapkaApiResponse = withContext(Dispatchers.IO) {
+        val body = queueJson(region(force), queueId, LocalDate.now(KYIV_ZONE).toString())
         val tag = "${body.length}-${body.hashCode()}"
         if (tag == etag) LapkaApiResponse.NotModified else LapkaApiResponse.Data(body, tag)
     }
@@ -144,9 +144,9 @@ class LapkaApi(private val apiKeys: String) {
         }
     }
 
-    private suspend fun region(): String = lock.withLock {
+    private suspend fun region(force: Boolean): String = lock.withLock {
         val now = System.nanoTime()
-        shared?.takeIf { now - it.second < SHARE_NS }?.let { return@withLock it.first }
+        shared?.takeIf { now - it.second < if (force) FORCE_NS else SHARE_NS }?.let { return@withLock it.first }
         var answer = download()
         if (answer.isFailure && System.nanoTime() - now < QUICK_FAIL_NS) {
             // Сеть могла моргнуть (сменился Wi-Fi, телефон только включился): одна быстрая повторная попытка.
@@ -167,8 +167,9 @@ class LapkaApi(private val apiKeys: String) {
         const val HOME_URL = "https://lapka.help"
         const val DEFAULT_REGION_SLUG = "poltava"
 
-        // Места обновляются подряд — им хватает одного скачанного ответа.
-        private const val SHARE_NS = 10_000_000_000L
+        // Экран, служба и все места вместе — один запрос к сайту в минуту; «Оновити зараз» — чаще.
+        private const val SHARE_NS = 50_000_000_000L
+        private const val FORCE_NS = 5_000_000_000L
         /** Долгое ожидание второй раз не повторяем: пора спрашивать запасной источник. */
         private const val QUICK_FAIL_NS = 4_000_000_000L
         private val lock = Mutex()

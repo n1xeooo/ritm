@@ -189,7 +189,8 @@ private fun AlertCard(
         Spacer(Modifier.height(8.dp))
         when {
             !state.configured -> Text(
-                lang.tr("Проверяю статус…", "Перевіряю статус…", "Checking status…", "Status wird geprüft…", "状況を確認中…", "جارٍ التحقق من الحالة…", "בודק מצב…"),
+                if (state.text.isNotEmpty()) lang.tr("Нет данных о тревоге. Следите за сиренами.", "Немає даних про тривогу. Зважайте на сирени.")
+                else lang.tr("Проверяю статус…", "Перевіряю статус…", "Checking status…", "Status wird geprüft…", "状況を確認中…", "جارٍ التحقق من الحالة…", "בודק מצב…"),
                 color = c.textSecondary,
                 fontSize = 16.sp,
                 fontWeight = FontWeight.SemiBold

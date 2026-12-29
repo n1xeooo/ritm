@@ -8,8 +8,8 @@ import java.net.URL
 
 /** Фоновый цикл городских данных (курсы, кино, укрытия и тревоги, когда приложение не на экране). */
 const val ALERTS_POLL_MS = 120_000L
-/** Пока приложение на экране, статус тревоги обновляется каждые 20 секунд. */
-const val ALERTS_FOREGROUND_POLL_MS = 20_000L
+/** К сайту за тревогой — раз в минуту (решение автора). */
+const val ALERTS_FOREGROUND_POLL_MS = 60_000L
 const val ALERT_NOTIFICATION_ID = 4101
 const val NEWS_NOTIFICATION_ID = 4102
 const val CINEMA_NOTIFICATION_ID = 4103
@@ -91,106 +91,6 @@ internal fun httpRequest(
 
 /** Уровень опасности: красный — ракеты и массированные удары, жёлтый — угроза дронов. */
 enum class AlertLevel { RED, YELLOW }
-
-/**
- * Запасной источник тревог: публичный отчёт alerts.in.ua, ключ не нужен. Основной — [UkraineAlarm].
- *
- * Раздел «CURRENT WARNING STATUS» состоит из записей, каждая начинается с жирного заголовка
- * `**Poltavska oblast (Полтавська область)**`:
- *  - запись без списка районов — тревога по всей области (или по указанному в заголовке району/городу),
- *    уровень строкой `Alert level: yellow (drone level).`;
- *  - запись со списком «N areas affected: …» — тревога только в перечисленных районах/громадах,
- *    уровень тегом `[red (missile / mass-strike level)]` в конце.
- * Тревогой «в Полтаве» считается тревога по всей Полтавській області или в Полтавському районі /
- * Полтавській громаді / самій Полтаві. Тревога только в Кременчуцькому районі — не в Полтаве.
- */
-object AlertsRepository {
-    const val SOURCE_URL = "https://api.alerts.in.ua/v3/alerts/active.md"
-
-    private val labelRx = Regex("""\*\*([^*\n]+?)\s*\(([^()*\n]+)\)\*\*""")
-    private val affectedRx = Regex("""\b\d+\s+areas?\s+affected""", RegexOption.IGNORE_CASE)
-    private val ukNameRx = Regex("""\(([^()]*[А-ЯҐЄІЇа-яґєії][^()]*)\)""")
-    private val levelRx = Regex("""(?:\[\s*|Alert level:\s*)(red|yellow)\b""", RegexOption.IGNORE_CASE)
-    private val sinceRx = Regex("""since\s+(?:[A-Za-z]{3}\s+\d{1,2},\s*)?(\d{1,2}:\d{2})""")
-    private val nextSectionRx = Regex("""\n\s*(?:#{1,6}\s|\d+\.\s+[A-Z])""")
-
-    /** null — ответ не похож на отчёт alerts.in.ua; остаётся прежнее состояние. */
-    internal fun parse(body: String, lang: AppLanguage): AlertState? {
-        if (!body.contains("WARNING STATE") && !body.contains("alerts.in.ua")) return null
-        val section = currentStatusSection(body)
-        val labels = labelRx.findAll(section).toList()
-
-        // (украинское название места, текст всей записи)
-        val hits = mutableListOf<Pair<String, String>>()
-        labels.forEachIndexed { i, label ->
-            val end = labels.getOrNull(i + 1)?.range?.first ?: section.length
-            val entry = section.substring(label.range.first, end)
-            val afterLabel = section.substring(label.range.last + 1, end)
-            val affected = affectedRx.find(afterLabel)
-            if (affected != null) {
-                // Тревога только в перечисленных районах: заголовок области сам по себе не считается.
-                ukNameRx.findAll(afterLabel.substring(affected.range.last + 1))
-                    .map { it.groupValues[1].trim() }
-                    .firstOrNull { isPoltava(it) }
-                    ?.let { hits += it to entry }
-            } else {
-                val name = label.groupValues[2].trim()
-                if (isPoltava(name)) hits += name to entry
-            }
-        }
-        if (hits.isEmpty()) return AlertState(configured = true, active = false, text = "")
-
-        // Самая «местная» тревога важнее: город/громада, затем район, затем область.
-        val (place, entry) = hits.minByOrNull { rank(it.first) }!!
-        val level = when (levelRx.find(entry)?.groupValues?.get(1)?.lowercase()) {
-            "yellow" -> AlertLevel.YELLOW
-            else -> AlertLevel.RED
-        }
-        val kindCode = kindCode(entry)
-        val since = sinceRx.find(entry)?.groupValues?.get(1)
-        return AlertState(
-            configured = true,
-            active = true,
-            text = AlertTexts.line(kindCode, place, since, lang),
-            kind = AlertTexts.kind(kindCode, lang),
-            place = place,
-            since = since,
-            level = level,
-            kindCode = kindCode
-        )
-    }
-
-    /** Только раздел текущих тревог: в разделах угроз Полтава может упоминаться как цель БпЛА. */
-    private fun currentStatusSection(body: String): String {
-        val start = body.indexOf("CURRENT WARNING STATUS")
-        if (start < 0) return body
-        val from = body.indexOf('\n', start).let { if (it < 0) body.length else it }
-        val end = nextSectionRx.find(body, from)?.range?.first ?: body.length
-        return body.substring(from, end)
-    }
-
-    private fun isPoltava(ukName: String): Boolean =
-        ukName.startsWith("Полтавськ") || ukName.contains("м. Полтава") || ukName == "Полтава"
-
-    private fun rank(ukName: String): Int = when {
-        ukName.contains("громада") || ukName.contains("Полтава") -> 0
-        ukName.contains("район") -> 1
-        else -> 2
-    }
-
-    private fun kindCode(entry: String): String {
-        val d = entry.lowercase()
-        return when {
-            "air raid" in d -> "air_raid"
-            "artillery" in d -> "artillery"
-            "urban" in d || "street" in d -> "urban_fights"
-            "chemical" in d -> "chemical"
-            "radiation" in d -> "radiation"
-            "nuclear" in d -> "nuclear"
-            else -> "air_raid"
-        }
-    }
-}
 
 /** Тексты тревоги на языке приложения: карточка, бегущая строка, уведомление. */
 object AlertTexts {
@@ -368,7 +268,7 @@ object MultiplexRepository {
             val now = System.currentTimeMillis()
             val cached = cache[lang]
             if (!force && cached != null && now - cached.first < CACHE_MS) return@withContext cached.second
-            val html = runCatching { httpRequest(pageUrl(lang), accept = "text/html") }.getOrNull()
+            val html = runCatching { SiteFirst.get(pageUrl(lang)) ?: httpRequest(pageUrl(lang), accept = "text/html") }.getOrNull()
                 ?: return@withContext cached?.second
             val parsed = parse(html, lang).takeIf { it.isNotEmpty() } ?: return@withContext cached?.second
             cache[lang] = now to parsed

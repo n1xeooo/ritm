@@ -58,6 +58,7 @@ jobs:
           KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
           PROPS: ${{ secrets.KEYSTORE_PROPERTIES_BASE64 }}
           LAPKA: ${{ secrets.LAPKA_API_KEY }}
+          ALARM: ${{ secrets.ALARM_API_KEY }}
         run: |
           if [ -z "$KEYSTORE" ] || [ -z "$PROPS" ] || [ -z "$LAPKA" ]; then
             echo "::error::Немає секретів: один раз запустіть tools/upload-secrets.ps1 на комп'ютері"; exit 1
@@ -67,7 +68,8 @@ jobs:
           base64 -d <<< "$PROPS" > keystore.properties
           # Пізніший рядок перекриває шлях з комп'ютера автора.
           printf '\nstoreFile=ci-release.jks\n' >> keystore.properties
-          printf 'lapka.api.key=%s\n' "$LAPKA" > local.properties
+          # Окремий ключ тривог для застосунку — необов'язковий: є сайт і запасний сервер.
+          printf 'lapka.api.key=%s\nalarm.api.key=%s\n' "$LAPKA" "$ALARM" > local.properties
           ./gradlew assembleRelease --no-configuration-cache --console=plain
           mkdir -p build/release
           cp app/build/outputs/apk/release/app-release.apk "build/release/ritm-$VERSION.apk"

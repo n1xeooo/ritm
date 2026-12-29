@@ -437,8 +437,8 @@ class PowerSensorService : Service() {
 /**
  * Живая связь в фоне, даже когда «Ритм» закрыт (Android требует для этого тихое уведомление):
  *  - датчик света дома — одно соединение с ntfy, о свете узнаём за секунды;
- *  - воздушные тревоги — проверка каждые 30 с;
- *  - график — раз в 3 минуты (если включено автообновление).
+ *  - воздушные тревоги — раз в минуту;
+ *  - график — раз в минуту (если включено автообновление).
  * Каждая часть включается своим переключателем; если обе выключены — служба останавливается.
  */
 class SensorWatchService : Service() {
@@ -486,7 +486,7 @@ class SensorWatchService : Service() {
                 }
             }
         }
-        // Тревоги: проверка каждые 30 с.
+        // Тревоги: раз в минуту.
         if (alertsOn && alertsJob == null) {
             alertsJob = scope.launch {
                 while (true) {
@@ -504,7 +504,7 @@ class SensorWatchService : Service() {
             alertsJob = null
             alert = null
         }
-        // График: пока служба на связи — обновление раз в 3 минуты.
+        // График: пока служба на связи — обновление раз в минуту.
         if (storage.autoSyncEnabled && scheduleJob == null) {
             scheduleJob = scope.launch {
                 while (true) {
@@ -572,6 +572,7 @@ class SensorWatchService : Service() {
             parts += when {
                 a == null -> lang.tr("Тревоги: проверяю…", "Тривоги: перевіряю…")
                 a.active -> lang.tr("Тревога", "Тривога") + (a.since?.let { s -> lang.tr(" с $s", " з $s") } ?: "")
+                !a.configured -> lang.tr("О тревоге нет данных", "Про тривогу немає даних")
                 else -> lang.tr("Тревоги нет", "Тривоги немає")
             }
         }
@@ -598,8 +599,8 @@ class SensorWatchService : Service() {
     companion object {
         private const val CHANNEL = "ritm_sensor_watch"
         private const val NOTIFICATION_ID = 4602
-        private const val ALERTS_PERIOD_MS = 30_000L
-        private const val SCHEDULE_PERIOD_MS = 3 * 60_000L
+        private const val ALERTS_PERIOD_MS = 60_000L
+        private const val SCHEDULE_PERIOD_MS = 60_000L
 
         /** Страница Android с одним переключателем — для уведомления «Ритм на связи». Служба работает и без него. */
         fun hideIntent(context: Context): Intent = Intent(android.provider.Settings.ACTION_CHANNEL_NOTIFICATION_SETTINGS)

@@ -13,28 +13,40 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
-import java.net.HttpURLConnection
-import java.net.URL
 import java.util.concurrent.TimeUnit
 
 /**
  * Одна проверка тревог для всех: приложение на экране, живая служба в фоне и запасная задача WorkManager.
  * Уведомляет о начале тревоги, смене уровня и отбое — сравнивая с сохранённым состоянием,
  * поэтому одно и то же событие не приходит дважды, кто бы его ни заметил первым.
- * Основной источник — «Повітряна тривога» через сервер «Ритма» ([UkraineAlarm]), запасной — отчёт alerts.in.ua.
+ * Раз в минуту спрашиваем сайт «Ритма» ([UkraineAlarm]); не ответил — сразу следом сервер, который опрашивает API,
+ * а в следующую минуту снова начинаем с сайта.
  */
 object AlertsWatch {
     private val lock = Mutex()
-    @Volatile private var modifiedHeader: String? = null
-    private class CachedAlert(val state: AlertState, val lang: AppLanguage)
-    @Volatile private var lastState: CachedAlert? = null
-    /** Когда основной источник ответил в последний раз (часы с запуска телефона — их не переводят). */
-    @Volatile private var primaryOkMs: Long? = null
+    private var askedMs: Long? = null
+    private var okMs: Long? = null
+    private var last: Pair<AlertState, AppLanguage>? = null
 
-    /** Свежее состояние тревоги; null — узнать не удалось, остаётся прежнее. */
+    /** Экран, служба и запасная задача спрашивают каждый сам — вместе всё равно выходит один запрос в минуту. */
+    private const val MIN_GAP_MS = 55_000L
+    /** Столько без ответа — и «тревоги нет» говорить уже нельзя. */
+    private const val STALE_MS = 5 * 60_000L
+
+    /**
+     * Состояние тревоги; null — узнать не удалось, остаётся прежнее. Если ответов нет давно, а тревоги не было, —
+     * [AlertState.NONE]: на экране «нет данных», а не «спокойно». Известную тревогу без отбоя не гасим.
+     */
     suspend fun check(context: Context, storage: RitmStorage = RitmStorage(context)): AlertState? = lock.withLock {
         val lang = storage.language
-        val fresh = fetch(lang) ?: return@withLock null
+        val now = SystemClock.elapsedRealtime()
+        val recent = last?.takeIf { it.second == lang }?.first
+        // Неудачный запрос тоже считается: лимит API общий, второй подряд только потратил бы его.
+        if (askedMs?.let { now - it < MIN_GAP_MS } == true) return@withLock if (stale(now)) unknown(storage, lang) else recent
+        askedMs = now
+        val fresh = fetch(lang) ?: return@withLock if (stale(SystemClock.elapsedRealtime())) unknown(storage, lang) else null
+        okMs = SystemClock.elapsedRealtime()
+        last = fresh to lang
         val wasActive = storage.lastAlertActive
         val wasLevel = storage.lastAlertLevel
         val wasKind = storage.lastAlertKind
@@ -61,45 +73,14 @@ object AlertsWatch {
         fresh
     }
 
-    private suspend fun fetch(lang: AppLanguage): AlertState? {
-        val primary = withContext(Dispatchers.IO) {
-            runCatching { httpRequest(UkraineAlarm.URL) }.getOrNull()?.let { UkraineAlarm.parse(it, lang) }
-        }
-        val now = SystemClock.elapsedRealtime()
-        if (primary != null) {
-            primaryOkMs = now
-            return primary
-        }
-        return if (UkraineAlarm.useFallback(primaryOkMs, now)) fetchReport(lang) else null
-    }
+    private fun stale(now: Long) = okMs.let { it == null || now - it >= STALE_MS }
 
-    /** Запасной отчёт. Запрос условный (If-Modified-Since): пока он не менялся, сервер отвечает пустым 304. */
-    private suspend fun fetchReport(lang: AppLanguage): AlertState? = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = (URL(AlertsRepository.SOURCE_URL).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 8_000
-                readTimeout = 15_000
-                setRequestProperty("User-Agent", "RitmApp/1.0 (Android)")
-                setRequestProperty("Accept", "text/markdown, text/plain;q=0.9, */*;q=0.8")
-                val cached = lastState
-                if (cached != null && cached.lang == lang) modifiedHeader?.let { setRequestProperty("If-Modified-Since", it) }
-            }
-            try {
-                when (conn.responseCode) {
-                    HttpURLConnection.HTTP_NOT_MODIFIED -> lastState?.state
-                    in 200..299 -> {
-                        val body = conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
-                        AlertsRepository.parse(body, lang)?.also {
-                            modifiedHeader = conn.getHeaderField("Last-Modified")
-                            lastState = CachedAlert(it, lang)
-                        }
-                    }
-                    else -> null
-                }
-            } finally {
-                conn.disconnect()
-            }
-        }.getOrNull()
+    private fun unknown(storage: RitmStorage, lang: AppLanguage): AlertState? =
+        if (storage.lastAlertActive) null else AlertState.NONE.copy(text = lang.tr("нет данных", "немає даних"))
+
+    private suspend fun fetch(lang: AppLanguage): AlertState? = withContext(Dispatchers.IO) {
+        fun ask(url: String) = runCatching { httpRequest(url, readTimeoutMs = 8_000) }.getOrNull()?.let { UkraineAlarm.parse(it, lang) }
+        ask(UkraineAlarm.URL) ?: ask(UkraineAlarm.RESERVE) ?: UkraineAlarm.askDirectly(lang)
     }
 }
 

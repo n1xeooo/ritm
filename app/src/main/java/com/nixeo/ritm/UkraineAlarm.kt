@@ -6,12 +6,14 @@ import java.time.format.DateTimeFormatter
 
 /**
  * Тревоги официального приложения «Повітряна тривога» (api.ukrainealarm.com).
- * API пускает один запрос в минуту на ключ, поэтому телефоны не ходят туда сами: ключ и общий кэш —
- * на сервере сайта «Ритма», а он отдаёт записи Полтавы: {"total": N, "list": [...], "at": время ответа}.
- * Если alerts.in.ua узнал о тревоге раньше, сервер добавляет его запись — у неё regionId = null, есть только имя.
+ * Обычно ответ берём у сайта «Ритма»: он спрашивает API один раз на всех и отдаёт записи Полтавы
+ * {"total": N, "list": [...], "at": время ответа}. Сайт не ответил — тот же ответ отдаёт [RESERVE], сервер, который
+ * и опрашивает API. Прямой запрос [askDirectly] — последним и только со своим ключом: API пускает один запрос
+ * в минуту на ключ, и серверный ключ телефоны отбирали бы у самого сервера.
  */
 object UkraineAlarm {
     const val URL = "https://ritm-poltava.pages.dev/api/alarm"
+    const val RESERVE = "https://ritm-bot.nixeoj.workers.dev/alarm"
 
     /** Номера мест в API, от самого «местного». Имя — как в [AlertTexts.place]. */
     private val places = linkedMapOf(
@@ -97,12 +99,17 @@ object UkraineAlarm {
 
     private const val MAX_AGE_MS = 5 * 60_000L
 
-    /** Сколько ждать основной источник, прежде чем спросить запасной. */
-    internal const val PATIENCE_MS = 3 * 60_000L
+    private const val API = "https://api.ukrainealarm.com/api/v3/alerts"
 
-    /**
-     * Источники узнают об отбое не одновременно: скачок между ними дал бы ложный отбой и повторную тревогу.
-     * Поэтому при коротком сбое держим прежнее состояние. [lastOkMs] = null — основной ещё не отвечал.
-     */
-    internal fun useFallback(lastOkMs: Long?, nowMs: Long): Boolean = lastOkMs == null || nowMs - lastOkMs >= PATIENCE_MS
+    /** null — в сборке нет отдельного ключа, вышел лимит или API не ответил. */
+    internal fun askDirectly(lang: AppLanguage): AlertState? {
+        val key = BuildConfig.ALARM_API_KEY.trim().ifEmpty { return null }
+        return runCatching { httpRequest(API, headers = mapOf("Authorization" to key)) }.getOrNull()?.let { parseApi(it, lang) }
+    }
+
+    /** Ответ самого API — список тревог по всей стране; дальше разбор общий с ответом сайта. */
+    internal fun parseApi(body: String, lang: AppLanguage): AlertState? = runCatching {
+        val all = org.json.JSONArray(body)
+        parse(JSONObject().put("total", all.length()).put("list", all).toString(), lang)
+    }.getOrNull()
 }

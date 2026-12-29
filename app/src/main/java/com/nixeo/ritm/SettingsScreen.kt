@@ -216,7 +216,7 @@ fun SettingsScreen(
         if (show("n_alerts")) item(key = "n_alerts") {
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги", "Тривоги"))
-                // Push-сервера нет: на экране проверка каждые 20 с, в фоне (живая служба) — каждые 30 с.
+                // Push-сервера нет: проверка раз в минуту и на экране, и в фоне (живая служба).
                 SettingSwitch(
                     RitmIcon.WARNING,
                     t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
@@ -252,7 +252,7 @@ fun SettingsScreen(
                     SettingSwitch(
                         RitmIcon.CLOCK,
                         lang.tr("Сразу, даже когда «Ритм» закрыт", "Одразу, навіть коли «Ритм» закритий"),
-                        lang.tr("Проверка каждые 30 с, почти без трафика; в шторке — тихое уведомление «Ритм на связи»", "Перевірка кожні 30 с, майже без трафіку; у шторці — тихе сповіщення «Ритм на зв'язку»"),
+                        lang.tr("Проверка раз в минуту, почти без трафика; в шторке — тихое уведомление «Ритм на связи»", "Перевірка щохвилини, майже без трафіку; у шторці — тихе сповіщення «Ритм на зв'язку»"),
                         vm.backgroundAlerts,
                         vm::updateBackgroundAlerts
                     )
@@ -615,8 +615,8 @@ fun SettingsScreen(
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),
-                    (if (vm.liveService) lang.tr("На экране раз в минуту, в фоне — раз в 3 минуты", "На екрані щохвилини, у фоні — раз на 3 хвилини")
-                    else lang.tr("На экране раз в минуту, в фоне — примерно раз в 15 минут (раз в 3 минуты — со службой «Ритм на связи»)", "На екрані щохвилини, у фоні — приблизно раз на 15 хвилин (раз на 3 хвилини — зі службою «Ритм на зв'язку»)")),
+                    (if (vm.liveService) lang.tr("Раз в минуту — и на экране, и в фоне", "Щохвилини — і на екрані, і у фоні")
+                    else lang.tr("На экране раз в минуту, в фоне — примерно раз в 15 минут (раз в минуту — со службой «Ритм на связи»)", "На екрані щохвилини, у фоні — приблизно раз на 15 хвилин (щохвилини — зі службою «Ритм на зв'язку»)")),
                     vm.autoSyncEnabled,
                     vm::setAutoSync
                 )
@@ -1112,7 +1112,7 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
             } ?: lang.tr("ещё не обновлялся", "ще не оновлювався")
             MenuRow(RitmIcon.REFRESH, settingsSectionTitle("data", lang),
                 synced.replaceFirstChar { it.uppercase() } + " · " +
-                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("в фоне раз в 3 мин", "у фоні раз на 3 хв") else lang.tr("на экране раз в минуту", "на екрані щохвилини")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
+                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("в фоне раз в минуту", "у фоні щохвилини") else lang.tr("на экране раз в минуту", "на екрані щохвилини")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
             ) { onOpenSection("data") }
         }
         GlassCard(Modifier.fillMaxWidth()) {

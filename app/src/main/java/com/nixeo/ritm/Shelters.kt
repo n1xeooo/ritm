@@ -114,7 +114,7 @@ object SheltersRepository {
     /** null — портал недоступен или страница не разобрана (тогда остаётся кэш). */
     suspend fun load(): List<Shelter>? = withContext(Dispatchers.IO) {
         val html = runCatching {
-            httpRequest(SOURCE_URL, accept = "text/html", readTimeoutMs = 30_000)
+            SiteFirst.get(SOURCE_URL, readTimeoutMs = 20_000) ?: httpRequest(SOURCE_URL, accept = "text/html", readTimeoutMs = 30_000)
         }.getOrNull() ?: return@withContext null
         runCatching { parse(html) }.getOrNull()?.takeIf { list -> list.any { !it.point } }
     }

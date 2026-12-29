@@ -87,7 +87,7 @@ object ScheduleRepository {
             load.copy(schedule = load.schedule.copy(today = keepPastOutages(load.schedule.today, known, today, currentSlotIndex(nowKyiv())))), realCurrent
         )
         val merged = mergeVersions(fetched, realCurrent, today)
-        storage.saveVersions(merged)
+        if (merged != realCurrent) storage.saveVersions(merged) // раз в минуту одно и то же на диск не пишем
         storage.lastSyncAtMs = System.currentTimeMillis()
         RitmWidgetProvider.refreshAll(context)
 
@@ -146,7 +146,7 @@ object ScheduleRepository {
         ) return cached
 
         // При сбое refresh отдаёт старый график с refreshError — это не ответ: ищем свежий дальше.
-        val site = runCatching { repo.refresh(queue) }.onFailure { warn("сайт", it) }
+        val site = runCatching { repo.refresh(queue, force = force) }.onFailure { warn("сайт", it) }
         val shared = site.getOrNull()
         val siteAnswer = (site.exceptionOrNull() as? com.nixeo.ritm.lapka.SiteUsesOblenergoException)?.answer
         val siteChosePoe = siteAnswer != null

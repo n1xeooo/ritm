@@ -22,4 +22,6 @@ function Send-Secret([string]$name, [string]$value) {
 Send-Secret 'KEYSTORE_BASE64' ([Convert]::ToBase64String([IO.File]::ReadAllBytes($jks)))
 Send-Secret 'KEYSTORE_PROPERTIES_BASE64' ([Convert]::ToBase64String([IO.File]::ReadAllBytes($propsPath)))
 Send-Secret 'LAPKA_API_KEY' (($lapka -split '=', 2)[1].Trim())
+$alarm = Get-Content 'local.properties' | Where-Object { $_ -match '^\s*alarm\.api\.key\s*=\s*\S' } | Select-Object -First 1
+if ($alarm) { Send-Secret 'ALARM_API_KEY' (($alarm -split '=', 2)[1].Trim()) }
 Write-Host 'Готово: ключи сохранены в секретах GitHub.' -ForegroundColor Green

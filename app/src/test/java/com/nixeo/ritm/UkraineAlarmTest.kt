@@ -70,7 +70,7 @@ class UkraineAlarmTest {
     @Test
     fun entryWithoutRegionIdIsMatchedByName() {
         fun place(name: String) = UkraineAlarm.parse(
-            """{"total":1,"list":[{"regionId":null,"regionName":"$name","source":"alerts.in.ua","activeAlerts":[
+            """{"total":1,"list":[{"regionId":null,"regionName":"$name","activeAlerts":[
                 {"type":"AIR","lastUpdate":"2026-12-28T09:00:00Z","activeAlertLevels":[{"alertLevel":"Yellow","reason":""}]}]}]}""", AppLanguage.UK
         )!!
         assertEquals("Полтавська область", place("Полтавська область").place)
@@ -89,10 +89,24 @@ class UkraineAlarmTest {
         assertNull(UkraineAlarm.parse(body, AppLanguage.UK, at.plusSeconds(600)))
     }
 
+    /** Прямой ответ API: вся страна массивом, тревоги района бывают внутри записи громады. */
     @Test
-    fun shortOutageDoesNotSwitchSource() {
-        assertTrue(UkraineAlarm.useFallback(null, 1_000))
-        assertFalse(UkraineAlarm.useFallback(0, 60_000))
-        assertTrue(UkraineAlarm.useFallback(0, UkraineAlarm.PATIENCE_MS))
+    fun directApiAnswer() {
+        val kyiv = region("31", alert("31"))
+        val s = UkraineAlarm.parseApi("[$kyiv,${region("1060", alert("1060", level = "Yellow"), alert("109"))}]", AppLanguage.UK)!!
+        assertTrue(s.active)
+        assertEquals("Полтавська територіальна громада", s.place)
+        assertEquals(AlertLevel.RED, s.level)
+        assertFalse(UkraineAlarm.parseApi("[$kyiv]", AppLanguage.UK)!!.active)
+        assertNull(UkraineAlarm.parseApi("[]", AppLanguage.UK))
+        assertNull(UkraineAlarm.parseApi("The number of requests in 1 minute has been exceeded.", AppLanguage.UK))
+    }
+
+    @Test
+    fun notificationTexts() {
+        val s = parse(region("109", alert("109", level = "Yellow")))!!
+        assertEquals("У місті оголошено повітряну тривогу, 🟡 жовтий рівень небезпеки. Пройдіть у найближче укриття.", AlertTexts.notification(s, AppLanguage.UK))
+        assertEquals("В городе объявлена воздушная тревога, 🟡 жёлтый уровень опасности. Пройдите в ближайшее укрытие.", AlertTexts.notification(s, AppLanguage.RU))
+        assertEquals("Полтавский район", AlertTexts.place(s.place, AppLanguage.RU))
     }
 }

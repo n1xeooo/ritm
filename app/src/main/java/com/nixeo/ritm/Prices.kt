@@ -285,7 +285,7 @@ object Prices {
 
     // Сільпо отдаёт каталог только отдельного магазина: вул. Європейська, 60А; вул. Мазепи, 45/4; просп. Миру, 30А;
     // пл. Павленківська, 3 (у остальных полтавских онлайн-каталог почти пустой). METRO — Полтава; АТБ — общий каталог, города там нет.
-    private val SILPO_BRANCHES = listOf(
+    internal val SILPO_BRANCHES = listOf(
         "1edb7330-4b55-6878-a70f-73524574f50b", "1edb7351-8383-658a-a450-d5cf071d641d",
         "1edb736b-f3e3-68ec-9f84-73524574f50b", "1ef5671c-11ba-692a-b390-0d58805ea694"
     )
@@ -294,7 +294,7 @@ object Prices {
     private fun silpoApi(branch: Int) = "https://sf-ecom-api.silpo.ua/v1/uk/branches/${SILPO_BRANCHES[branch]}/products?limit=100&deliveryType=SelfPickup"
     private const val METRO_API = "https://stores-api.zakaz.ua/stores/48215625"
 
-    private fun sectionUrl(shop: Shop, id: String, page: Int, branch: Int = 0): String = when (shop) {
+    internal fun sectionUrl(shop: Shop, id: String, page: Int, branch: Int = 0): String = when (shop) {
         Shop.SILPO -> "${silpoApi(branch)}&offset=${(page - 1) * 100}&includeChildCategories=true&category=$id"
         Shop.ATB -> "https://www.atbmarket.com/catalog/$id" + if (page > 1) "?page=$page" else ""
         Shop.METRO -> "$METRO_API/categories/$id/products/?per_page=100&page=$page"
@@ -310,7 +310,9 @@ object Prices {
     internal fun pages(shop: Shop, text: String): Int = when (shop) {
         Shop.SILPO -> (JSONObject(text).optInt("total") + 99) / 100
         Shop.METRO -> (JSONObject(text).optInt("count") + 99) / 100
-        Shop.ATB -> atbPage.findAll(text).maxOfOrNull { it.groupValues[1].toIntOrNull() ?: 1 } ?: 1
+        // Сайт «Ритма» отдаёт АТБ уже разобранным: «#pages\t12», дальше строка на товар.
+        Shop.ATB -> if (text.startsWith(ATB_ROWS)) text.lineSequence().first().substringAfter('\t').trim().toIntOrNull() ?: 1
+        else atbPage.findAll(text).maxOfOrNull { it.groupValues[1].toIntOrNull() ?: 1 } ?: 1
     }
 
     // ---------- Разбор ----------
@@ -332,7 +334,7 @@ object Prices {
                 image = safeUrl(p.optJSONObject("img")?.str("s200x200"))
             )
         }
-        Shop.ATB -> text.split("<article").drop(1).mapNotNull { a ->
+        Shop.ATB -> if (text.startsWith(ATB_ROWS)) atbRows(text) else text.split("<article").drop(1).mapNotNull { a ->
             fun pick(rx: Regex) = Parser.unescapeEntities(rx.find(a)?.groupValues?.get(1).orEmpty(), false).replace(Regex("""\s+"""), " ").trim()
             val url = pick(atbUrl).takeIf { it.startsWith("/") } ?: return@mapNotNull null
             Product(
@@ -341,6 +343,18 @@ object Prices {
             )
         }
     }
+
+    private const val ATB_ROWS = "#pages"
+
+    /** Строка сайта: ссылка, название, цена, прежняя цена, единица, бренд, фото, 1 — нет в наличии. */
+    private fun atbRows(text: String): List<Product> = text.lineSequence().drop(1).mapNotNull { line ->
+        val f = line.split('\t').map { Parser.unescapeEntities(it, false).trim() }
+        if (f.size < 8 || !f[0].startsWith("/")) return@mapNotNull null
+        Product(
+            Shop.ATB, cyrillicOnly(f[1]), f[2].toDoubleOrNull()?.takeIf { it > 0 } ?: return@mapNotNull null, "https://www.atbmarket.com${f[0]}",
+            old = f[3].toDoubleOrNull(), kilo = f[4] == "/кг", available = f[7] != "1", brand = f[5], image = f[6].takeIf { it.startsWith("https") }
+        )
+    }.toList()
 
     private val word = Regex("""\p{L}+""")
     private const val LATIN = "aceiopxyABCEHIKMOPTXkmt"

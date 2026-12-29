@@ -48,6 +48,8 @@ android {
         versionCode = appVersionCode
         // Запасные ключи «Лапки» — на случай, если сайт «Ритма» не отвечает.
         buildConfigField("String", "LAPKA_API_KEY", "\"${localProps.getProperty("lapka.api.key", "")}\"")
+        // Отдельный ключ «Повітряної тривоги» для приложения. Серверный сюда не класть: лимит — один запрос в минуту на ключ.
+        buildConfigField("String", "ALARM_API_KEY", "\"${localProps.getProperty("alarm.api.key", "")}\"")
         // Репозиторий GitHub, в релизах которого приложение ищет обновления. Пусто — проверка выключена.
         buildConfigField("String", "UPDATE_REPO", "\"${localProps.getProperty("ritm.update.repo", "n1xeooo/ritm")}\"")
 
