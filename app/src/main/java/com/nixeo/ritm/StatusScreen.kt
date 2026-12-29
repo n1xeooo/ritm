@@ -92,7 +92,6 @@ fun StatusScreen(
     /** «+» у полосы мест: новое место, основная очередь не меняется. */
     onAddPlace: () -> Unit = onOpenQueuePicker,
     onSyncAllPlaces: () -> Unit,
-    /** Кнопка «Включить демо» — только в сборке без ключа графиков, обычным пользователям она не нужна. */
     onShare: (dateLabel: String, slots: List<SlotState>, isEmergency: Boolean) -> Unit,
     /** Подсказка «разрешите работу в фоне», пока Android ограничивает приложение. */
     batteryHint: Boolean = false,
@@ -200,7 +199,7 @@ fun StatusScreen(
             }
 
             if (slots == null) {
-                item(key = "empty_state") {
+                val noSchedule: @Composable () -> Unit = {
                     GlassCard(Modifier.fillMaxWidth(), raised = true) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             RitmIconView(RitmIcon.EMPTY, c.textSecondary, Modifier.size(38.dp))
@@ -236,6 +235,14 @@ fun StatusScreen(
                         }
                     }
                 }
+                // Графика нет, но тревога, погода и транспорт нужны и без него.
+                homeOrder.forEach { id ->
+                    when (id) {
+                        "hero" -> item(key = "empty_state") { noSchedule() }
+                        "city_now" -> if (cityNow != null) item(key = "city_now") { cityNow() }
+                        "welcome", "prices", "phones" -> item(key = id) { extra(id) }
+                    }
+                }
                 return@LazyColumn
             }
 
@@ -269,7 +276,7 @@ fun StatusScreen(
                 val base = when (a.nextState) {
                     SlotState.OUT -> strings.untilOutAt(a.nextChangeTime)
                     SlotState.ON -> strings.untilOnAt(a.nextChangeTime)
-                    else -> strings.untilChangeAt(a.nextChangeTime)
+                    else -> a.noOutageText(strings.lang) ?: strings.untilChangeAt(a.nextChangeTime)
                 }
                 append(base)
                 if (a.crossesMidnight && a.nextState != null) {

@@ -3,6 +3,7 @@ package com.nixeo.ritm
 import com.nixeo.ritm.lapka.LapkaPowerState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertTrue
 import org.junit.Test
 import java.time.LocalDate
 import java.time.ZonedDateTime
@@ -76,5 +77,21 @@ class PoeScheduleTest {
         val mapped = com.nixeo.ritm.lapka.LapkaScheduleMapper.toScheduleVersions(load, listOf(stale))
         val merged = ScheduleRepository.mergeVersions(mapped, listOf(stale), date)
         assertEquals(fresh.queues, latestFor(merged, "4.2", date)!!.queues)
+    }
+
+    /** Ответ облэнерго за 27.12.2026: таблицы нет, потому что отключений не планировали. */
+    @Test
+    fun noOutagesPlannedMeansLightAllDay() {
+        val d = LocalDate.of(2026, 12, 27)
+        val html = "<div class=\"gpvinfodetail\"> На <b style=\"color: red;\">27 грудня 2026 року</b> застосування графіка погодинного " +
+            "відключення електроенергії у Полтавській області не прогнозується.</div>"
+        assertTrue(PoeSchedule.isFor(html, d))
+        val day = PoeSchedule.parse(html, d)!!
+        assertEquals(ALL_QUEUES.toSet(), day.queues.keys)
+        assertTrue(day.queues.values.all { row -> row.size == 48 && row.none { it } })
+        val a = analyzeContinuity(List(48) { SlotState.ON }, null, java.time.LocalTime.of(10, 0))
+        assertEquals("вимкнень сьогодні більше немає", a.noOutageText(AppLanguage.UK))
+        assertEquals("вимкнень немає до кінця завтра", analyzeContinuity(List(48) { SlotState.ON }, List(48) { SlotState.ON }, java.time.LocalTime.of(10, 0)).noOutageText(AppLanguage.UK))
+        assertNull(analyzeContinuity(List(47) { SlotState.ON } + SlotState.OUT, null, java.time.LocalTime.of(10, 0)).noOutageText(AppLanguage.UK))
     }
 }

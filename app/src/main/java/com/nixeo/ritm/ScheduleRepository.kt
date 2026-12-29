@@ -78,7 +78,7 @@ object ScheduleRepository {
         val load = try {
             loadSchedule(repo, storage, queue, isMain = queue == storage.selectedQueue, force = force)
         } catch (e: Exception) {
-            return SyncResult(realCurrent, friendlySyncError(e, strings.lang), false)
+            return SyncResult(realCurrent, friendlySyncError(e, strings.lang, saved = realCurrent.isNotEmpty()), false)
         }
 
         val fetched = LapkaScheduleMapper.toScheduleVersions(load, realCurrent)
@@ -178,10 +178,14 @@ object ScheduleRepository {
             return direct
         }
         lastSource = null
-        return direct ?: shared ?: cached ?: throw IllegalStateException("Жодне джерело не відповіло, а збереженого графіка немає")
+        // Настоящую причину («нет интернета») показываем вместо общего «не удалось».
+        return direct ?: shared ?: cached ?: throw site.exceptionOrNull()?.takeIf { !siteChosePoe } ?: IllegalStateException("Жодне джерело не відповіло, а збереженого графіка немає")
     }
 
-    private fun warn(source: String, e: Throwable) = android.util.Log.w("Ritm", "График не получен: $source", e)
+    private fun warn(source: String, e: Throwable) {
+        // «На сайте выбрано облэнерго» — обычный ответ, а не сбой.
+        if (e !is com.nixeo.ritm.lapka.SiteUsesOblenergoException) android.util.Log.w("Ritm", "График не получен: $source: $e")
+    }
 
     /** Сообщения Укренерго для флага «аварийные» — не чаще раза в [GRID_CHECK_MS] (их Telegram-страница без лимита). */
     private suspend fun refreshGridIfDue(storage: RitmStorage, nowMs: Long) {
@@ -352,11 +356,13 @@ object ScheduleRepository {
  * Понятное сообщение вместо текста исключения («Unable to resolve host…» и т. п.).
  * Сохранённый график при этом остаётся на экране.
  */
-internal fun friendlySyncError(e: Throwable?, lang: AppLanguage): String {
+internal fun friendlySyncError(e: Throwable?, lang: AppLanguage, saved: Boolean = true): String {
     fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
     return when (e) {
         is java.net.UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException ->
-            t("Нет интернета. Показываю сохранённый график.", "Немає інтернету. Показую збережений графік.", "No internet. Showing the saved schedule.", "Kein Internet. Gespeicherter Plan wird angezeigt.", "インターネットに接続されていません。保存済みのスケジュールを表示しています。", "لا يوجد إنترنت. يُعرض الجدول المحفوظ.", "אין אינטרנט. מוצג הלו״ז השמור.")
+            // После чистой установки сохранённого графика ещё нет — не обещаем его.
+            if (!saved) lang.tr("Нет интернета. График появится, как только будет связь.", "Немає інтернету. Графік з'явиться, щойно буде зв'язок.")
+            else t("Нет интернета. Показываю сохранённый график.", "Немає інтернету. Показую збережений графік.", "No internet. Showing the saved schedule.", "Kein Internet. Gespeicherter Plan wird angezeigt.", "インターネットに接続されていません。保存済みのスケジュールを表示しています。", "لا يوجد إنترنت. يُعرض الجدول المحفوظ.", "אין אינטרנט. מוצג הלו״ז השמור.")
         is java.net.SocketTimeoutException ->
             t("Сервер графиков не отвечает. Попробуем позже.", "Сервер графіків не відповідає. Спробуємо пізніше.", "The schedule server isn't responding. We'll try again later.", "Der Planserver antwortet nicht. Wir versuchen es später erneut.", "スケジュールサーバーが応答しません。後で再試行します。", "خادم الجداول لا يستجيب. سنحاول لاحقًا.", "שרת הלוחות לא מגיב. ננסה שוב מאוחר יותר.")
         else -> t("Не удалось обновить график. Попробуйте позже.", "Не вдалося оновити графік. Спробуйте пізніше.", "Couldn't update the schedule. Try again later.", "Plan konnte nicht aktualisiert werden. Später erneut versuchen.", "スケジュールを更新できませんでした。後でもう一度お試しください。", "تعذّر تحديث الجدول. حاول لاحقًا.", "לא הצלחנו לעדכן את הלו״ז. נסו שוב מאוחר יותר.")

@@ -62,4 +62,14 @@ class PortalTest {
         assertEquals("MainActivity", SeasonIcon.aliases[seasonIndex(12)])
         assertEquals(listOf("IconSpring", "IconSummer", "IconAutumn"), listOf(4, 7, 10).map { SeasonIcon.aliases[seasonIndex(it)] })
     }
+
+    @Test
+    fun emptyHomePricesAreNotFresh() {
+        val now = 100 * 3_600_000L
+        val hour = now - 3_600_000L
+        assertFalse(HomePrices(List(5) { listOf(null, null, null) }, now - 1).fresh(now)) // первый запуск без сети
+        assertTrue(HomePrices(listOf(listOf(1.0, 2.0, 3.0), listOf(null, 2.0, 3.0)), hour).fresh(now))
+        assertFalse(HomePrices(listOf(listOf(1.0, null, 3.0)), hour).fresh(now)) // АТБ не ответил — пробуем снова
+        assertTrue(HomePrices(listOf(listOf(1.0, null, 3.0)), now - 60_000L).fresh(now))
+    }
 }

@@ -147,19 +147,19 @@ class LapkaApi(private val apiKeys: String) {
     private suspend fun region(): String = lock.withLock {
         val now = System.nanoTime()
         shared?.takeIf { now - it.second < SHARE_NS }?.let { return@withLock it.first }
-        val fresh = download() ?: run {
+        var answer = download()
+        if (answer.isFailure && System.nanoTime() - now < QUICK_FAIL_NS) {
             // Сеть могла моргнуть (сменился Wi-Fi, телефон только включился): одна быстрая повторная попытка.
-            if (System.nanoTime() - now < QUICK_FAIL_NS) {
-                kotlinx.coroutines.delay(1_500)
-                download()
-            } else null
-        } ?: throw java.io.IOException("Сайт «Ритму» не віддав графік")
+            kotlinx.coroutines.delay(1_500)
+            answer = download()
+        }
+        val fresh = answer.getOrThrow()
         shared = fresh to System.nanoTime()
         fresh
     }
 
-    private fun download(): String? = runCatching { httpRequest(URL) }
-        .onFailure { android.util.Log.w("Ritm", "Сайт «Ритма» не ответил: $it") }.getOrNull()
+    private fun download(): Result<String> =
+        runCatching { httpRequest(URL) ?: throw java.io.IOException("Сайт «Ритму» не віддав графік") }
 
     companion object {
         const val URL = "https://ritm-poltava.pages.dev/api/light?shared=1"

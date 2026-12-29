@@ -21,7 +21,8 @@ import java.time.format.DateTimeFormatter
  * суточного лимита, поэтому его можно проверять часто. Тот же запрос, что делает страница
  * «Графік погодинних відключень»: POST /customs/newgpv-info.php с датой → HTML-таблица, где у каждой
  * очереди 48 получасовых ячеек с подписью вида «4.2: 15:30–16:00 — «Вимкнено», електроенергія відсутня».
- * Пустой ответ — графика на эту дату ещё нет (завтрашний публикуют вечером).
+ * Пустой ответ — графика на эту дату ещё нет (завтрашний публикуют вечером). А фраза «застосування графіка…
+ * не прогнозується» без таблицы — отключений в этот день не будет: свет все 24 часа.
  *
  * Ячейки «Час, необхідний для перемикань» считаются светом — так их считает и сам облэнерго
  * в списке «Періоди відключень за чергами», и «Лапка».
@@ -94,9 +95,11 @@ object PoeSchedule {
     private suspend fun fetch(date: LocalDate): Day? = withContext(Dispatchers.IO) {
         runCatching {
             val body = request(date)
-            parse(body, date).also { if (it == null && date == LocalDate.now(KYIV_ZONE)) lastError = "порожня відповідь (${body.length} Б)" else if (it != null) lastError = null }
+            (if (isFor(body, date)) parse(body, date) else null).also { if (it == null && date == LocalDate.now(KYIV_ZONE)) lastError = "порожня відповідь (${body.length} Б)" else if (it != null) lastError = null }
         }.onFailure { lastError = it.javaClass.simpleName + (it.message?.let { m -> ": " + m.take(80) } ?: "") }.getOrNull()
     }
+
+    private val noOutagesRx = Regex("застосування графіка[^.]*не прогнозується", RegexOption.IGNORE_CASE)
 
     /** Разбор таблицы; на странице она дважды (широкая и для телефона) — берём первые 48 ячеек очереди. */
     internal fun parse(html: String, date: LocalDate): Day? {
@@ -110,7 +113,11 @@ object PoeSchedule {
         }
         val complete = cells.filterValues { row -> row.all { it != null } }
             .mapValues { (_, row) -> row.map { it == true } }
-        return if (complete.isEmpty()) null else Day(date, complete)
+        return when {
+            complete.isNotEmpty() -> Day(date, complete)
+            cells.isEmpty() && noOutagesRx.containsMatchIn(html) -> Day(date, ALL_QUEUES.associateWith { List(48) { false } })
+            else -> null
+        }
     }
 
     private const val SITE_MAX_AGE_MS = 30 * 60_000L

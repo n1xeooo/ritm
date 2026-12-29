@@ -193,7 +193,7 @@ fun LightDial(slots: List<SlotState>, tomorrow: List<SlotState>?, updated: Strin
     val until = when (a.nextState) {
         SlotState.OUT -> strings.untilOutAt(a.nextChangeTime)
         SlotState.ON -> strings.untilOnAt(a.nextChangeTime)
-        else -> strings.untilChangeAt(a.nextChangeTime)
+        else -> a.noOutageText(strings.lang) ?: strings.untilChangeAt(a.nextChangeTime)
     }.replaceFirstChar { it.uppercase() } + if (a.crossesMidnight && a.nextState != null) " (${strings.tomorrowSuffix})" else ""
     val track = ritmTint(0.08f)
     val tick = c.textSecondary
@@ -297,14 +297,16 @@ fun HomePricesCard(rates: String?, onOpen: () -> Unit) {
     var groups by remember { mutableStateOf<List<PriceGroup>?>(null) }
     androidx.compose.runtime.LaunchedEffect(Unit) {
         live = !saved.fresh()
-        if (live) groups = rows.map { Prices.category(it.category) }
+        // Не ответившие в прошлый раз магазины спрашиваем заново, а не ждём час, пока устареет память.
+        if (live) groups = rows.map { row -> Prices.category(row.category).let { g -> if (!g.busy && g.failed.isNotEmpty()) { Prices.retry(g); Prices.category(row.category) } else g } }
     }
     val got = groups
     if (live && got != null && got.all { !it.busy && it.shops.size == Shop.entries.size }) {
         val now = HomePrices(rows.mapIndexed { i, row -> Shop.entries.map { s -> Prices.best(got[i], s, row)?.per?.times(row.count) } }, System.currentTimeMillis())
         androidx.compose.runtime.LaunchedEffect(Unit) {
             // Магазин не ответил — не портим сохранённую таблицу пустотой.
-            if (now.cells.flatten().count { it != null } >= saved.cells.flatten().count { it != null }) { now.save(context); saved = now }
+            val answered = now.cells.flatten().count { it != null }
+            if (answered > 0 && answered >= saved.cells.flatten().count { it != null }) { now.save(context); saved = now }
             live = false
         }
     }
@@ -323,7 +325,11 @@ fun HomePricesCard(rates: String?, onOpen: () -> Unit) {
 
 /** Последние цены для главной: строки × магазины. */
 class HomePrices(val cells: List<List<Double?>>, private val at: Long) {
-    fun fresh(now: Long = System.currentTimeMillis()): Boolean = cells.isNotEmpty() && now - at in 0 until 12 * 3_600_000L
+    /** Все магазины ответили — таблицы хватает на полдня; кто-то промолчал (не было сети) — пробуем снова через 10 минут. */
+    fun fresh(now: Long = System.currentTimeMillis()): Boolean {
+        val complete = cells.isNotEmpty() && Shop.entries.indices.all { s -> cells.any { it[s] != null } }
+        return cells.any { row -> row.any { it != null } } && now - at in 0 until (if (complete) 12 * 3_600_000L else 10 * 60_000L)
+    }
 
     fun encode(): String = "$at|" + cells.joinToString(";") { r -> r.joinToString(",") { it?.toString() ?: "-" } }
     fun save(context: android.content.Context) = RitmStorage(context).prefs.edit().putString(KEY, encode()).apply()

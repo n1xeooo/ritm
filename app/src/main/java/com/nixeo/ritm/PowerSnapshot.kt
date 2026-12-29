@@ -58,7 +58,7 @@ data class PowerSnapshot(
                     when (a.nextState) {
                         SlotState.OUT -> strings.untilOutAt(a.nextChangeTime)
                         SlotState.ON -> strings.untilOnAt(a.nextChangeTime)
-                        else -> strings.untilChangeAt(a.nextChangeTime)
+                        else -> a.noOutageText(strings.lang, short = true) ?: strings.untilChangeAt(a.nextChangeTime)
                     }.replaceFirstChar { it.uppercase() }
                 )
                 if (a.crossesMidnight && a.nextState != null) append(" (${strings.tomorrowSuffix})")

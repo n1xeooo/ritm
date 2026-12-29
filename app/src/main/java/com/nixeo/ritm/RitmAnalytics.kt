@@ -284,3 +284,13 @@ fun describeQueueChangesLocalized(
     return out.ifEmpty { listOf(strings.noChanges) }
 }
 
+/**
+ * Свет есть, и отключений впереди не видно: «зміна о 24:00» тут неправда — в полночь просто кончается график.
+ * null — случай другой. [short] — для виджетов, где мало места.
+ */
+internal fun ContinuityAnalytics.noOutageText(lang: AppLanguage, short: Boolean = false): String? = when {
+    nextState != null || currentState != SlotState.ON -> null
+    short -> lang.tr("отключений больше нет", "вимкнень більше немає")
+    crossesMidnight -> lang.tr("отключений нет до конца завтра", "вимкнень немає до кінця завтра")
+    else -> lang.tr("отключений сегодня больше нет", "вимкнень сьогодні більше немає")
+}

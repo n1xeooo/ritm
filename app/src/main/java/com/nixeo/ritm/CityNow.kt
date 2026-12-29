@@ -284,7 +284,12 @@ private fun NowTile(
                 RitmIconView(icon, c.accent, Modifier.size(17.dp))
             }
             Spacer(Modifier.width(9.dp))
-            Text(title, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 1, modifier = Modifier.weight(1f))
+            // При крупном системном шрифте «Транспорт» не помещался и терял последнюю букву.
+            androidx.compose.foundation.text.BasicText(
+                title, maxLines = 1, modifier = Modifier.weight(1f),
+                style = androidx.compose.ui.text.TextStyle(fontFamily = FixelFamily, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp)
+            )
             if (onClick != null) {
                 RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
             }

@@ -193,7 +193,8 @@ fun WeatherScreen(aqi: Int?) {
                 GlassCard(Modifier.fillMaxWidth()) {
                     SectionHeader(RitmIcon.CLOCK, lang.tr("Ближайшие 24 часа", "Найближчі 24 години"))
                     Spacer(Modifier.height(10.dp))
-                    HourStrip(f.hours.filter { it.time >= from }.take(24), from, lang)
+                    // «Зараз» — по текущему замеру, как в карточке выше: почасовой прогноз может с ним расходиться.
+                    HourStrip(f.hours.filter { it.time >= from }.take(24).map { if (it.time == from) it.copy(code = f.now.code) else it }, from, lang)
                 }
             }
             item(key = "days_title") { SectionHeader(RitmIcon.CALENDAR, lang.tr("По дням", "По днях")) }
