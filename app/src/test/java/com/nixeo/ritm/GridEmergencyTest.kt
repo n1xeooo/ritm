@@ -27,4 +27,26 @@ class GridEmergencyTest {
     fun oldEmergencyIsIgnored() {
         assertFalse(GridStatus.emergencyNow(listOf(post("У Полтавській області аварійні відключення", 13.0)), now))
     }
+
+    /** Графики по стране и аварийные только в Киеве — в одном сообщении (так писал Укренерго 29.12.2026). */
+    private val kyivOnly = "Завтра у більшості регіонів України заплановані погодинні відключення електроенергії. " +
+        "Діятимуть графіки обмеження потужності. У Києві та області продовжують діяти аварійні відключення."
+
+    @Test
+    fun emergencyElsewhereInNationwidePostIsNotOurs() {
+        org.junit.Assert.assertEquals(GridLevel.SCHEDULES, GridStatus.levelOf(kyivOnly))
+        val morning = post("У Харківській, Сумській та Полтавській областях запроваджено аварійні відключення. " +
+            "Графіки погодинних відключень не діють. Аварійні відключення скасують, щойно це дозволить ситуація.", 10.0)
+        assertTrue(GridStatus.emergencyNow(listOf(morning), now))
+        assertFalse(GridStatus.emergencyNow(listOf(morning, post(kyivOnly, 1.0)), now))
+    }
+
+    @Test
+    fun emergencyInAnotherSentenceStillBelongsToPoltava() {
+        assertTrue(GridStatus.emergencyNow(listOf(post("Складна ситуація на Полтавщині. Застосовано аварійні відключення.", 1.0)), now))
+        assertTrue(GridStatus.emergencyNow(listOf(post("У більшості областей діють аварійні відключення.", 1.0)), now))
+        // Аварийные только у других — прежний вывод о Полтаве не меняется.
+        val posts = listOf(post("На Полтавщині аварійні відключення.", 3.0), post("У Києві діють аварійні відключення.", 1.0))
+        assertTrue(GridStatus.emergencyNow(posts, now))
+    }
 }

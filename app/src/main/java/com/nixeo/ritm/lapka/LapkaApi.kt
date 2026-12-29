@@ -55,42 +55,29 @@ object LapkaKeys {
 /**
  * Графики «Лапки Світла» через сайт «Ритма»: он спрашивает «Лапку» один раз на всех и хранит ключ у себя.
  * Один ответ — сразу все очереди области, поэтому несколько мест обновляются одним запросом.
- * Сайт не ответил — телефон сам спрашивает «Лапку» запасными ключами [apiKeys] (через запятую).
+ * Последний запасной путь — «Лапка» напрямую ключами [apiKeys] (через запятую): [getQueueDirect].
  */
 class LapkaApi(private val apiKeys: String) {
-    /** true — последний ответ пришёл не с сайта, а прямо от «Лапки». */
-    @Volatile var direct = false
-        private set
-
     /** [etag] — отметка сохранённого графика: если очередь не изменилась, вернётся [LapkaApiResponse.NotModified]. */
     suspend fun getQueue(queueId: String, etag: String? = null): LapkaApiResponse = withContext(Dispatchers.IO) {
-        val body = try {
-            queueJson(region(), queueId, LocalDate.now(KYIV_ZONE).toString())
-        } catch (e: kotlinx.coroutines.CancellationException) {
-            throw e
-        } catch (e: Exception) {
-            android.util.Log.w("Ritm", "График с сайта не получен", e)
-            return@withContext askLapka(queueId, etag) ?: throw e
-        }
-        direct = false
+        val body = queueJson(region(), queueId, LocalDate.now(KYIV_ZONE).toString())
         val tag = "${body.length}-${body.hashCode()}"
         if (tag == etag) LapkaApiResponse.NotModified else LapkaApiResponse.Data(body, tag)
     }
 
-    /** Прямо к «Лапке»: у исчерпанного ключа запрос сразу повторяется со следующим. null — ключей в сборке нет. */
-    private suspend fun askLapka(queueId: String, etag: String?): LapkaApiResponse? {
+    /** Прямо к «Лапке»: у исчерпанного ключа запрос сразу повторяется со следующим. */
+    suspend fun getQueueDirect(queueId: String, etag: String? = null): LapkaApiResponse {
         var lastError: LapkaApiException? = null
         for (key in LapkaKeys.order(LapkaKeys.split(apiKeys))) {
             try {
-                return requestQueue(key, queueId, etag).also { direct = true }
+                return requestQueue(key, queueId, etag)
             } catch (e: LapkaApiException) {
                 if (!LapkaKeys.isQuotaError(e)) throw e
                 LapkaKeys.markExhausted(key, e.retryAfterSec)
                 lastError = e
             }
         }
-        lastError?.let { throw it }
-        return null
+        throw lastError ?: LapkaApiException(0, "missing_api_key", "У збірці немає ключів «Лапки»")
     }
 
     private suspend fun requestQueue(apiKey: String, queueId: String, etag: String?): LapkaApiResponse =

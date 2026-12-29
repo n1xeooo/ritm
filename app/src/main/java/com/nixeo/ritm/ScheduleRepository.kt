@@ -74,10 +74,9 @@ object ScheduleRepository {
             ) else v
         }
         if (realCurrent != current) storage.saveVersions(realCurrent)
-        val api = LapkaApi(BuildConfig.LAPKA_API_KEY)
-        val repo = LapkaScheduleRepository(context, api)
+        val repo = LapkaScheduleRepository(context, LapkaApi(BuildConfig.LAPKA_API_KEY))
         val load = try {
-            loadSchedule(repo, api, storage, queue, isMain = queue == storage.selectedQueue, force = force)
+            loadSchedule(repo, storage, queue, isMain = queue == storage.selectedQueue, force = force)
         } catch (e: Exception) {
             return SyncResult(realCurrent, friendlySyncError(e, strings.lang), false)
         }
@@ -126,13 +125,13 @@ object ScheduleRepository {
     /**
      * Откуда брать график — одинаково для всех, без выбора в настройках:
      *  1. общая копия на сайте «Ритма» (не чаще раза в минуту, «потянуть вниз» — сразу);
-     *  2. сайт не ответил — «Лапка» напрямую, см. [LapkaApi];
-     *  3. не ответила и она — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
+     *  2. сайт не ответил — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
      *     Укренерго (не чаще раза в [GRID_CHECK_MS]);
+     *  3. не ответило и облэнерго — API «Лапки» напрямую (у ключей есть лимиты, поэтому последним);
      *  4. последний сохранённый график.
      */
     private suspend fun loadSchedule(
-        repo: LapkaScheduleRepository, api: LapkaApi, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
+        repo: LapkaScheduleRepository, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
     ): LapkaLoadResult {
         val now = java.time.ZonedDateTime.now(KYIV_ZONE)
         val today = now.toLocalDate()
@@ -144,10 +143,10 @@ object ScheduleRepository {
         ) return cached
 
         // При сбое refresh отдаёт старый график с refreshError — это не ответ: ищем свежий дальше.
-        val fresh = runCatching { repo.refresh(queue) }.getOrNull()
-        if (fresh != null && fresh.refreshError == null) {
-            lastSource = if (api.direct) "«Лапка» — сайт «Ритму» не відповів" else "сайт «Ритму»"
-            return fresh
+        val shared = runCatching { repo.refresh(queue) }.onFailure { warn("сайт", it) }.getOrNull()
+        if (shared != null && shared.refreshError == null) {
+            lastSource = "сайт «Ритму»"
+            return shared
         }
 
         val poeToday = PoeSchedule.day(today, force)
@@ -156,16 +155,24 @@ object ScheduleRepository {
             if (isMain) refreshGridIfDue(storage, nowMs)
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
-                lastSource = "обленерго — сайт «Ритму» й «Лапка» не відповіли"
+                lastSource = "обленерго — сайт «Ритму» не відповів"
                 return LapkaLoadResult(
                     if (emergency) schedule.copy(isEmergency = true) else schedule,
                     fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs
                 )
             }
         }
-        lastSource = "збережений"
-        return fresh ?: cached ?: throw IllegalStateException("Жодне джерело не відповіло, а збереженого графіка немає")
+
+        val direct = runCatching { repo.refresh(queue, direct = true) }.onFailure { warn("«Лапка»", it) }.getOrNull()
+        if (direct != null && direct.refreshError == null) {
+            lastSource = "«Лапка» — сайт «Ритму» й обленерго не відповіли"
+            return direct
+        }
+        lastSource = null
+        return direct ?: shared ?: cached ?: throw IllegalStateException("Жодне джерело не відповіло, а збереженого графіка немає")
     }
+
+    private fun warn(source: String, e: Throwable) = android.util.Log.w("Ritm", "График не получен: $source", e)
 
     /** Сообщения Укренерго для флага «аварийные» — не чаще раза в [GRID_CHECK_MS] (их Telegram-страница без лимита). */
     private suspend fun refreshGridIfDue(storage: RitmStorage, nowMs: Long) {

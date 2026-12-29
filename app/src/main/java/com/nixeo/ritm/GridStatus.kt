@@ -79,13 +79,32 @@ object GridStatus {
     }
 
     fun levelOf(text: String): GridLevel {
-        val t = text.lowercase()
+        val all = text.lowercase()
+        if ("аварійн" !in all) return levelWithoutEmergency(all)
+        // В одном сообщении бывает «у більшості регіонів — графіки» и «у Києві — аварійні»:
+        // важно, о ком говорит именно та фраза, где названы аварийные.
+        val (emergency, rest) = all.split(sentenceEnd).filter { it.isNotBlank() }.partition { "аварійн" in it }
+        val ours = emergency.filter { isOurs(it, all) }
         return when {
             // «Аварійні … скасовано / припинено» — отбой аварийных, а не новые.
-            "аварійн" in t && ("скасов" in t || "припин" in t || "завершен" in t || "не застосов" in t) -> GridLevel.OK
-            // Аварийные — только если касаются Полтавщины или всей страны: про Харьков в Полтаве пугать незачем.
-            "аварійн" in t && (mentionsPoltava(t) || isNationwide(t)) -> GridLevel.EMERGENCY
-            "аварійн" in t -> GridLevel.UNKNOWN
+            ours.any { s -> cancelWords.any { it in s } } -> GridLevel.OK
+            ours.isNotEmpty() -> GridLevel.EMERGENCY
+            // Аварийные у других: про Полтаву можно судить, только если остальной текст — про графики или стабильность.
+            else -> rest.joinToString(". ").takeIf { isRelevant(it) }?.let(::levelWithoutEmergency)
+                ?.takeIf { it == GridLevel.SCHEDULES || it == GridLevel.OK } ?: GridLevel.UNKNOWN
+        }
+    }
+
+    private val sentenceEnd = Regex("[.!?\\n]+")
+    private val cancelWords = listOf("скасов", "припин", "завершен", "не застосов")
+
+    /** Фраза про Полтавщину или всю страну; без названий мест — о том же, о чём всё сообщение. */
+    private fun isOurs(sentence: String, all: String): Boolean =
+        mentionsPoltava(sentence) || isNationwide(sentence) ||
+            (REGIONS.none { it in sentence } && (mentionsPoltava(all) || (isNationwide(all) && REGIONS.none { it in all })))
+
+    private fun levelWithoutEmergency(t: String): GridLevel {
+        return when {
             // Сообщение про графики — это главное, даже если атаки названы причиной.
             "графік" in t && ("погодинн" in t || "відключен" in t) || "обмеження споживання" in t -> GridLevel.SCHEDULES
             "атак" in t || "обстріл" in t -> GridLevel.ATTACK
