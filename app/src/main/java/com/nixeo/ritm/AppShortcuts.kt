@@ -45,7 +45,7 @@ object AppShortcuts {
                     .setIcon(IconCompat.createWithResource(app, icon))
                     .setRank(rank)
                     .setIntent(
-                        Intent(app, MainActivity::class.java)
+                        Intent(app, AppActivity::class.java)
                             .setAction("com.nixeo.ritm.SHORTCUT")
                             .putExtra(EXTRA_SHORTCUT, id)
                             .addFlags(Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP)

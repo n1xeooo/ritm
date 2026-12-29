@@ -23,7 +23,7 @@ foreach ($s in ($Steps -split ';' | Where-Object { $_ })) {
         'swipe' { & $adb shell input swipe 540 1800 540 700 300 }
         'swipeup' { & $adb shell input swipe 540 700 540 1800 300 }
         'sleep' { Start-Sleep -Milliseconds ([int]$a) }
-        'start' { & $adb shell am force-stop com.nixeo.ritm; & $adb shell am start -n com.nixeo.ritm/.MainActivity | Out-Null; Start-Sleep 5 }
+        'start' { & $adb shell am force-stop com.nixeo.ritm; & $adb shell monkey -p com.nixeo.ritm -c android.intent.category.LAUNCHER 1 | Out-Null; Start-Sleep 5 }
         'shot'  { & $adb shell screencap -p /sdcard/s.png; & $adb pull /sdcard/s.png "$dir\$a.png" | Out-Null; "shot $a" }
     }
     Start-Sleep -Milliseconds 900

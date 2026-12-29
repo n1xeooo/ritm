@@ -55,4 +55,11 @@ class PortalTest {
         assertTrue(Tabs.place(Tabs.SETTINGS) > Tabs.place(Tabs.MORE))
         assertNull(Tabs.title(Tabs.HOME, AppLanguage.UK))
     }
+
+    @Test
+    fun seasonIconKeepsOldLauncherNameForWinter() {
+        // На это имя ссылаются ярлыки из старых версий.
+        assertEquals("MainActivity", SeasonIcon.aliases[seasonIndex(12)])
+        assertEquals(listOf("IconSpring", "IconSummer", "IconAutumn"), listOf(4, 7, 10).map { SeasonIcon.aliases[seasonIndex(it)] })
+    }
 }

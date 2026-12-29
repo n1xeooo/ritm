@@ -82,7 +82,7 @@ object SmallWidgets {
         }
         val open = PendingIntent.getActivity(
             app, 1101,
-            Intent(app, MainActivity::class.java)
+            Intent(app, AppActivity::class.java)
                 .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )

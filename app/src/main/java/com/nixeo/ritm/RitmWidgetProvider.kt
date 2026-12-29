@@ -131,7 +131,7 @@ class RitmWidgetProvider : AppWidgetProvider() {
             val openPi = PendingIntent.getActivity(
                 context,
                 1001,
-                Intent(context, MainActivity::class.java).apply {
+                Intent(context, AppActivity::class.java).apply {
                     flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
                 },
                 PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE

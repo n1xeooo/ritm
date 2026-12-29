@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Знак сезона внутри дуги; координаты 0…100, как в ic_launcher_foreground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.45"
+        android:scaleY="0.45"
+        android:translateX="31.5"
+        android:translateY="31.5">
+        <path
+            android:fillColor="#FFF97316"
+            android:pathData="M50,25L54.5,34.5L60,32L58.5,43L64,37.5L66,42L74,41L71,48.5L74,51L62.5,60L64,64.5L52,62.5L52,74H48L48,62.5L36,64.5L37.5,60L26,51L29,48.5L26,41L34,42L36,37.5L41.5,43L40,32L45.5,34.5Z"
+            android:strokeWidth="2"
+            android:strokeColor="#FFF97316"
+            android:strokeLineJoin="round" />
+    </group>
+</vector>

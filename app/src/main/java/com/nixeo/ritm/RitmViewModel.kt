@@ -969,7 +969,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     /** Фоновый опрос тревог и курсов каждые пару минут, пока открыто приложение. */
     /**
      * Городские данные (тревога, погода, курсы, кино, укрытия) — пока приложение на экране:
-     * MainActivity запускает это в repeatOnLifecycle(STARTED), свёрнули — опрос останавливается.
+     * AppActivity запускает это в repeatOnLifecycle(STARTED), свёрнули — опрос останавливается.
      * Важно: процесс может жить и в фоне (служба датчика), и тогда опрос впустую тратил бы батарею.
      */
     suspend fun cityPollingLoop() {

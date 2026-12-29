@@ -402,7 +402,7 @@ class PowerSensorService : Service() {
             }
         )
         val open = PendingIntent.getActivity(
-            this, NOTIFICATION_ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            this, NOTIFICATION_ID, Intent(this, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val state = when (lastOn) {
@@ -521,6 +521,7 @@ class SensorWatchService : Service() {
             announceJob = scope.launch {
                 while (true) {
                     runCatching { Announcements.check(this@SensorWatchService, storage) }
+                    SeasonIcon.applyIfHidden(this@SensorWatchService) // сезон сменился — меняем и без запуска приложения
                     kotlinx.coroutines.delay(Announcements.POLL_MS)
                 }
             }
@@ -558,7 +559,7 @@ class SensorWatchService : Service() {
             }
         )
         val open = PendingIntent.getActivity(
-            this, NOTIFICATION_ID, Intent(this, MainActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            this, NOTIFICATION_ID, Intent(this, AppActivity::class.java).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val hide = PendingIntent.getActivity(

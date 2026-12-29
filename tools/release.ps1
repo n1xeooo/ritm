@@ -94,7 +94,7 @@ if ($emulator) {
     & $adb -s $emulator uninstall com.nixeo.ritm 2>&1 | Out-Null
     $installOut = & $adb -s $emulator install $apk 2>&1
     & $adb -s $emulator logcat -c 2>&1 | Out-Null
-    & $adb -s $emulator shell am start -n com.nixeo.ritm/.MainActivity 2>&1 | Out-Null
+    & $adb -s $emulator shell monkey -p com.nixeo.ritm -c android.intent.category.LAUNCHER 1 2>&1 | Out-Null
     Start-Sleep -Seconds 8
     $alive = & $adb -s $emulator shell pidof com.nixeo.ritm 2>&1
     $crash = (& $adb -s $emulator logcat -d -s AndroidRuntime:E 2>&1) -join "`n"

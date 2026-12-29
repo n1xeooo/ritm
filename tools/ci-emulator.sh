@@ -13,7 +13,7 @@ fail() { echo "::error::$1"; adb logcat -d > "$OUT/logcat.txt" 2>/dev/null; exit
 shot() { adb exec-out screencap -p > "$OUT/$1.png"; echo "снимок: $1"; }
 # Одинаковые снимки — значит экран закрыт окном или нажатия не попадают.
 same() { [ "$(md5sum "$OUT"/*.png | cut -d" " -f1 | sort -u | wc -l)" -lt "$(ls "$OUT"/*.png | wc -l)" ]; }
-start() { adb shell am start -W -n $PKG/.MainActivity > /dev/null; sleep "${1:-8}"; }
+start() { adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 > /dev/null 2>&1; sleep "${1:-8}"; }
 alive() {
   if adb logcat -d -s AndroidRuntime:E | grep -A25 'FATAL EXCEPTION'; then fail "Приложение упало ($1)"; fi
   [ -n "$(adb shell pidof $PKG | tr -d '\r')" ] || fail "Приложение не запущено ($1)"

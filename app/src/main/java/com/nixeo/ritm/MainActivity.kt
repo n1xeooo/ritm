@@ -90,7 +90,19 @@ import kotlinx.coroutines.launch
 /** Ключ быстрого действия в Intent (см. res/xml/shortcuts.xml). */
 const val EXTRA_SHORTCUT = "shortcut"
 
-class MainActivity : ComponentActivity() {
+/** Имя «MainActivity» занято псевдонимом с иконкой сезона — см. [SeasonIcon]. */
+class AppActivity : ComponentActivity() {
+    override fun onStart() {
+        super.onStart()
+        SeasonIcon.screenVisible = true
+    }
+
+    override fun onStop() {
+        super.onStop()
+        SeasonIcon.screenVisible = false
+        if (!isChangingConfigurations) SeasonIcon.applyIfHidden(this)
+    }
+
     /** Быстрое действие с иконки, когда приложение уже открыто. */
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
@@ -188,7 +200,7 @@ class MainActivity : ComponentActivity() {
             // Режим «Порядок плиток»: карточки текущей вкладки свёрнуты в плашки, их можно перетаскивать.
             var editingOrder by remember { mutableStateOf(false) }
             // Отчёт о прошлом падении (если был) — предложим отправить после застереження.
-            var pendingCrash by remember { mutableStateOf(CrashReport.pending(this@MainActivity)) }
+            var pendingCrash by remember { mutableStateOf(CrashReport.pending(this@AppActivity)) }
             // Полный график (бывшая вкладка «Світло») — отдельным экраном по кнопке на главной.
             // Открытый раздел настроек (null — меню разделов).
             var settingsSection by rememberSaveable { mutableStateOf<String?>(null) }

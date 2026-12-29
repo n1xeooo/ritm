@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Знак сезона внутри дуги; координаты 0…100, как в ic_launcher_foreground. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group
+        android:scaleX="0.45"
+        android:scaleY="0.45"
+        android:translateX="31.5"
+        android:translateY="31.5">
+        <group android:pivotX="50" android:pivotY="50" android:rotation="0">
+            <path android:pathData="M50,28.5V71.5M44,33L50,39L56,33M44,67L50,61L56,67" android:strokeWidth="4" android:strokeColor="#FFE0F2FE" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+        <group android:pivotX="50" android:pivotY="50" android:rotation="60">
+            <path android:pathData="M50,28.5V71.5M44,33L50,39L56,33M44,67L50,61L56,67" android:strokeWidth="4" android:strokeColor="#FFE0F2FE" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+        <group android:pivotX="50" android:pivotY="50" android:rotation="120">
+            <path android:pathData="M50,28.5V71.5M44,33L50,39L56,33M44,67L50,61L56,67" android:strokeWidth="4" android:strokeColor="#FFE0F2FE" android:strokeLineCap="round" android:strokeLineJoin="round" />
+        </group>
+
+    </group>
+</vector>
