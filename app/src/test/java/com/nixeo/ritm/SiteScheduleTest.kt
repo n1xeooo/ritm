@@ -79,6 +79,14 @@ class SiteScheduleTest {
     }
 
     @Test
+    fun sharedTableMayHoldLapkaData() {
+        val lapka = poe().replace("\"poe\"", "\"lapka\"")
+        assertTrue(PoeSchedule.fromSite(lapka, today, now) != null)
+        assertTrue(PoeSchedule.siteCopyIsLapka(lapka))
+        assertFalse(PoeSchedule.siteCopyIsLapka(poe()))
+    }
+
+    @Test
     fun oldOrMissingSharedTableIsIgnored() {
         assertNull(PoeSchedule.fromSite("""{"off":true}""", today, now))
         assertNull(PoeSchedule.fromSite(poe(iso = "2026-12-28"), today, now))

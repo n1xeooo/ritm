@@ -161,7 +161,7 @@ object ScheduleRepository {
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
                 lastSource = when {
-                    fromSite != null -> "сайт «Ритму», дані обленерго"
+                    fromSite != null -> if (PoeSchedule.siteCopyIsLapka(siteAnswer)) "сайт «Ритму», дані «Лапки»" else "сайт «Ритму», дані обленерго"
                     siteChosePoe -> "обленерго"
                     else -> "обленерго — сайт «Ритму» не відповів"
                 }

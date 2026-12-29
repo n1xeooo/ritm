@@ -135,6 +135,10 @@ object PoeSchedule {
         day(0, today)?.let { it to day(1, today.plusDays(1)) }
     }.getOrNull()
 
+    /** Когда облэнерго долго молчит, сервер кладёт в ту же копию график «Лапки» — подпись должна быть честной. */
+    internal fun siteCopyIsLapka(json: String): Boolean =
+        runCatching { JSONObject(json).optString("source") == "lapka" }.getOrDefault(false)
+
     /** Расписание очереди в том же виде, что у «Лапки» — дальше его обрабатывает общий код. */
     fun toSchedule(queue: String, today: Day, tomorrow: Day?, now: ZonedDateTime): LapkaQueueSchedule? {
         val halves = today.queues[queue] ?: return null
