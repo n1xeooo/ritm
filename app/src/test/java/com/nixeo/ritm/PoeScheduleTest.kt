@@ -94,4 +94,24 @@ class PoeScheduleTest {
         assertEquals("вимкнень немає до кінця завтра", analyzeContinuity(List(48) { SlotState.ON }, List(48) { SlotState.ON }, java.time.LocalTime.of(10, 0)).noOutageText(AppLanguage.UK))
         assertNull(analyzeContinuity(List(47) { SlotState.ON } + SlotState.OUT, null, java.time.LocalTime.of(10, 0)).noOutageText(AppLanguage.UK))
     }
+
+    @Test
+    fun cancelledDuringTheDayIsNotAnOutageFreeDay() {
+        val d = LocalDate.of(2026, 12, 27)
+        fun html(updated: String) = "На <b>27 грудня 2026 року</b> застосування графіка погодинного відключення не прогнозується.<div>Оновлено: $updated</div>"
+        assertTrue(PoeSchedule.cancelledDuring(html("27 грудня 2026 20:41"), d))
+        assertEquals(false, PoeSchedule.cancelledDuring(html("26 грудня 2026 20:05"), d))
+        assertEquals(false, PoeSchedule.cancelledDuring("<table>Оновлено: 27 грудня 2026 10:00</table>", d))
+    }
+
+    @Test
+    fun pastOutagesSurviveCancellation() {
+        val d = LocalDate.of(2026, 12, 27)
+        val on = PoeSchedule.toSchedule("4.2", PoeSchedule.Day(d, mapOf("4.2" to List(48) { false })), null, ZonedDateTime.of(2026, 12, 27, 21, 0, 0, 0, KYIV_ZONE))!!.today
+        val known = List(48) { if (it in 10..13 || it in 44..47) SlotState.OUT else SlotState.ON }
+        val kept = keepPastOutages(on, known, d, 42).halfHourSlots
+        assertEquals((10..13).toList(), kept.indices.filter { kept[it] == LapkaPowerState.OFF }) // будущее (44..47) отменено
+        assertEquals(on, keepPastOutages(on, null, d, 42))
+        assertEquals(on, keepPastOutages(on, known, d.plusDays(1), 42))
+    }
 }

@@ -168,7 +168,7 @@ fun WelcomeCard() {
             Text(date, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, style = shadow)
             Text(buildAnnotatedString {
                 append("$hello ")
-                withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append(lang.tr("Полтава", "Полтаво")) }
+                withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append(lang.tr("Полтава!", "Полтаво!")) }
             }, color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, style = shadow)
         }
         Text(

@@ -80,7 +80,8 @@ object PoeSchedule {
     /** Прошедший день для статистики: мимо кэша и диагностики. null — графика нет, исключение — сайт не ответил. */
     suspend fun archive(date: LocalDate): Day? = withContext(Dispatchers.IO) {
         val html = request(date)
-        if (isFor(html, date)) parse(html, date) else null
+        // «Не прогнозується», написанное уже в сам день, стёрло утренний график: сколько света не было, неизвестно.
+        if (isFor(html, date) && !cancelledDuring(html, date)) parse(html, date) else null
     }
 
     private val months = listOf("січня", "лютого", "березня", "квітня", "травня", "червня", "липня", "серпня", "вересня", "жовтня", "листопада", "грудня")
@@ -100,6 +101,15 @@ object PoeSchedule {
     }
 
     private val noOutagesRx = Regex("застосування графіка[^.]*не прогнозується", RegexOption.IGNORE_CASE)
+
+    private val updatedRx = Regex("Оновлено:\\s*" + statedRx.pattern)
+
+    /** Отключения отменили не накануне, а посреди дня [date] (по строке «Оновлено: 27 грудня 2026 20:41»). */
+    internal fun cancelledDuring(html: String, date: LocalDate): Boolean {
+        if (!noOutagesRx.containsMatchIn(html)) return false
+        val (d, m, y) = updatedRx.find(html)?.destructured ?: return true // не знаем когда — не выдумываем
+        return !LocalDate.of(y.toInt(), months.indexOf(m) + 1, d.toInt()).isBefore(date)
+    }
 
     /** Разбор таблицы; на странице она дважды (широкая и для телефона) — берём первые 48 ячеек очереди. */
     internal fun parse(html: String, date: LocalDate): Day? {

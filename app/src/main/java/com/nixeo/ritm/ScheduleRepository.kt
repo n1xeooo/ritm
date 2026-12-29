@@ -81,8 +81,11 @@ object ScheduleRepository {
             return SyncResult(realCurrent, friendlySyncError(e, strings.lang, saved = realCurrent.isNotEmpty()), false)
         }
 
-        val fetched = LapkaScheduleMapper.toScheduleVersions(load, realCurrent)
         val today = LocalDate.now(KYIV_ZONE)
+        val known = latestFor(realCurrent, queue, today)?.queues?.get(queue)
+        val fetched = LapkaScheduleMapper.toScheduleVersions(
+            load.copy(schedule = load.schedule.copy(today = keepPastOutages(load.schedule.today, known, today, currentSlotIndex(nowKyiv())))), realCurrent
+        )
         val merged = mergeVersions(fetched, realCurrent, today)
         storage.saveVersions(merged)
         storage.lastSyncAtMs = System.currentTimeMillis()
@@ -367,4 +370,18 @@ internal fun friendlySyncError(e: Throwable?, lang: AppLanguage, saved: Boolean 
             t("Сервер графиков не отвечает. Попробуем позже.", "Сервер графіків не відповідає. Спробуємо пізніше.", "The schedule server isn't responding. We'll try again later.", "Der Planserver antwortet nicht. Wir versuchen es später erneut.", "スケジュールサーバーが応答しません。後で再試行します。", "خادم الجداول لا يستجيب. سنحاول لاحقًا.", "שרת הלוחות לא מגיב. ננסה שוב מאוחר יותר.")
         else -> t("Не удалось обновить график. Попробуйте позже.", "Не вдалося оновити графік. Спробуйте пізніше.", "Couldn't update the schedule. Try again later.", "Plan konnte nicht aktualisiert werden. Später erneut versuchen.", "スケジュールを更新できませんでした。後でもう一度お試しください。", "تعذّر تحديث الجدول. حاول لاحقًا.", "לא הצלחנו לעדכן את הלו״ז. נסו שוב מאוחר יותר.")
     }
+}
+
+/**
+ * Отключения отменили посреди дня — источник отдаёт «свет все сутки» и стирает то, что уже было. Прошедшие
+ * отключения берём из сохранённого графика, иначе вечером день выглядел бы так, будто света не выключали.
+ */
+internal fun keepPastOutages(
+    day: com.nixeo.ritm.lapka.LapkaDaySchedule, known: List<SlotState>?, today: LocalDate, nowSlot: Int
+): com.nixeo.ritm.lapka.LapkaDaySchedule {
+    val on = com.nixeo.ritm.lapka.LapkaPowerState.ON
+    if (known == null || day.dateIso != today.toString() || day.halfHourSlots.any { it != on }) return day
+    return day.copy(halfHourSlots = day.halfHourSlots.mapIndexed { i, s ->
+        if (i < nowSlot && known.getOrNull(i) == SlotState.OUT) com.nixeo.ritm.lapka.LapkaPowerState.OFF else s
+    })
 }

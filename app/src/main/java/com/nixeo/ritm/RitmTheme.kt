@@ -23,6 +23,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
@@ -196,9 +197,15 @@ fun GlassCard(
     )
 }
 
-/** Логотип «Кольцо ритма». */
+/** Логотип «Кольцо ритма» со знаком времени года внутри — как на иконке приложения. */
 @Composable
 fun OrbitArcLogo(accent: Color, modifier: Modifier = Modifier) {
+    val season = seasonIndex(java.time.LocalDate.now(KYIV_ZONE).monthValue)
+    val sign = androidx.compose.ui.res.painterResource(
+        intArrayOf(R.drawable.ic_season_winter, R.drawable.ic_season_spring, R.drawable.ic_season_summer, R.drawable.ic_season_autumn)[season]
+    )
+    // Белая снежинка на светлом фоне не видна — красим её в цвет дуги.
+    val tint = if (season == 0 && LocalRitmColors.current.light) androidx.compose.ui.graphics.ColorFilter.tint(accent) else null
     Canvas(modifier = modifier) {
         val sw = size.minDimension * 0.145f
         drawCircle(
@@ -218,6 +225,11 @@ fun OrbitArcLogo(accent: Color, modifier: Modifier = Modifier) {
         val orbCenter = Offset(size.width * 0.82f, size.height * 0.24f)
         drawCircle(color = Color(0x44FBBF24), radius = sw * 1.05f, center = orbCenter)
         drawCircle(color = Color(0xFFFBBF24), radius = sw * 0.62f, center = orbCenter)
+        // Знак нарисован для иконки 108×108, где логотип занимает 45 единиц по центру.
+        val full = size * (108f / 45f)
+        translate((size.width - full.width) / 2f, (size.height - full.height) / 2f) {
+            with(sign) { draw(full, colorFilter = tint) }
+        }
     }
 }
 
