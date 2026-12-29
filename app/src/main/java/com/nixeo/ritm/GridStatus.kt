@@ -71,11 +71,16 @@ object GridStatus {
         "на півдні", "півдня україни", "на сході", "сходу україни", "на півночі", "на заході", "прифронтов"
     )
 
-    /** Итог по свежим сообщениям про Полтавщину (за последние 32 часа): самое тревожное из них. */
+    /**
+     * Итог по свежим сообщениям про Полтавщину (за последние 32 часа): самое тревожное из них.
+     * Аварийные — только пока действуют ([emergencyNow]): утренние не должны висеть красным, когда уже вернулись графики.
+     */
     fun level(posts: List<GridPost>, nowMs: Long = System.currentTimeMillis()): GridLevel {
         val recent = recentOnly(posts, nowMs)
         if (recent.isEmpty()) return GridLevel.UNKNOWN
-        return recent.map { levelOf(it.text) }.maxBy { it.ordinal }
+        val levels = recent.map { levelOf(it.text) }
+        if (emergencyNow(recent, nowMs)) return GridLevel.EMERGENCY
+        return levels.filter { it != GridLevel.EMERGENCY }.maxByOrNull { it.ordinal } ?: GridLevel.UNKNOWN
     }
 
     fun levelOf(text: String): GridLevel {

@@ -49,4 +49,13 @@ class GridEmergencyTest {
         val posts = listOf(post("На Полтавщині аварійні відключення.", 3.0), post("У Києві діють аварійні відключення.", 1.0))
         assertTrue(GridStatus.emergencyNow(posts, now))
     }
+
+    @Test
+    fun cardShowsEmergencyOnlyWhileItLasts() {
+        val morning = post("У Полтавській області аварійні відключення.", 10.0)
+        org.junit.Assert.assertEquals(GridLevel.EMERGENCY, GridStatus.level(listOf(morning), now))
+        org.junit.Assert.assertEquals(GridLevel.SCHEDULES, GridStatus.level(listOf(morning, post(kyivOnly, 1.0)), now))
+        // Давнее аварийное без продолжения: уже не утверждаем, что оно действует.
+        org.junit.Assert.assertEquals(GridLevel.UNKNOWN, GridStatus.level(listOf(post("У Полтавській області аварійні відключення.", 20.0)), now))
+    }
 }
