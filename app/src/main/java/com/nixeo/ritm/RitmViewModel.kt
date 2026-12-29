@@ -10,7 +10,6 @@ import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import com.nixeo.ritm.gps.GpsLiveApi
 import com.nixeo.ritm.gps.GpsRealtimeRepository
-import com.nixeo.ritm.lapka.LapkaApiKeyStore
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
@@ -493,23 +492,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         runSync()
     }
 
-    fun saveCustomApiKey(rawKey: String): String? {
-        return try {
-            LapkaApiKeyStore(getApplication()).saveApiKey(rawKey)
-            demoMode = false
-            storage.demoMode = false
-            runSync()
-            null
-        } catch (e: Exception) {
-            e.message ?: "Ошибка сохранения ключа"
-        }
-    }
-
-    fun clearCustomApiKey() {
-        LapkaApiKeyStore(getApplication()).clearApiKey()
-        syncMessage = null
-    }
-
     fun clearScheduleCache() {
         storage.clearVersions()
         versions = emptyList()
@@ -983,8 +965,6 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         reports = UserReports.add(storage, PowerReport(System.currentTimeMillis(), queue, state, kind, delta))
     }
 
-    fun hasAnyApiKey(): Boolean = ScheduleRepository.resolveApiKey(getApplication()).isNotBlank()
-    fun hasBuiltInApiKey(): Boolean = ScheduleRepository.hasBuiltInApiKey()
 
     fun shareCurrentDay(dateLabel: String, slots: List<SlotState>, isEmergency: Boolean): String {
         val strings = stringsFor(language)

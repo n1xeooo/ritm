@@ -262,7 +262,6 @@ class MainActivity : ComponentActivity() {
                     OnboardingOverlay(
                         initialQueue = vm.queue,
                         initialLanguage = vm.language,
-                        hasApiKey = vm.hasAnyApiKey(),
                         onLanguageChange = vm::setAppLanguage,
                         onComplete = { chosenQueue, placeLabel, prefs, useDemo, powerReports ->
                             vm.completeOnboarding(chosenQueue, placeLabel, prefs, useDemo, powerReports)
@@ -393,8 +392,6 @@ class MainActivity : ComponentActivity() {
                                     onOpenQueuePicker = { showQueueSheet = true },
                                     onAddPlace = { showAddPlace = true },
                                     onSyncAllPlaces = vm::syncAllPlaces,
-                                    onEnableDemo = { vm.setDemoEnabled(true) },
-                                    showDemoOffer = !vm.hasAnyApiKey(),
                                     batteryHint = vm.batteryHint,
                                     onFixBattery = { BatteryOptimization.openSettings(context) },
                                     onDismissBattery = vm::dismissBatteryHint,

@@ -1,6 +1,6 @@
 import java.util.Properties
 
-// Секреты берутся из local.properties (файл в .gitignore), а не из исходников.
+// Местные настройки сборки (файл в .gitignore).
 val localProps = Properties().apply {
     val f = rootProject.file("local.properties")
     if (f.exists()) f.inputStream().use { load(it) }
@@ -46,7 +46,6 @@ android {
         // поэтому он всегда растёт вместе с версией и Android ставит обновление поверх.
         versionName = appVersionNameNumeric
         versionCode = appVersionCode
-        buildConfigField("String", "LAPKA_API_KEY", "\"${localProps.getProperty("lapka.api.key", "")}\"")
         // Репозиторий GitHub, в релизах которого приложение ищет обновления. Пусто — проверка выключена.
         buildConfigField("String", "UPDATE_REPO", "\"${localProps.getProperty("ritm.update.repo", "n1xeooo/ritm")}\"")
 

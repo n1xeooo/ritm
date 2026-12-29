@@ -21,6 +21,8 @@ enum class GridLevel { UNKNOWN, OK, SCHEDULES, ATTACK, EMERGENCY }
 object GridStatus {
     const val CHANNEL_URL = "https://t.me/Ukrenergo"
     private const val PREVIEW_URL = "https://t.me/s/Ukrenergo"
+    /** Та же страница через сайт «Ритма»: он скачивает её один раз на всех. */
+    private const val SHARED_URL = "https://ritm-poltava.pages.dev/api/grid"
     private const val CACHE_KEY = "grid_posts"
     private const val MAX_POSTS = 10
     /** Показываем сообщения не старше 32 часов: вчерашний вечер и сегодня, без «кучи суток». */
@@ -114,9 +116,13 @@ object GridStatus {
     fun mentionsPoltava(text: String): Boolean = "полтав" in text.lowercase()
 
     suspend fun fetch(): List<GridPost>? = withContext(Dispatchers.IO) {
-        runCatching { httpRequest(PREVIEW_URL, accept = "text/html", readTimeoutMs = 12_000) }
-            .getOrNull()?.let { html -> parse(html).takeIf { it.isNotEmpty() }?.let { relevantOnly(it) } }
+        // Сайт не ответил — берём сам канал.
+        load(SHARED_URL) ?: load(PREVIEW_URL)
     }
+
+    private fun load(url: String): List<GridPost>? =
+        runCatching { httpRequest(url, accept = "text/html", readTimeoutMs = 12_000)?.let(::parse) }
+            .getOrNull()?.takeIf { it.isNotEmpty() }?.let { relevantOnly(it) }
 
     fun cached(storage: RitmStorage): List<GridPost> = runCatching {
         val arr = JSONArray(storage.prefs.getString(CACHE_KEY, "[]"))

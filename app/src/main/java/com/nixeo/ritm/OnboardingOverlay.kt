@@ -68,7 +68,6 @@ private const val ONBOARDING_STEPS = GUIDE_PAGES + 3
 fun OnboardingOverlay(
     initialQueue: String,
     initialLanguage: AppLanguage,
-    hasApiKey: Boolean,
     onLanguageChange: (AppLanguage) -> Unit,
     onComplete: (queue: String, placeLabel: String, prefs: NotifyPrefs, demoMode: Boolean, powerReports: Boolean) -> Unit
 ) {
@@ -343,7 +342,7 @@ fun OnboardingOverlay(
                         if (step < ONBOARDING_STEPS - 1) {
                             step += 1
                         } else {
-                            finish(demo = !hasApiKey)
+                            finish(demo = false)
                         }
                     },
                     modifier = Modifier
@@ -359,7 +358,7 @@ fun OnboardingOverlay(
                             0 -> lang.tr("Посмотреть, что умеет", "Подивитися, що вміє")
                             GUIDE_PAGES -> lang.tr("К настройке", "До налаштування")
                             in 1 until ONBOARDING_STEPS - 1 -> lang.tr("Далее", "Далі")
-                            else -> if (hasApiKey) t("Готово", "Готово", "Done", "Fertig", "完了", "تم", "סיום") else strings.onboardingDemoStart
+                            else -> t("Готово", "Готово", "Done", "Fertig", "完了", "تم", "סיום")
                         },
                         fontSize = 16.sp,
                         fontWeight = FontWeight.Bold

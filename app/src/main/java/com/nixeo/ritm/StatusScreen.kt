@@ -92,9 +92,7 @@ fun StatusScreen(
     /** «+» у полосы мест: новое место, основная очередь не меняется. */
     onAddPlace: () -> Unit = onOpenQueuePicker,
     onSyncAllPlaces: () -> Unit,
-    onEnableDemo: () -> Unit,
     /** Кнопка «Включить демо» — только в сборке без ключа графиков, обычным пользователям она не нужна. */
-    showDemoOffer: Boolean = false,
     onShare: (dateLabel: String, slots: List<SlotState>, isEmergency: Boolean) -> Unit,
     /** Подсказка «разрешите работу в фоне», пока Android ограничивает приложение. */
     batteryHint: Boolean = false,
@@ -234,15 +232,6 @@ fun StatusScreen(
                                 selected = false,
                                 onClick = onOpenQueuePicker,
                                 modifier = Modifier.weight(1f)
-                            )
-                        }
-                        if (!demoMode && showDemoOffer) {
-                            Spacer(Modifier.height(8.dp))
-                            Chip(
-                                text = strings.enableDemoBtn,
-                                selected = false,
-                                onClick = onEnableDemo,
-                                modifier = Modifier.fillMaxWidth()
                             )
                         }
                     }

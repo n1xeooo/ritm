@@ -2,7 +2,6 @@ package com.nixeo.ritm
 
 import android.content.Context
 import com.nixeo.ritm.lapka.LapkaApi
-import com.nixeo.ritm.lapka.LapkaApiKeyStore
 import com.nixeo.ritm.lapka.LapkaLoadResult
 import com.nixeo.ritm.lapka.LapkaScheduleMapper
 import com.nixeo.ritm.lapka.LapkaScheduleRepository
@@ -25,15 +24,6 @@ object ScheduleRepository {
     private const val MAX_HISTORY = 250
     private const val RETENTION_DAYS = 14L
 
-    fun resolveApiKey(context: Context): String {
-        val buildKey = BuildConfig.LAPKA_API_KEY.trim()
-        if (buildKey.isNotBlank()) return buildKey
-        return runCatching { LapkaApiKeyStore(context).getApiKey()?.trim().orEmpty() }
-            .getOrDefault("")
-    }
-
-    fun hasBuiltInApiKey(): Boolean = BuildConfig.LAPKA_API_KEY.isNotBlank()
-
     /**
      * Синхронизация целиком в фоновом потоке: разбор и сохранение истории графиков (JSON до 250
      * версий), сравнение версий и уведомления не должны тормозить интерфейс.
@@ -42,7 +32,7 @@ object ScheduleRepository {
         context: Context,
         storage: RitmStorage,
         queueOverride: String? = null,
-        /** Ручное обновление: спросить «Лапку» сразу, мимо минутного кэша. */
+        /** Ручное обновление: спросить сайт сразу, мимо минутного кэша. */
         force: Boolean = false
     ): SyncResult = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
         syncOnIo(context, storage, queueOverride, force)
@@ -84,9 +74,7 @@ object ScheduleRepository {
             ) else v
         }
         if (realCurrent != current) storage.saveVersions(realCurrent)
-        // Без ключа «Лапки» работаем только с сайтом облэнерго.
-        val key = resolveApiKey(context)
-        val repo = key.takeIf { it.isNotBlank() }?.let { LapkaScheduleRepository(context, LapkaApi(apiKeyProvider = { it })) }
+        val repo = LapkaScheduleRepository(context, LapkaApi())
         val load = try {
             loadSchedule(repo, storage, queue, isMain = queue == storage.selectedQueue, force = force)
         } catch (e: Exception) {
@@ -143,16 +131,16 @@ object ScheduleRepository {
      *    проверка не чаще раза в [GRID_CHECK_MS].
      */
     private suspend fun loadSchedule(
-        repo: LapkaScheduleRepository?, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
+        repo: LapkaScheduleRepository, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
     ): LapkaLoadResult {
         val now = java.time.ZonedDateTime.now(KYIV_ZONE)
         val today = now.toLocalDate()
         val nowMs = System.currentTimeMillis()
 
-        // «Лапка» — главный источник: она — не чаще раза в минуту (лимит ключей),
+        // «Лапка» — главный источник: её общую копию с сайта «Ритма» — не чаще раза в минуту,
         // «потянуть вниз» — сразу; не ответила — сайт облэнерго.
         var staleLapka: LapkaLoadResult? = null
-        if (storage.scheduleSource == RitmStorage.SOURCE_LAPKA && repo != null) {
+        if (storage.scheduleSource == RitmStorage.SOURCE_LAPKA) {
             val cached = repo.getCached(queue)
             if (!force && cached != null && cached.schedule.today.dateIso == today.toString() &&
                 nowMs - cached.lastCheckedAtMs < LAPKA_MIN_MS
@@ -184,8 +172,8 @@ object ScheduleRepository {
             }
         }
         // Сайт облэнерго не ответил — запасной источник «Лапка», затем последний сохранённый график.
-        val cached = repo?.getCached(queue)
-        val lapka = if (repo != null && storage.scheduleSource != RitmStorage.SOURCE_LAPKA) runCatching { repo.refresh(queue) }.getOrNull() else null
+        val cached = repo.getCached(queue)
+        val lapka = if (storage.scheduleSource != RitmStorage.SOURCE_LAPKA) runCatching { repo.refresh(queue) }.getOrNull() else null
         val why = PoeSchedule.lastError ?: "немає графіка"
         lastSource = if (lapka != null) "«Лапка» — сайт обленерго: $why" else "збережений — сайт обленерго: $why"
         return lapka ?: staleLapka ?: cached ?: throw IllegalStateException("Сайт обленерго не відповів, а збереженого графіка немає")
@@ -367,12 +355,6 @@ internal fun friendlySyncError(e: Throwable?, lang: AppLanguage): String {
             t("Нет интернета. Показываю сохранённый график.", "Немає інтернету. Показую збережений графік.", "No internet. Showing the saved schedule.", "Kein Internet. Gespeicherter Plan wird angezeigt.", "インターネットに接続されていません。保存済みのスケジュールを表示しています。", "لا يوجد إنترنت. يُعرض الجدول المحفوظ.", "אין אינטרנט. מוצג הלו״ז השמור.")
         is java.net.SocketTimeoutException ->
             t("Сервер графиков не отвечает. Попробуем позже.", "Сервер графіків не відповідає. Спробуємо пізніше.", "The schedule server isn't responding. We'll try again later.", "Der Planserver antwortet nicht. Wir versuchen es später erneut.", "スケジュールサーバーが応答しません。後で再試行します。", "خادم الجداول لا يستجيب. سنحاول لاحقًا.", "שרת הלוחות לא מגיב. ננסה שוב מאוחר יותר.")
-        is com.nixeo.ritm.lapka.LapkaApiException -> when (e.httpCode) {
-            429 -> t("Слишком много запросов. Попробуйте через минуту.", "Забагато запитів. Спробуйте за хвилину.", "Too many requests. Try again in a minute.", "Zu viele Anfragen. Versuche es in einer Minute erneut.", "リクエストが多すぎます。1分後にお試しください。", "طلبات كثيرة جدًا. حاول بعد دقيقة.", "יותר מדי בקשות. נסו שוב בעוד דקה.")
-            in 500..599 -> t("Сервер графиков временно недоступен.", "Сервер графіків тимчасово недоступний.", "The schedule server is temporarily unavailable.", "Der Planserver ist vorübergehend nicht erreichbar.", "スケジュールサーバーは一時的に利用できません。", "خادم الجداول غير متاح مؤقتًا.", "שרת הלוחות אינו זמין זמנית.")
-            401, 403 -> t("Сервис графиков не принял API-ключ. Проверьте ключ в настройках.", "Сервіс графіків не прийняв API-ключ. Перевірте ключ у налаштуваннях.", "The schedule service rejected the API key. Check the key in settings.", "Der Plandienst hat den API-Schlüssel abgelehnt. Prüfe den Schlüssel in den Einstellungen.", "スケジュールサービスがAPIキーを拒否しました。設定でキーを確認してください。", "رفضت خدمة الجداول مفتاح API. تحقق من المفتاح في الإعدادات.", "שירות הלוחות דחה את מפתח ה‑API. בדקו את המפתח בהגדרות.")
-            else -> t("Не удалось обновить график. Попробуйте позже.", "Не вдалося оновити графік. Спробуйте пізніше.", "Couldn't update the schedule. Try again later.", "Plan konnte nicht aktualisiert werden. Später erneut versuchen.", "スケジュールを更新できませんでした。後でもう一度お試しください。", "تعذّر تحديث الجدول. حاول لاحقًا.", "לא הצלחנו לעדכן את הלו״ז. נסו שוב מאוחר יותר.")
-        }
         else -> t("Не удалось обновить график. Попробуйте позже.", "Не вдалося оновити графік. Спробуйте пізніше.", "Couldn't update the schedule. Try again later.", "Plan konnte nicht aktualisiert werden. Später erneut versuchen.", "スケジュールを更新できませんでした。後でもう一度お試しください。", "تعذّر تحديث الجدول. حاول لاحقًا.", "לא הצלחנו לעדכן את הלו״ז. נסו שוב מאוחר יותר.")
     }
 }

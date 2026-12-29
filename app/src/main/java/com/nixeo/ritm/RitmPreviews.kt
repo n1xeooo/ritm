@@ -77,7 +77,6 @@ fun StatusScreenAmoledPreview() {
                 onSelectQueue = {},
                 onOpenQueuePicker = {},
                 onSyncAllPlaces = {},
-                onEnableDemo = {},
                 onShare = { _, _, _ -> }
             )
         }
@@ -113,7 +112,6 @@ fun OnboardingPreview() {
         OnboardingOverlay(
             initialQueue = "4.2",
             initialLanguage = AppLanguage.RU,
-            hasApiKey = true,
             onLanguageChange = {},
             onComplete = { _, _, _, _, _ -> }
         )

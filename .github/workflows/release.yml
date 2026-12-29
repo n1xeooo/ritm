@@ -57,17 +57,15 @@ jobs:
         env:
           KEYSTORE: ${{ secrets.KEYSTORE_BASE64 }}
           PROPS: ${{ secrets.KEYSTORE_PROPERTIES_BASE64 }}
-          LAPKA: ${{ secrets.LAPKA_API_KEY }}
         run: |
-          if [ -z "$KEYSTORE" ] || [ -z "$PROPS" ] || [ -z "$LAPKA" ]; then
+          if [ -z "$KEYSTORE" ] || [ -z "$PROPS" ]; then
             echo "::error::Немає секретів: один раз запустіть tools/upload-secrets.ps1 на комп'ютері"; exit 1
           fi
-          trap 'rm -f ci-release.jks keystore.properties local.properties' EXIT
+          trap 'rm -f ci-release.jks keystore.properties' EXIT
           base64 -d <<< "$KEYSTORE" > ci-release.jks
           base64 -d <<< "$PROPS" > keystore.properties
           # Пізніший рядок перекриває шлях з комп'ютера автора.
           printf '\nstoreFile=ci-release.jks\n' >> keystore.properties
-          printf 'lapka.api.key=%s\n' "$LAPKA" > local.properties
           ./gradlew assembleRelease --no-configuration-cache --console=plain
           mkdir -p build/release
           cp app/build/outputs/apk/release/app-release.apk "build/release/ritm-$VERSION.apk"

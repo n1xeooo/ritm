@@ -89,8 +89,6 @@ fun SettingsScreen(
 
     val notifAllowed = RitmNotifications.areNotificationsEnabled(context)
     val exactAllowed = RitmReminderScheduler.canScheduleExactAlarms(context)
-    var apiKeyInput by remember { mutableStateOf("") }
-    var keyError by remember { mutableStateOf<String?>(null) }
     // Служебный раздел открывается пятью нажатиями на номер версии.
     var versionTaps by rememberSaveable { mutableStateOf(0) }
     var showDisclaimer by rememberSaveable { mutableStateOf(false) }
@@ -752,52 +750,6 @@ fun SettingsScreen(
                         vm::setAlertTest
                     )
                     SettingSwitch(RitmIcon.STAR, strings.settingsDemoMode, strings.settingsDemoModeDesc, vm.demoMode, vm::setDemoEnabled)
-
-                    if (!vm.hasBuiltInApiKey()) {
-                        Spacer(Modifier.height(12.dp))
-                        Text(strings.settingsApiKeyTitle, color = c.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
-                        Spacer(Modifier.height(6.dp))
-                        OutlinedTextField(
-                            value = apiKeyInput,
-                            onValueChange = {
-                                apiKeyInput = it
-                                keyError = null
-                            },
-                            placeholder = { Text(strings.settingsApiKeyPlaceholder) },
-                            singleLine = true,
-                            modifier = Modifier.fillMaxWidth(),
-                            colors = OutlinedTextFieldDefaults.colors(
-                                focusedBorderColor = c.accent,
-                                unfocusedBorderColor = c.textSecondary.copy(alpha = 0.4f),
-                                focusedTextColor = c.textPrimary,
-                                unfocusedTextColor = c.textPrimary
-                            )
-                        )
-                        if (keyError != null) {
-                            Spacer(Modifier.height(4.dp))
-                            Text(keyError!!, color = c.danger, fontSize = 13.sp)
-                        }
-                        Spacer(Modifier.height(8.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip(
-                                text = strings.settingsSaveKey,
-                                selected = true,
-                                onClick = {
-                                    keyError = vm.saveCustomApiKey(apiKeyInput)
-                                    if (keyError == null) apiKeyInput = ""
-                                },
-                                modifier = Modifier.weight(1f)
-                            )
-                            if (vm.hasAnyApiKey()) {
-                                Chip(
-                                    text = strings.delete,
-                                    selected = false,
-                                    onClick = { vm.clearCustomApiKey() },
-                                    modifier = Modifier.weight(1f)
-                                )
-                            }
-                        }
-                    }
 
                     Spacer(Modifier.height(12.dp))
                     Chip(
