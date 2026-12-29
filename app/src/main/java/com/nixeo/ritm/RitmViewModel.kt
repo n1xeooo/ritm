@@ -378,7 +378,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
     var alertSound by mutableStateOf(AlertSound.of(storage.alertSound))
         private set
 
-    /** Служба «Ритм на связи» теперь работает всегда — с ней график в фоне обновляется раз в минуты. */
+    /** Служба «Ритм на связи» теперь работает всегда — с ней график в фоне обновляется раз в минуту. */
     val liveService: Boolean
         get() = true
 

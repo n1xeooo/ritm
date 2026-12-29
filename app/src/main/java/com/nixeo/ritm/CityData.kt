@@ -61,7 +61,9 @@ internal fun httpRequest(
     form: String? = null,
     accept: String = "application/json",
     readTimeoutMs: Int = 15_000,
-    headers: Map<String, String> = emptyMap()
+    headers: Map<String, String> = emptyMap(),
+    /** Время по часам сервера (мс), если он его сообщил: часы телефона могут врать. */
+    onServerTime: (Long) -> Unit = {}
 ): String? {
     val conn = (URL(url).openConnection() as HttpURLConnection).apply {
         connectTimeout = 8_000
@@ -82,6 +84,7 @@ internal fun httpRequest(
         if (conn.responseCode !in 200..299) {
             null
         } else {
+            conn.date.takeIf { it > 0 }?.let(onServerTime)
             conn.inputStream.bufferedReader(Charsets.UTF_8).use { it.readText() }
         }
     } finally {

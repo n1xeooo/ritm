@@ -79,7 +79,12 @@ object AlertsWatch {
         if (storage.lastAlertActive) null else AlertState.NONE.copy(text = lang.tr("нет данных", "немає даних"))
 
     private suspend fun fetch(lang: AppLanguage): AlertState? = withContext(Dispatchers.IO) {
-        fun ask(url: String) = runCatching { httpRequest(url, readTimeoutMs = 8_000) }.getOrNull()?.let { UkraineAlarm.parse(it, lang) }
+        fun ask(url: String): AlertState? {
+            // Свежесть ответа — по часам сервера: спешат часы телефона — и тревоги пропали бы совсем.
+            var now = java.time.Instant.now()
+            val body = runCatching { httpRequest(url, readTimeoutMs = 8_000) { now = java.time.Instant.ofEpochMilli(it) } }.getOrNull()
+            return body?.let { UkraineAlarm.parse(it, lang, now) }
+        }
         ask(UkraineAlarm.URL) ?: ask(UkraineAlarm.RESERVE) ?: UkraineAlarm.askDirectly(lang)
     }
 }
