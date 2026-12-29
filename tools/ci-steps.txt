@@ -3,13 +3,13 @@
 shot:1-golovna
 tap:340,2225
 sleep:4000
-shot:2-novyny
+shot:2-ciny
 tap:540,2225
 sleep:4000
-shot:3-ciny
+shot:3-svitlo
 tap:740,2225
 sleep:3000
-shot:4-svitlo
+shot:4-novyny
 tap:940,2225
 sleep:3000
 shot:5-shche

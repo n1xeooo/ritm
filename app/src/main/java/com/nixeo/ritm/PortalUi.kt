@@ -70,7 +70,8 @@ object Tabs {
     const val NEWS = 3
     const val PRICES = 4
     const val LIGHT = 5
-    val order = listOf(HOME, NEWS, PRICES, LIGHT, MORE)
+    /** Слева направо; «Світло» — в центре (решение автора). */
+    val order = listOf(HOME, PRICES, LIGHT, NEWS, MORE)
     /** Место на экране слева направо: по нему выбирается сторона анимации. */
     fun place(tab: Int): Int = order.indexOf(tab).let { if (it < 0) order.size else it }
 

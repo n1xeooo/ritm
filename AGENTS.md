@@ -13,7 +13,7 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 - Тесты и debug-сборка: `.\gradlew.bat testDebugUnitTest assembleDebug --console=plain -q`
 - adb: `$env:LOCALAPPDATA\Android\Sdk\platform-tools\adb.exe`, эмулятор `Medium_Phone_API_37.0`.
 - Проход по экранам эмулятора: `tools\emu-walk.ps1 "start;tap:x,y;sleep:ms;shot:имя;back;swipe"` (снимки в `build\emu`),
-  склейка снимков: `tools\emu-sheet.ps1 -Out all -Names a,b`. Вкладки внизу (y=2225): Головна 145, Новини 340, Ціни 540, Світло 740, Ще 940.
+  склейка снимков: `tools\emu-sheet.ps1 -Out all -Names a,b`. Вкладки внизу (y=2225): Головна 145, Ціни 340, Світло 540, Новини 740, Ще 940.
 - Release-сборка подписана другим ключом, чем debug: чтобы поставить debug поверх release (и наоборот) — сначала `adb uninstall com.nixeo.ritm`.
 - R8 включён (`optimization { enable = true }`), правила для рефлексии — `app/src/main/keepRules/rules.keep`.
   Сжатый код может падать там, где debug работает: перед выпуском проверяйте экраны на **release**-сборке.
