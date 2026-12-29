@@ -1,8 +1,8 @@
 package com.nixeo.ritm
 
-import com.nixeo.ritm.lapka.LapkaApi
-import com.nixeo.ritm.lapka.LapkaPowerState
-import com.nixeo.ritm.lapka.LapkaQueueSchedule
+import com.nixeo.ritm.schedule.SiteScheduleApi
+import com.nixeo.ritm.schedule.PowerState
+import com.nixeo.ritm.schedule.QueueSchedule
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
@@ -24,17 +24,17 @@ class SiteScheduleTest {
             {"id":"4.2","todaySlots":${slots(day)},"todayIntervals":[{"start":"08:30","end":"11:30","durationMinutes":180}],
              "todayOffMinutes":180,"tomorrowSlots":$tomorrow,"tomorrowIntervals":null,"tomorrowOffMinutes":null}]}]}"""
 
-    private fun parse(region: String, today: String = "2026-12-29") = LapkaQueueSchedule.fromJson(LapkaApi.queueJson(region, "4.2", today))
+    private fun parse(region: String, today: String = "2026-12-29") = QueueSchedule.fromJson(SiteScheduleApi.queueJson(region, "4.2", today))
 
     @Test
     fun takesTheRightQueueAndOperator() {
         val s = parse(region())
         assertEquals("4.2", s.queueId)
-        assertEquals(LapkaApi.DEFAULT_REGION_SLUG, s.regionSlug)
+        assertEquals(SiteScheduleApi.DEFAULT_REGION_SLUG, s.regionSlug)
         assertEquals("АТ «Полтаваобленерго»", s.operatorName)
         assertEquals("2026-12-29", s.today.dateIso)
-        assertEquals(6, s.today.halfHourSlots.count { it == LapkaPowerState.OFF })
-        assertEquals(LapkaPowerState.OFF, s.today.halfHourSlots[17]) // 08:30
+        assertEquals(6, s.today.halfHourSlots.count { it == PowerState.OFF })
+        assertEquals(PowerState.OFF, s.today.halfHourSlots[17]) // 08:30
         assertEquals("08:30", s.today.intervals.single().start)
         assertNull(s.tomorrow)
         assertFalse(s.isEmergency)
@@ -50,14 +50,14 @@ class SiteScheduleTest {
     @Test
     fun yesterdaysCopyAndUnknownQueueAreRejected() {
         assertTrue(runCatching { parse(region(), today = "2026-12-30") }.isFailure)
-        assertTrue(runCatching { LapkaApi.queueJson(region(), "9.9", "2026-12-29") }.isFailure)
-        assertTrue(runCatching { LapkaApi.queueJson("Джерело відповіло 502", "4.2", "2026-12-29") }.isFailure)
+        assertTrue(runCatching { SiteScheduleApi.queueJson(region(), "9.9", "2026-12-29") }.isFailure)
+        assertTrue(runCatching { SiteScheduleApi.queueJson("Джерело відповіло 502", "4.2", "2026-12-29") }.isFailure)
     }
 
     @Test
     fun siteMayPreferOblenergo() {
-        val e = runCatching { LapkaApi.queueJson("""{"off":true}""", "4.2", "2026-12-29") }.exceptionOrNull()
-        assertTrue(e is com.nixeo.ritm.lapka.SiteUsesOblenergoException)
+        val e = runCatching { SiteScheduleApi.queueJson("""{"off":true}""", "4.2", "2026-12-29") }.exceptionOrNull()
+        assertTrue(e is com.nixeo.ritm.schedule.SiteUsesOblenergoException)
     }
 
     private val row = "0".repeat(17) + "111111" + "0".repeat(25)
@@ -74,16 +74,16 @@ class SiteScheduleTest {
         val s = PoeSchedule.toSchedule("4.2", a, b, now.atZone(KYIV_ZONE))!!
         assertEquals("08:30", s.today.intervals.single().start)
         assertEquals("11:30", s.today.intervals.single().end)
-        assertTrue(s.tomorrow!!.halfHourSlots.all { it == LapkaPowerState.OFF })
+        assertTrue(s.tomorrow!!.halfHourSlots.all { it == PowerState.OFF })
         assertNull(PoeSchedule.fromSite(poe(), today, now)!!.second)
     }
 
     @Test
-    fun sharedTableMayHoldLapkaData() {
-        val lapka = poe().replace("\"poe\"", "\"lapka\"")
-        assertTrue(PoeSchedule.fromSite(lapka, today, now) != null)
-        assertTrue(PoeSchedule.siteCopyIsLapka(lapka))
-        assertFalse(PoeSchedule.siteCopyIsLapka(poe()))
+    fun sharedTableMayHoldReserveData() {
+        val reserve = poe().replace("\"poe\"", "\"other\"")
+        assertTrue(PoeSchedule.fromSite(reserve, today, now) != null)
+        assertTrue(PoeSchedule.siteCopyIsReserve(reserve))
+        assertFalse(PoeSchedule.siteCopyIsReserve(poe()))
     }
 
     @Test

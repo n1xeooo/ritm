@@ -1,6 +1,6 @@
-package com.nixeo.ritm.lapka
+package com.nixeo.ritm.schedule
 
-import com.nixeo.ritm.LAPKA_SOURCE_NAME
+import com.nixeo.ritm.SCHEDULE_SOURCE_NAME
 import com.nixeo.ritm.ScheduleVersion
 import com.nixeo.ritm.SlotState
 import java.text.SimpleDateFormat
@@ -15,7 +15,7 @@ import java.time.format.DateTimeFormatter
 import java.util.Locale
 import java.util.TimeZone
 
-object LapkaScheduleMapper {
+object ScheduleMapper {
 
     private val kyivZone: ZoneId = ZoneId.of("Europe/Kyiv")
     private val timeFormatter: DateTimeFormatter = DateTimeFormatter.ofPattern("HH:mm", Locale.US)
@@ -44,7 +44,7 @@ object LapkaScheduleMapper {
     )
 
     fun toScheduleVersions(
-        result: LapkaLoadResult,
+        result: ScheduleLoadResult,
         existingVersions: List<ScheduleVersion> = emptyList()
     ): List<ScheduleVersion> {
         val schedule = result.schedule
@@ -53,7 +53,7 @@ object LapkaScheduleMapper {
         val sourceLabel = if (schedule.isEmergency) {
             "Аварийные отключения"
         } else {
-            LAPKA_SOURCE_NAME
+            SCHEDULE_SOURCE_NAME
         }
 
         val versions = mutableListOf<ScheduleVersion>()
@@ -77,7 +77,7 @@ object LapkaScheduleMapper {
                 day = tomorrow,
                 dayKey = "tomorrow",
                 queueId = schedule.queueId,
-                sourceLabel = LAPKA_SOURCE_NAME,
+                sourceLabel = SCHEDULE_SOURCE_NAME,
                 parsedEpochMs = parseUpdatedAtEpoch(tomorrow.updatedAt, tomorrow.dateIso) ?: commonParsedEpoch,
                 fallbackEpochMs = result.lastSuccessfulAtMs,
                 existingVersions = existingVersions,
@@ -92,7 +92,7 @@ object LapkaScheduleMapper {
     }
 
     private fun mapDay(
-        day: LapkaDaySchedule,
+        day: DaySchedule,
         dayKey: String,
         queueId: String,
         sourceLabel: String,
@@ -124,7 +124,7 @@ object LapkaScheduleMapper {
         // Время версии: из источника; если его нет (сайт облэнерго) — когда эту версию впервые увидели:
         // у неизменившегося графика время сохраняется, у нового — момент обнаружения.
         // Старое время оставляем, только если эта версия и так последняя за день. Иначе (график вернулся
-        // к прежнему виду, а позже сохранена другая версия, например из «Лапки») — сейчас, чтобы показать
+        // к прежнему виду, а позже сохранена другая версия) — сейчас, чтобы показать
         // именно только что полученный график, а не устаревший.
         val latestExisting = existingVersions
             // По дате, а не по dayKey: вчерашний «завтра» — это сегодняшний день, и главный экран выбирает по дате.
@@ -133,7 +133,7 @@ object LapkaScheduleMapper {
         val nowMs = System.currentTimeMillis()
         val keepOld = existingMatch?.takeIf { it.updatedAtEpochMillis > 0L && it === latestExisting }?.updatedAtEpochMillis
         val siteEpochMs = when {
-            // Время из источника не бывает в будущем (у «Лапки» встречался сдвиг часового пояса).
+            // Время из источника не бывает в будущем (встречался сдвиг часового пояса).
             parsedEpochMs != null -> minOf(parsedEpochMs, nowMs)
             keepOld != null -> minOf(keepOld, nowMs)
             // Только что полученный график — всегда позже любой сохранённой версии этого дня,
@@ -166,11 +166,11 @@ object LapkaScheduleMapper {
         )
     }
 
-    private fun LapkaPowerState.toSlotState(): SlotState = when (this) {
-        LapkaPowerState.ON -> SlotState.ON
-        LapkaPowerState.OFF -> SlotState.OUT
-        LapkaPowerState.PARTIAL,
-        LapkaPowerState.UNKNOWN -> SlotState.MAYBE
+    private fun PowerState.toSlotState(): SlotState = when (this) {
+        PowerState.ON -> SlotState.ON
+        PowerState.OFF -> SlotState.OUT
+        PowerState.PARTIAL,
+        PowerState.UNKNOWN -> SlotState.MAYBE
     }
 
     private fun parseUpdatedAtEpoch(raw: String?, fallbackDateIso: String): Long? {

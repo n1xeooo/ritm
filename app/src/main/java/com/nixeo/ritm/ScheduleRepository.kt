@@ -1,16 +1,16 @@
 package com.nixeo.ritm
 
 import android.content.Context
-import com.nixeo.ritm.lapka.LapkaApi
-import com.nixeo.ritm.lapka.LapkaLoadResult
-import com.nixeo.ritm.lapka.LapkaScheduleMapper
-import com.nixeo.ritm.lapka.LapkaScheduleRepository
+import com.nixeo.ritm.schedule.SiteScheduleApi
+import com.nixeo.ritm.schedule.ScheduleLoadResult
+import com.nixeo.ritm.schedule.ScheduleMapper
+import com.nixeo.ritm.schedule.QueueScheduleStore
 import java.time.Instant
 import java.time.LocalDate
 import java.time.format.DateTimeFormatter
 import java.util.Locale
 
-/** Источник графика: сайт «Ритма», запасные — «Лапка» и облэнерго (плюс демо-режим для ознакомления). */
+/** Источник графика: сайт «Ритма», запасной — облэнерго (плюс демо-режим для ознакомления). */
 object ScheduleRepository {
 
     data class SyncResult(
@@ -64,7 +64,7 @@ object ScheduleRepository {
             )
         }
 
-        // Версии со временем «из будущего» (сдвиг часового пояса у старых данных «Лапки») приводим к «сейчас»:
+        // Версии со временем «из будущего» (сдвиг часового пояса у старых данных) приводим к «сейчас»:
         // иначе такая версия навсегда перебивала бы свежий график.
         val nowMs = System.currentTimeMillis()
         val realCurrent = current.filterNot { it.isDemo }.map { v ->
@@ -74,7 +74,7 @@ object ScheduleRepository {
             ) else v
         }
         if (realCurrent != current) storage.saveVersions(realCurrent)
-        val repo = LapkaScheduleRepository(context, LapkaApi())
+        val repo = QueueScheduleStore(context, SiteScheduleApi())
         val load = try {
             loadSchedule(repo, storage, queue, isMain = queue == storage.selectedQueue, force = force)
         } catch (e: Exception) {
@@ -83,7 +83,7 @@ object ScheduleRepository {
 
         val today = LocalDate.now(KYIV_ZONE)
         val known = latestFor(realCurrent, queue, today)?.queues?.get(queue)
-        val fetched = LapkaScheduleMapper.toScheduleVersions(
+        val fetched = ScheduleMapper.toScheduleVersions(
             load.copy(schedule = load.schedule.copy(today = keepPastOutages(load.schedule.today, known, today, currentSlotIndex(nowKyiv())))), realCurrent
         )
         val merged = mergeVersions(fetched, realCurrent, today)
@@ -127,14 +127,14 @@ object ScheduleRepository {
 
     /**
      * Откуда брать график — одинаково для всех, без выбора в настройках:
-     *  1. общая копия на сайте «Ритма» — «Лапка» или облэнерго, что выбрал автор на сервере (не чаще раза в минуту, «потянуть вниз» — сразу);
+     *  1. общая копия на сайте «Ритма» (не чаще раза в минуту, «потянуть вниз» — сразу);
      *  2. сайт не ответил или копии там нет — таблица облэнерго; аварийные отключения там не отмечены, их берём из канала
      *     Укренерго (не чаще раза в [GRID_CHECK_MS]);
      *  3. последний сохранённый график.
      */
     private suspend fun loadSchedule(
-        repo: LapkaScheduleRepository, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
-    ): LapkaLoadResult {
+        repo: QueueScheduleStore, storage: RitmStorage, queue: String, isMain: Boolean, force: Boolean
+    ): ScheduleLoadResult {
         val now = java.time.ZonedDateTime.now(KYIV_ZONE)
         val today = now.toLocalDate()
         val nowMs = System.currentTimeMillis()
@@ -147,10 +147,10 @@ object ScheduleRepository {
         // При сбое refresh отдаёт старый график с refreshError — это не ответ: ищем свежий дальше.
         val site = runCatching { repo.refresh(queue, force = force) }.onFailure { warn("сайт", it) }
         val shared = site.getOrNull()
-        val siteAnswer = (site.exceptionOrNull() as? com.nixeo.ritm.lapka.SiteUsesOblenergoException)?.answer
+        val siteAnswer = (site.exceptionOrNull() as? com.nixeo.ritm.schedule.SiteUsesOblenergoException)?.answer
         val siteChosePoe = siteAnswer != null
         if (shared != null && shared.refreshError == null) {
-            lastSource = "сайт «Ритму», дані «Лапки»"
+            lastSource = "сайт «Ритму»"
             return shared
         }
 
@@ -163,11 +163,11 @@ object ScheduleRepository {
             val emergency = GridStatus.emergencyNow(GridStatus.cached(storage), nowMs)
             PoeSchedule.toSchedule(queue, poeToday, poeTomorrow, now)?.let { schedule ->
                 lastSource = when {
-                    fromSite != null -> if (PoeSchedule.siteCopyIsLapka(siteAnswer)) "сайт «Ритму», дані «Лапки»" else "сайт «Ритму», дані обленерго"
+                    fromSite != null -> if (PoeSchedule.siteCopyIsReserve(siteAnswer)) "сайт «Ритму», запасні дані" else "сайт «Ритму», дані обленерго"
                     siteChosePoe -> "обленерго"
                     else -> "обленерго — сайт «Ритму» не відповів"
                 }
-                return LapkaLoadResult(
+                return ScheduleLoadResult(
                     if (emergency) schedule.copy(isEmergency = true) else schedule,
                     fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs
                 )
@@ -181,7 +181,7 @@ object ScheduleRepository {
 
     private fun warn(source: String, e: Throwable) {
         // «На сайте выбрано облэнерго» — обычный ответ, а не сбой.
-        if (e !is com.nixeo.ritm.lapka.SiteUsesOblenergoException) android.util.Log.w("Ritm", "График не получен: $source: $e")
+        if (e !is com.nixeo.ritm.schedule.SiteUsesOblenergoException) android.util.Log.w("Ritm", "График не получен: $source: $e")
     }
 
     /** Сообщения Укренерго для флага «аварийные» — не чаще раза в [GRID_CHECK_MS] (их Telegram-страница без лимита). */
@@ -371,11 +371,11 @@ internal fun friendlySyncError(e: Throwable?, lang: AppLanguage, saved: Boolean 
  * отключения берём из сохранённого графика, иначе вечером день выглядел бы так, будто света не выключали.
  */
 internal fun keepPastOutages(
-    day: com.nixeo.ritm.lapka.LapkaDaySchedule, known: List<SlotState>?, today: LocalDate, nowSlot: Int
-): com.nixeo.ritm.lapka.LapkaDaySchedule {
-    val on = com.nixeo.ritm.lapka.LapkaPowerState.ON
+    day: com.nixeo.ritm.schedule.DaySchedule, known: List<SlotState>?, today: LocalDate, nowSlot: Int
+): com.nixeo.ritm.schedule.DaySchedule {
+    val on = com.nixeo.ritm.schedule.PowerState.ON
     if (known == null || day.dateIso != today.toString() || day.halfHourSlots.any { it != on }) return day
     return day.copy(halfHourSlots = day.halfHourSlots.mapIndexed { i, s ->
-        if (i < nowSlot && known.getOrNull(i) == SlotState.OUT) com.nixeo.ritm.lapka.LapkaPowerState.OFF else s
+        if (i < nowSlot && known.getOrNull(i) == SlotState.OUT) com.nixeo.ritm.schedule.PowerState.OFF else s
     })
 }

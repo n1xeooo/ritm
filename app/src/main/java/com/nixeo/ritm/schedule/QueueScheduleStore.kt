@@ -1,12 +1,12 @@
-package com.nixeo.ritm.lapka
+package com.nixeo.ritm.schedule
 
 import android.content.Context
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 
 /** Result returned by the repository. */
-data class LapkaLoadResult(
-    val schedule: LapkaQueueSchedule,
+data class ScheduleLoadResult(
+    val schedule: QueueSchedule,
     /** True when the displayed body came from local cache (including a 304 response). */
     val fromCache: Boolean,
     /** Time when this body was last successfully downloaded, in epoch milliseconds. */
@@ -19,20 +19,19 @@ data class LapkaLoadResult(
 )
 
 /**
- * Small local cache for the last valid Lapka response per queue.
- * Keep one instance for the app and call refresh() no more often than needed
- * (Lapka's published guidance recommends a five-minute polling interval).
+ * Small local cache for the last valid schedule response per queue.
+ * Keep one instance for the app and call refresh() no more often than needed.
  */
-class LapkaScheduleRepository(
+class QueueScheduleStore(
     context: Context,
-    private val api: LapkaApi
+    private val api: SiteScheduleApi
 ) {
     private val preferences = context.applicationContext
         .getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
 
-    suspend fun getCached(queueId: String): LapkaLoadResult? = withContext(Dispatchers.IO) {
+    suspend fun getCached(queueId: String): ScheduleLoadResult? = withContext(Dispatchers.IO) {
         readCached(queueId)?.let { cached ->
-            LapkaLoadResult(
+            ScheduleLoadResult(
                 schedule = cached.schedule,
                 fromCache = true,
                 lastSuccessfulAtMs = cached.savedAt,
@@ -44,17 +43,17 @@ class LapkaScheduleRepository(
     /**
      * Fetches fresh data; if the network fails, returns the last valid cached schedule.
      */
-    suspend fun refresh(queueId: String, force: Boolean = false): LapkaLoadResult = withContext(Dispatchers.IO) {
+    suspend fun refresh(queueId: String, force: Boolean = false): ScheduleLoadResult = withContext(Dispatchers.IO) {
         val cached = readCached(queueId)
         val now = System.currentTimeMillis()
 
         try {
             when (val response = api.getQueue(queueId, cached?.etag, force)) {
-                is LapkaApiResponse.Data -> saveAndReturn(queueId, response.body, response.etag, now)
-                LapkaApiResponse.NotModified -> {
+                is SiteScheduleResponse.Data -> saveAndReturn(queueId, response.body, response.etag, now)
+                SiteScheduleResponse.NotModified -> {
                     if (cached != null) {
                         preferences.edit().putLong(checkedAtKey(queueId), now).apply()
-                        LapkaLoadResult(
+                        ScheduleLoadResult(
                             schedule = cached.schedule,
                             fromCache = true,
                             lastSuccessfulAtMs = cached.savedAt,
@@ -64,8 +63,8 @@ class LapkaScheduleRepository(
                     } else {
                         // Defensive retry: a 304 is useless when the local body is missing.
                         when (val retry = api.getQueue(queueId, null, force)) {
-                            is LapkaApiResponse.Data -> saveAndReturn(queueId, retry.body, retry.etag, now)
-                            LapkaApiResponse.NotModified -> throw IllegalStateException(
+                            is SiteScheduleResponse.Data -> saveAndReturn(queueId, retry.body, retry.etag, now)
+                            SiteScheduleResponse.NotModified -> throw IllegalStateException(
                                 "API returned 304, but there is no cached schedule."
                             )
                         }
@@ -77,7 +76,7 @@ class LapkaScheduleRepository(
         } catch (error: Exception) {
             if (cached != null) {
                 // Время проверки не трогаем: иначе старый график минуту считался бы только что проверенным.
-                LapkaLoadResult(
+                ScheduleLoadResult(
                     schedule = cached.schedule,
                     fromCache = true,
                     lastSuccessfulAtMs = cached.savedAt,
@@ -104,13 +103,13 @@ class LapkaScheduleRepository(
         body: String,
         etag: String?,
         now: Long
-    ): LapkaLoadResult {
-        val schedule = LapkaQueueSchedule.fromJson(body)
+    ): ScheduleLoadResult {
+        val schedule = QueueSchedule.fromJson(body)
         require(schedule.queueId == queueId) {
             "API returned queue ${schedule.queueId}, but Ritm requested $queueId."
         }
-        require(schedule.regionSlug == LapkaApi.DEFAULT_REGION_SLUG) {
-            "API returned region ${schedule.regionSlug}, expected ${LapkaApi.DEFAULT_REGION_SLUG}."
+        require(schedule.regionSlug == SiteScheduleApi.DEFAULT_REGION_SLUG) {
+            "API returned region ${schedule.regionSlug}, expected ${SiteScheduleApi.DEFAULT_REGION_SLUG}."
         }
 
         preferences.edit()
@@ -120,7 +119,7 @@ class LapkaScheduleRepository(
             .putLong(checkedAtKey(queueId), now)
             .apply()
 
-        return LapkaLoadResult(
+        return ScheduleLoadResult(
             schedule = schedule,
             fromCache = false,
             lastSuccessfulAtMs = now,
@@ -131,7 +130,7 @@ class LapkaScheduleRepository(
     private fun readCached(queueId: String): CachedSchedule? {
         val body = preferences.getString(bodyKey(queueId), null) ?: return null
         return try {
-            val schedule = LapkaQueueSchedule.fromJson(body)
+            val schedule = QueueSchedule.fromJson(body)
             CachedSchedule(
                 schedule = schedule,
                 etag = preferences.getString(etagKey(queueId), null),
@@ -145,7 +144,7 @@ class LapkaScheduleRepository(
     }
 
     private data class CachedSchedule(
-        val schedule: LapkaQueueSchedule,
+        val schedule: QueueSchedule,
         val etag: String?,
         val savedAt: Long,
         val checkedAt: Long
@@ -158,6 +157,6 @@ class LapkaScheduleRepository(
     private fun checkedAtKey(queueId: String) = "checked_${safeQueueKey(queueId)}"
 
     companion object {
-        private const val PREFS_NAME = "ritm_lapka_schedule_cache"
+        private const val PREFS_NAME = "ritm_schedule_cache"
     }
 }

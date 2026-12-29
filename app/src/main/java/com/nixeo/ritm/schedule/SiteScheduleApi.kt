@@ -1,4 +1,4 @@
-package com.nixeo.ritm.lapka
+package com.nixeo.ritm.schedule
 
 import com.nixeo.ritm.KYIV_ZONE
 import com.nixeo.ritm.httpRequest
@@ -9,9 +9,9 @@ import kotlinx.coroutines.withContext
 import org.json.JSONObject
 import java.time.LocalDate
 
-sealed class LapkaApiResponse {
-    data class Data(val body: String, val etag: String?) : LapkaApiResponse()
-    object NotModified : LapkaApiResponse()
+sealed class SiteScheduleResponse {
+    data class Data(val body: String, val etag: String?) : SiteScheduleResponse()
+    object NotModified : SiteScheduleResponse()
 }
 
 /**
@@ -21,15 +21,15 @@ sealed class LapkaApiResponse {
 class SiteUsesOblenergoException(val answer: String) : Exception("На сайті обрано обленерго")
 
 /**
- * Графики «Лапки Світла» через сайт «Ритма»: он спрашивает «Лапку» один раз на всех и хранит ключ у себя.
+ * Графики с сайта «Ритма»: он спрашивает источник один раз на всех.
  * Один ответ — сразу все очереди области, поэтому несколько мест обновляются одним запросом.
  */
-class LapkaApi {
-    /** [etag] — отметка сохранённого графика: если очередь не изменилась, вернётся [LapkaApiResponse.NotModified]. */
-    suspend fun getQueue(queueId: String, etag: String? = null, force: Boolean = false): LapkaApiResponse = withContext(Dispatchers.IO) {
+class SiteScheduleApi {
+    /** [etag] — отметка сохранённого графика: если очередь не изменилась, вернётся [SiteScheduleResponse.NotModified]. */
+    suspend fun getQueue(queueId: String, etag: String? = null, force: Boolean = false): SiteScheduleResponse = withContext(Dispatchers.IO) {
         val body = queueJson(region(force), queueId, LocalDate.now(KYIV_ZONE).toString())
         val tag = "${body.length}-${body.hashCode()}"
-        if (tag == etag) LapkaApiResponse.NotModified else LapkaApiResponse.Data(body, tag)
+        if (tag == etag) SiteScheduleResponse.NotModified else SiteScheduleResponse.Data(body, tag)
     }
 
     private suspend fun region(force: Boolean): String = lock.withLock {
@@ -51,7 +51,6 @@ class LapkaApi {
 
     companion object {
         const val URL = "https://ritm-poltava.pages.dev/api/light?shared=1"
-        const val HOME_URL = "https://lapka.help"
         const val DEFAULT_REGION_SLUG = "poltava"
 
         // Экран, служба и все места вместе — один запрос к сайту в минуту; «Оновити зараз» — чаще.
@@ -62,7 +61,7 @@ class LapkaApi {
         private val lock = Mutex()
         @Volatile private var shared: Pair<String, Long>? = null
 
-        /** Из ответа по области — одна очередь в том виде, который разбирает [LapkaQueueSchedule.fromJson]. */
+        /** Из ответа по области — одна очередь в том виде, который разбирает [QueueSchedule.fromJson]. */
         internal fun queueJson(region: String, queueId: String, todayIso: String): String {
             val root = JSONObject(region)
             if (root.optBoolean("off")) throw SiteUsesOblenergoException(region)

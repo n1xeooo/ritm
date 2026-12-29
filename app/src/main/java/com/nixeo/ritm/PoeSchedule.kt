@@ -1,9 +1,9 @@
 package com.nixeo.ritm
 
-import com.nixeo.ritm.lapka.LapkaDaySchedule
-import com.nixeo.ritm.lapka.LapkaOutageInterval
-import com.nixeo.ritm.lapka.LapkaPowerState
-import com.nixeo.ritm.lapka.LapkaQueueSchedule
+import com.nixeo.ritm.schedule.DaySchedule
+import com.nixeo.ritm.schedule.OutageSpan
+import com.nixeo.ritm.schedule.PowerState
+import com.nixeo.ritm.schedule.QueueSchedule
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -25,7 +25,7 @@ import java.time.format.DateTimeFormatter
  * не прогнозується» без таблицы — отключений в этот день не будет: свет все 24 часа.
  *
  * Ячейки «Час, необхідний для перемикань» считаются светом — так их считает и сам облэнерго
- * в списке «Періоди відключень за чергами», и «Лапка».
+ * в списке «Періоди відключень за чергами».
  */
 object PoeSchedule {
     private const val URL_GPV = "https://www.poe.pl.ua/customs/newgpv-info.php"
@@ -152,12 +152,12 @@ object PoeSchedule {
         day(0, today)?.let { it to day(1, today.plusDays(1)) }
     }.getOrNull()
 
-    /** Когда облэнерго долго молчит, сервер кладёт в ту же копию график «Лапки» — подпись должна быть честной. */
-    internal fun siteCopyIsLapka(json: String): Boolean =
-        runCatching { JSONObject(json).optString("source") == "lapka" }.getOrDefault(false)
+    /** Когда облэнерго долго молчит, сервер кладёт в ту же копию график из запасного источника — подпись должна быть честной. */
+    internal fun siteCopyIsReserve(json: String): Boolean =
+        runCatching { JSONObject(json).optString("source", "poe") != "poe" }.getOrDefault(false)
 
-    /** Расписание очереди в том же виде, что у «Лапки» — дальше его обрабатывает общий код. */
-    fun toSchedule(queue: String, today: Day, tomorrow: Day?, now: ZonedDateTime): LapkaQueueSchedule? {
+    /** Расписание очереди в том же виде, что с сайта, — дальше его обрабатывает общий код. */
+    fun toSchedule(queue: String, today: Day, tomorrow: Day?, now: ZonedDateTime): QueueSchedule? {
         val halves = today.queues[queue] ?: return null
         val nextHalves = tomorrow?.queues?.get(queue)
         val idx = ((now.hour * 60 + now.minute) / 30).coerceIn(0, 47)
@@ -170,7 +170,7 @@ object PoeSchedule {
                 ?.let { today.date.plusDays(1).atStartOfDay(KYIV_ZONE).plusMinutes(it * 30L) }
 
         val todayDay = day(today.date, halves)
-        return LapkaQueueSchedule(
+        return QueueSchedule(
             regionSlug = "poltava",
             regionName = "Полтавська область",
             regionMode = "scheduled",
@@ -180,7 +180,7 @@ object PoeSchedule {
             operatorKey = "poltavska_oblast_oblenergo",
             operatorHasEmergency = false,
             queueId = queue,
-            currentPower = if (offNow) LapkaPowerState.OFF else LapkaPowerState.ON,
+            currentPower = if (offNow) PowerState.OFF else PowerState.ON,
             isEmergency = false,
             kyivTime = "%02d:%02d".format(now.hour, now.minute),
             nextChangeAt = change?.toOffsetDateTime()?.toString(),
@@ -191,7 +191,7 @@ object PoeSchedule {
         )
     }
 
-    private fun inside(interval: LapkaOutageInterval, slot: Int): Boolean {
+    private fun inside(interval: OutageSpan, slot: Int): Boolean {
         val start = minutes(interval.start) / 30
         val end = minutes(interval.end) / 30
         return slot in start until end
@@ -199,28 +199,28 @@ object PoeSchedule {
 
     private fun minutes(hhmm: String): Int = hhmm.split(':').let { it[0].toInt() * 60 + it[1].toInt() }
 
-    private fun day(date: LocalDate, halves: List<Boolean>): LapkaDaySchedule {
+    private fun day(date: LocalDate, halves: List<Boolean>): DaySchedule {
         val hourly = (0 until 24).map { h ->
             val a = halves[h * 2]
             val b = halves[h * 2 + 1]
             when {
-                a && b -> LapkaPowerState.OFF
-                !a && !b -> LapkaPowerState.ON
-                else -> LapkaPowerState.PARTIAL
+                a && b -> PowerState.OFF
+                !a && !b -> PowerState.ON
+                else -> PowerState.PARTIAL
             }
         }
-        val intervals = mutableListOf<LapkaOutageInterval>()
+        val intervals = mutableListOf<OutageSpan>()
         var i = 0
         while (i < 48) {
             if (!halves[i]) { i++; continue }
             val start = i
             while (i < 48 && halves[i]) i++
-            intervals += LapkaOutageInterval(slotTime(start), slotTime(i), (i - start) * 30)
+            intervals += OutageSpan(slotTime(start), slotTime(i), (i - start) * 30)
         }
-        return LapkaDaySchedule(
+        return DaySchedule(
             dateIso = date.toString(),
             hourlySlots = hourly,
-            halfHourSlots = halves.map { if (it) LapkaPowerState.OFF else LapkaPowerState.ON },
+            halfHourSlots = halves.map { if (it) PowerState.OFF else PowerState.ON },
             intervals = intervals,
             outageMinutes = halves.count { it } * 30,
             updatedAt = null

@@ -1,4 +1,4 @@
-package com.nixeo.ritm.lapka
+package com.nixeo.ritm.schedule
 
 import org.json.JSONArray
 import org.json.JSONObject
@@ -8,34 +8,34 @@ import java.util.Locale
 import java.util.TimeZone
 
 /**
- * These models describe the fields used by Ritm from Lapka Svitla Developer API v1.
+ * These models describe the fields used by Ritm from the schedule source.
  * UNKNOWN is deliberately separate from ON: missing/emergency data must never look like power is on.
  */
-enum class LapkaPowerState {
+enum class PowerState {
     ON,
     OFF,
     PARTIAL,
     UNKNOWN
 }
 
-data class LapkaOutageInterval(
+data class OutageSpan(
     val start: String,
     val end: String,
     val durationMinutes: Int
 )
 
-data class LapkaDaySchedule(
+data class DaySchedule(
     val dateIso: String,
-    /** 24 hourly values from Lapka's todaySlots/tomorrowSlots. */
-    val hourlySlots: List<LapkaPowerState>,
+    /** 24 hourly values from todaySlots/tomorrowSlots. */
+    val hourlySlots: List<PowerState>,
     /** Expanded 48 half-hour values for a timeline similar to Ritm's existing 48-slot view. */
-    val halfHourSlots: List<LapkaPowerState>,
-    val intervals: List<LapkaOutageInterval>,
+    val halfHourSlots: List<PowerState>,
+    val intervals: List<OutageSpan>,
     val outageMinutes: Int?,
     val updatedAt: String? = null
 )
 
-data class LapkaQueueSchedule(
+data class QueueSchedule(
     val regionSlug: String,
     val regionName: String,
     val regionMode: String,
@@ -45,14 +45,14 @@ data class LapkaQueueSchedule(
     val operatorKey: String,
     val operatorHasEmergency: Boolean,
     val queueId: String,
-    val currentPower: LapkaPowerState,
+    val currentPower: PowerState,
     val isEmergency: Boolean,
     val kyivTime: String,
     val nextChangeAt: String?,
-    val currentInterval: LapkaOutageInterval?,
-    val today: LapkaDaySchedule,
+    val currentInterval: OutageSpan?,
+    val today: DaySchedule,
     /** null means that tomorrow's schedule has not been published yet. */
-    val tomorrow: LapkaDaySchedule?,
+    val tomorrow: DaySchedule?,
     val updatedAt: String?
 ) {
     companion object {
@@ -85,7 +85,7 @@ data class LapkaQueueSchedule(
             "generated_at"
         )
 
-        fun fromJson(json: String): LapkaQueueSchedule {
+        fun fromJson(json: String): QueueSchedule {
             val root = JSONObject(json)
             val region = root.getJSONObject("region")
             val operator = root.getJSONObject("operator")
@@ -95,7 +95,7 @@ data class LapkaQueueSchedule(
             val regionSlug = region.optString("slug", region.optString("appSlug", "poltava"))
             val todayDate = region.optString("todayDateIso", "")
             if (todayDate.isBlank()) {
-                throw IllegalArgumentException("Lapka API returned no todayDateIso")
+                throw IllegalArgumentException("Schedule source returned no todayDateIso")
             }
 
             val commonUpdatedAt = findTimestamp(queue)
@@ -122,7 +122,7 @@ data class LapkaQueueSchedule(
             ) ?: commonUpdatedAt
 
             val todaySlots = queue.optJSONArray("todaySlots")
-                ?: throw IllegalArgumentException("Lapka API returned no todaySlots")
+                ?: throw IllegalArgumentException("Schedule source returned no todaySlots")
             val today = parseDay(
                 dateIso = todayDate,
                 slots = todaySlots,
@@ -133,7 +133,7 @@ data class LapkaQueueSchedule(
 
             val tomorrowSlots = if (queue.has("tomorrowSlots") && !queue.isNull("tomorrowSlots")) {
                 queue.optJSONArray("tomorrowSlots")
-                    ?: throw IllegalArgumentException("Invalid tomorrowSlots in Lapka response")
+                    ?: throw IllegalArgumentException("Invalid tomorrowSlots in schedule response")
             } else {
                 null
             }
@@ -155,13 +155,13 @@ data class LapkaQueueSchedule(
             val isEmergency = operatorHasEmergency || emergencyScope != "none" || regionStatus == "emergency"
 
             val currentPower = when {
-                isEmergency -> LapkaPowerState.UNKNOWN
-                !live.has("isOffNow") || live.isNull("isOffNow") -> LapkaPowerState.UNKNOWN
-                live.optBoolean("isOffNow", false) -> LapkaPowerState.OFF
-                else -> LapkaPowerState.ON
+                isEmergency -> PowerState.UNKNOWN
+                !live.has("isOffNow") || live.isNull("isOffNow") -> PowerState.UNKNOWN
+                live.optBoolean("isOffNow", false) -> PowerState.OFF
+                else -> PowerState.ON
             }
 
-            return LapkaQueueSchedule(
+            return QueueSchedule(
                 regionSlug = regionSlug,
                 regionName = region.optString("name", "Полтавська область"),
                 regionMode = region.optString("mode", "unknown"),
@@ -244,40 +244,40 @@ data class LapkaQueueSchedule(
             intervals: JSONArray?,
             outageMinutes: Int?,
             updatedAt: String?
-        ): LapkaDaySchedule {
+        ): DaySchedule {
             if (slots.length() != 24) {
                 throw IllegalArgumentException("Expected 24 hourly slots, received ${slots.length()}")
             }
 
             val hourly = (0 until slots.length()).map { index ->
                 when (slots.optString(index)) {
-                    "on" -> LapkaPowerState.ON
-                    "off" -> LapkaPowerState.OFF
-                    "first-half-off", "second-half-off" -> LapkaPowerState.PARTIAL
-                    else -> throw IllegalArgumentException("Unknown Lapka slot value at index $index")
+                    "on" -> PowerState.ON
+                    "off" -> PowerState.OFF
+                    "first-half-off", "second-half-off" -> PowerState.PARTIAL
+                    else -> throw IllegalArgumentException("Unknown slot value at index $index")
                 }
             }
 
-            val halfHours = ArrayList<LapkaPowerState>(48)
+            val halfHours = ArrayList<PowerState>(48)
             for (index in 0 until slots.length()) {
                 when (slots.optString(index)) {
                     "on" -> {
-                        halfHours += LapkaPowerState.ON
-                        halfHours += LapkaPowerState.ON
+                        halfHours += PowerState.ON
+                        halfHours += PowerState.ON
                     }
                     "off" -> {
-                        halfHours += LapkaPowerState.OFF
-                        halfHours += LapkaPowerState.OFF
+                        halfHours += PowerState.OFF
+                        halfHours += PowerState.OFF
                     }
                     "first-half-off" -> {
-                        halfHours += LapkaPowerState.OFF
-                        halfHours += LapkaPowerState.ON
+                        halfHours += PowerState.OFF
+                        halfHours += PowerState.ON
                     }
                     "second-half-off" -> {
-                        halfHours += LapkaPowerState.ON
-                        halfHours += LapkaPowerState.OFF
+                        halfHours += PowerState.ON
+                        halfHours += PowerState.OFF
                     }
-                    else -> throw IllegalArgumentException("Unknown Lapka slot value at index $index")
+                    else -> throw IllegalArgumentException("Unknown slot value at index $index")
                 }
             }
 
@@ -286,7 +286,7 @@ data class LapkaQueueSchedule(
                     for (index in 0 until intervals.length()) {
                         val item = intervals.optJSONObject(index) ?: continue
                         add(
-                            LapkaOutageInterval(
+                            OutageSpan(
                                 start = item.optString("start"),
                                 end = item.optString("end"),
                                 durationMinutes = item.optInt("durationMinutes", 0)
@@ -296,7 +296,7 @@ data class LapkaQueueSchedule(
                 }
             }
 
-            return LapkaDaySchedule(
+            return DaySchedule(
                 dateIso = dateIso,
                 hourlySlots = hourly,
                 halfHourSlots = halfHours,
@@ -306,9 +306,9 @@ data class LapkaQueueSchedule(
             )
         }
 
-        private fun parseInterval(json: JSONObject?): LapkaOutageInterval? {
+        private fun parseInterval(json: JSONObject?): OutageSpan? {
             if (json == null) return null
-            return LapkaOutageInterval(
+            return OutageSpan(
                 start = json.optString("start"),
                 end = json.optString("end"),
                 durationMinutes = json.optInt("durationMinutes", 0)

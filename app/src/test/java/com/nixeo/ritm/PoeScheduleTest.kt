@@ -1,6 +1,6 @@
 package com.nixeo.ritm
 
-import com.nixeo.ritm.lapka.LapkaPowerState
+import com.nixeo.ritm.schedule.PowerState
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
@@ -44,22 +44,22 @@ class PoeScheduleTest {
     }
 
     @Test
-    fun buildsScheduleLikeLapka() {
+    fun buildsQueueSchedule() {
         val day = PoeSchedule.parse(html, date)!!
         val now = ZonedDateTime.of(2026, 12, 18, 16, 10, 0, 0, KYIV_ZONE)
         val s = PoeSchedule.toSchedule("4.2", day, null, now)!!
         assertEquals(listOf("03:30" to "04:00", "15:30" to "19:00"), s.today.intervals.map { it.start to it.end })
         assertEquals(240, s.today.outageMinutes)
-        assertEquals(LapkaPowerState.OFF, s.currentPower)
+        assertEquals(PowerState.OFF, s.currentPower)
         assertEquals("15:30", s.currentInterval?.start)
         assertEquals("2026-12-18T19:00+02:00", s.nextChangeAt)
         // 03:00–04:00: первая половина со светом, вторая без — частичный час.
-        assertEquals(LapkaPowerState.PARTIAL, s.today.hourlySlots[3])
-        assertEquals(LapkaPowerState.OFF, s.today.hourlySlots[16])
+        assertEquals(PowerState.PARTIAL, s.today.hourlySlots[3])
+        assertEquals(PowerState.OFF, s.today.hourlySlots[16])
         assertNull(s.tomorrow)
     }
 
-    // Случай с телефона автора: вчера «Лапка» сохранила версию «на завтра» (то есть на сегодня) со временем
+    // Случай с телефона автора: вчера сохранилась версия «на завтра» (то есть на сегодня) со временем
     // «из будущего». Свежий график облэнерго всё равно должен показываться на главной.
     @Test
     fun freshPoeBeatsYesterdaysFutureVersion() {
@@ -67,14 +67,14 @@ class PoeScheduleTest {
         val now = ZonedDateTime.of(2026, 12, 18, 16, 10, 0, 0, KYIV_ZONE)
         val schedule = PoeSchedule.toSchedule("4.2", day, null, now)!!
         val nowMs = System.currentTimeMillis()
-        val load = com.nixeo.ritm.lapka.LapkaLoadResult(schedule, fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs)
-        val fresh = com.nixeo.ritm.lapka.LapkaScheduleMapper.toScheduleVersions(load).first()
+        val load = com.nixeo.ritm.schedule.ScheduleLoadResult(schedule, fromCache = false, lastSuccessfulAtMs = nowMs, lastCheckedAtMs = nowMs)
+        val fresh = com.nixeo.ritm.schedule.ScheduleMapper.toScheduleVersions(load).first()
         val stale = fresh.copy(
             dayKey = "tomorrow",
             queues = mapOf("4.2" to List(48) { SlotState.OUT }),
             updatedAtEpochMillis = nowMs + 10 * 3600_000L
         )
-        val mapped = com.nixeo.ritm.lapka.LapkaScheduleMapper.toScheduleVersions(load, listOf(stale))
+        val mapped = com.nixeo.ritm.schedule.ScheduleMapper.toScheduleVersions(load, listOf(stale))
         val merged = ScheduleRepository.mergeVersions(mapped, listOf(stale), date)
         assertEquals(fresh.queues, latestFor(merged, "4.2", date)!!.queues)
     }
@@ -110,7 +110,7 @@ class PoeScheduleTest {
         val on = PoeSchedule.toSchedule("4.2", PoeSchedule.Day(d, mapOf("4.2" to List(48) { false })), null, ZonedDateTime.of(2026, 12, 27, 21, 0, 0, 0, KYIV_ZONE))!!.today
         val known = List(48) { if (it in 10..13 || it in 44..47) SlotState.OUT else SlotState.ON }
         val kept = keepPastOutages(on, known, d, 42).halfHourSlots
-        assertEquals((10..13).toList(), kept.indices.filter { kept[it] == LapkaPowerState.OFF }) // будущее (44..47) отменено
+        assertEquals((10..13).toList(), kept.indices.filter { kept[it] == PowerState.OFF }) // будущее (44..47) отменено
         assertEquals(on, keepPastOutages(on, null, d, 42))
         assertEquals(on, keepPastOutages(on, known, d.plusDays(1), 42))
     }

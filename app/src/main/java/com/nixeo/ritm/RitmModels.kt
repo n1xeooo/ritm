@@ -2,9 +2,9 @@ package com.nixeo.ritm
 
 import java.time.ZoneId
 
-/** Имена источников. Источник один: Lapka API. */
+/** Подпись источника у сохранённых графиков. */
 const val DEFAULT_SOURCE_NAME = "Ритм"
-const val LAPKA_SOURCE_NAME = "Ритм"
+const val SCHEDULE_SOURCE_NAME = "Ритм"
 
 /** Часовой пояс, в котором живёт график. */
 val KYIV_ZONE: ZoneId = ZoneId.of("Europe/Kyiv")
