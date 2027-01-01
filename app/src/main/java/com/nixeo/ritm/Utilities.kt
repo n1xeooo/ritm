@@ -185,6 +185,8 @@ object Utilities {
         private set
     private var loaded = false
     private var checkedAt = 0L
+    /** Последняя попытка удалась: иначе «объявлений нет» было бы неправдой. */
+    private var answered = false
     private val lock = Mutex()
 
     @Synchronized
@@ -213,10 +215,11 @@ object Utilities {
     suspend fun check(context: Context, force: Boolean = false): Boolean = lock.withLock {
         restore(context)
         val now = android.os.SystemClock.elapsedRealtime()
-        if (!force && checkedAt > 0 && now - checkedAt < PERIOD_MS) return@withLock board != null
+        if (!force && checkedAt > 0 && now - checkedAt < PERIOD_MS) return@withLock answered
         checkedAt = now
         val text = withContext(Dispatchers.IO) { SiteFirst.section("outages") }
         val fresh = text?.let { runCatching { parse(it) }.getOrNull() }
+        answered = fresh != null
         if (fresh == null) {
             checkedAt = now - PERIOD_MS + 2 * 60_000L // не ответил — снова через две минуты
             return@withLock false
@@ -313,7 +316,7 @@ fun UtilitiesScreen() {
             val names = UtilityKind.entries.filter { it.code in board.failed }.joinToString(", ") { it.title(lang) }
             if (names.isNotEmpty()) ServiceState(lang.tr("Источник не отвечает: ", "Джерело не відповідає: ", "Source not responding: ") + names)
         }
-        if (board != null && list.isEmpty()) item(key = "none") {
+        if (board != null && !failed && !busy && list.isEmpty()) item(key = "none") {
             ServiceState(lang.tr("Действующих объявлений нет.", "Чинних оголошень немає.", "No current notices."))
         }
         items(list, key = { it.id }) { n -> NoticeCard(n, home != null && Utilities.touches(n, home), today) }
