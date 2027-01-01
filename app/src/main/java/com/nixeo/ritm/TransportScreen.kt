@@ -82,7 +82,7 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
 
     val outerInteraction = remember { MutableInteractionSource() }
     val innerInteraction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(24.dp)
 
     Box(
         Modifier
@@ -127,21 +127,21 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
                     if (route == null) {
                         Text(
                             lang.tr("Транспорт Полтавы", "Транспорт Полтави", "Poltava transport", "Verkehr in Poltawa", "ポルタヴァの交通", "مواصلات بولتافا", "תחבורה בפולטבה"),
-                            color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+                            color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             lang.tr("Выберите маршрут", "Оберіть маршрут", "Choose a route", "Wähle eine Linie", "路線を選んでください", "اختر خطًا", "בחרו קו"),
-                            color = c.textSecondary, fontSize = 12.sp
+                            color = c.textSecondary, fontSize = 13.sp
                         )
                     } else {
                         val online = lines.firstOrNull { it.route.id == route.id }?.online ?: 0
                         Text(
                             "${route.kind(lang)} ${route.number}",
-                            color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+                            color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold
                         )
                         Text(
                             route.name(lang) + " · " + (lang.tr("на линии: ", "на лінії: ", "in service: ", "in Betrieb: ", "運行中: ", "في الخدمة: ", "בשירות: ")) + online,
-                            color = c.textSecondary, fontSize = 12.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                            color = c.textSecondary, fontSize = 13.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                         )
                     }
                 }
@@ -163,8 +163,8 @@ fun TransportOverlay(repository: GpsRealtimeRepository, onClose: () -> Unit) {
                         .weight(1f)
                         .fillMaxWidth()
                         .padding(start = 10.dp, end = 10.dp, bottom = 10.dp, top = 4.dp)
-                        .clip(RoundedCornerShape(22.dp))
-                        .border(1.dp, ritmTint(0.14f), RoundedCornerShape(22.dp))
+                        .clip(RoundedCornerShape(24.dp))
+                        .border(1.dp, ritmTint(0.14f), RoundedCornerShape(24.dp))
                 ) {
                     TransportMap(selectedId = route.id, lang = lang, dark = !c.light)
                 }
@@ -192,7 +192,7 @@ private fun RouteList(
         if (loading) {
             Text(
                 lang.tr("Загружаю данные о машинах на линии…", "Завантажую дані про машини на лінії…", "Loading vehicles in service…", "Fahrzeuge in Betrieb werden geladen…", "運行中の車両を読み込み中…", "جارٍ تحميل المركبات العاملة…", "טוען כלי רכב בשירות…"),
-                color = c.textSecondary, fontSize = 12.sp,
+                color = c.textSecondary, fontSize = 13.sp,
                 modifier = Modifier.padding(horizontal = 8.dp)
             )
         }
@@ -220,7 +220,7 @@ private fun RouteRow(line: TransportLine, lang: AppLanguage, onClick: () -> Unit
     Row(
         Modifier
             .fillMaxWidth()
-            .livePress(RoundedCornerShape(16.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
             .background(ritmTint(0.05f))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -228,18 +228,18 @@ private fun RouteRow(line: TransportLine, lang: AppLanguage, onClick: () -> Unit
         Box(
             Modifier
                 .size(width = 46.dp, height = 34.dp)
-                .clip(RoundedCornerShape(10.dp))
+                .clip(RoundedCornerShape(8.dp))
                 .background(if (active) badge else badge.copy(alpha = 0.4f)),
             contentAlignment = Alignment.Center
         ) {
-            Text(line.route.number, color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(line.route.number, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
             Text(
                 line.route.name(lang),
                 color = c.textPrimary,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 maxLines = 2,
                 overflow = TextOverflow.Ellipsis
             )
@@ -247,13 +247,13 @@ private fun RouteRow(line: TransportLine, lang: AppLanguage, onClick: () -> Unit
                 if (active) (lang.tr("На линии: ${line.online}", "На лінії: ${line.online}", "In service: ${line.online}", "In Betrieb: ${line.online}", "運行中: ${line.online}", "في الخدمة: ${line.online}", "בשירות: ${line.online}"))
                 else (lang.tr("Сейчас нет на линии", "Зараз немає на лінії", "None in service now", "Derzeit nicht in Betrieb", "現在運行なし", "لا شيء في الخدمة الآن", "אין כרגע בשירות")),
                 color = if (active) Color(0xFF16A34A) else c.textSecondary,
-                fontSize = 12.sp
+                fontSize = 13.sp
             )
         }
         RitmIconView(
             RitmIcon.CHEVRON_DOWN,
             c.textSecondary,
-            Modifier.size(18.dp).rotate(-90f),
+            Modifier.size(16.dp).rotate(-90f),
             contentDescription = null
         )
     }

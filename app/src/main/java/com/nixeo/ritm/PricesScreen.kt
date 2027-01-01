@@ -94,11 +94,11 @@ private fun ProductView(rates: String?) {
         item(key = "top") {
             GlassCard(Modifier.fillMaxWidth(), raised = true) {
                 if (kinds != null) {
-                    SectionHeader(RitmIcon.CART, lang.tr("Дешевле всего, грн за кг", "Найдешевше, грн за кг", "Cheapest, UAH per kg"))
+                    SectionHeader(lang.tr("Дешевле всего, грн за кг", "Найдешевше, грн за кг", "Cheapest, UAH per kg"))
                     Spacer(Modifier.height(8.dp))
                     PriceTable(kinds.map { it to g })
                 } else {
-                    SectionHeader(RitmIcon.CART, lang.tr("Выгоднее всего", "Найвигідніше", "Best deal"))
+                    SectionHeader(lang.tr("Выгоднее всего", "Найвигідніше", "Best deal"))
                     BestRows(g)
                 }
             }
@@ -108,7 +108,7 @@ private fun ProductView(rates: String?) {
         }
         if (twins.isNotEmpty()) item(key = "twins") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.SEARCH, lang.tr("Одинаковый товар в разных магазинах", "Однаковий товар у різних магазинах", "Same product in different stores"))
+                SectionHeader(lang.tr("Одинаковый товар в разных магазинах", "Однаковий товар у різних магазинах", "Same product in different stores"))
                 (if (allTwins) twins else twins.take(6)).forEach { TwinRow(it) }
                 if (!allTwins && twins.size > 6) {
                     Spacer(Modifier.height(12.dp))
@@ -178,7 +178,7 @@ private fun BestRows(g: PriceGroup) {
                         g.shops[shop].orEmpty().isNotEmpty() -> lang.tr("Сейчас нет в наличии", "Зараз немає в наявності", "Out of stock right now")
                         else -> lang.tr("Такого товара нет", "Такого товару немає", "No such product")
                     },
-                    color = c.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
+                    color = c.textSecondary, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
             }
             if (p != null) {
@@ -220,7 +220,7 @@ private fun PriceTable(
     }
     Row(Modifier.fillMaxWidth()) {
         Spacer(Modifier.weight(1.35f))
-        Shop.entries.forEach { Text(it.title, color = c.textSecondary, fontSize = 12.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f)) }
+        Shop.entries.forEach { Text(it.title, color = c.textSecondary, fontSize = 13.sp, textAlign = TextAlign.End, modifier = Modifier.weight(1f)) }
     }
     rows.forEach { (row, g) ->
         val values = Shop.entries.map { s -> g?.let { Prices.best(it, s, row)?.per?.times(row.count) } }
@@ -257,7 +257,7 @@ private fun OfferRow(p: Product) {
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
     Row(
-        Modifier.fillMaxWidth().livePress(RoundedCornerShape(16.dp), { openLink(context, p.url) }, rim = false)
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { openLink(context, p.url) }, rim = false)
             .background(if (c.light) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f) else ritmTint(0.06f)).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -267,14 +267,14 @@ private fun OfferRow(p: Product) {
             Text(fullTitle(p), color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(
                 p.shop.title + (if (p.available) "" else lang.tr(" · нет в наличии", " · немає в наявності", " · out of stock")) + (perUnit(p)?.let { " · ${lang.units(it)}" } ?: ""),
-                color = c.textSecondary, fontSize = 12.sp
+                color = c.textSecondary, fontSize = 13.sp
             )
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(lang.units("${money(p.price)} грн"), color = if (p.available) c.textPrimary else c.textSecondary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            Text(lang.units("${money(p.price)} грн"), color = if (p.available) c.textPrimary else c.textSecondary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             if (p.kilo) Text(lang.units("за кг"), color = c.textSecondary, fontSize = 11.sp)
-            if (p.old != null && p.old > p.price) Text(lang.units(money(p.old)), color = c.textSecondary, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
+            if (p.old != null && p.old > p.price) Text(lang.units(money(p.old)), color = c.textSecondary, fontSize = 13.sp, textDecoration = TextDecoration.LineThrough)
         }
     }
 }

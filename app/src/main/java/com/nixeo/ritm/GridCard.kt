@@ -58,14 +58,14 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
 
     GlassCard(Modifier.fillMaxWidth().animateContentSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(RitmIcon.BULB, lang.tr("Укренерго · Полтавщина", "Укренерго · Полтавщина", "Ukrenergo · Poltava region"))
+            SectionHeader(lang.tr("Укренерго · Полтавщина", "Укренерго · Полтавщина", "Ukrenergo · Poltava region"))
             Spacer(Modifier.weight(1f))
-            if (loading && posts.isEmpty()) Text("…", color = c.textSecondary, fontSize = 12.sp)
+            if (loading && posts.isEmpty()) Text("…", color = c.textSecondary, fontSize = 13.sp)
             if (posts.isNotEmpty()) {
                 // Одна кнопка на всю карточку: свёрнуто — последнее сообщение кратко, развёрнуто — все целиком.
                 val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "gridChevron")
                 Row(
-                    Modifier.livePress(RoundedCornerShape(10.dp), { expanded = !expanded }, rim = false)
+                    Modifier.livePress(RoundedCornerShape(8.dp), { expanded = !expanded }, rim = false)
                         .background(ritmTint(0.06f))
                         .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -74,7 +74,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
                         if (expanded) lang.tr("Свернуть", "Згорнути", "Collapse")
                         else if (posts.size > 1) lang.tr("Все (${posts.size})", "Усі (${posts.size})", "All (${posts.size})")
                         else lang.tr("Развернуть", "Розгорнути", "Expand"),
-                        color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
+                        color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
                     )
                     RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(16.dp).rotate(rotation))
                 }
@@ -101,7 +101,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
             Spacer(Modifier.height(4.dp))
             Text(
                 lang.tr("⚠ Полтавщина упоминается прямо", "⚠ Полтавщину згадано прямо", "⚠ The Poltava region is mentioned directly"),
-                color = c.warning, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                color = c.warning, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
             )
         }
         Spacer(Modifier.height(10.dp))
@@ -118,7 +118,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
             Spacer(Modifier.weight(1f))
             Text(
                 lang.tr("Канал Укренерго ↗", "Канал Укренерго ↗", "Ukrenergo channel ↗"),
-                color = c.textSecondary, fontSize = 12.sp,
+                color = c.textSecondary, fontSize = 13.sp,
                 modifier = Modifier.livePress(RoundedCornerShape(8.dp), {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GridStatus.CHANNEL_URL))) }
                 }, rim = false).padding(horizontal = 4.dp, vertical = 6.dp)
@@ -133,7 +133,7 @@ private fun GridPostRow(post: GridPost, full: Boolean, lang: AppLanguage, onOpen
     Column(
         Modifier
             .fillMaxWidth()
-            .livePress(RoundedCornerShape(12.dp), onOpen, rim = false)
+            .livePress(RoundedCornerShape(14.dp), onOpen, rim = false)
             .background(ritmTint(0.05f))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {

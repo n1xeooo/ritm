@@ -208,7 +208,7 @@ fun StatusScreen(
                                 Text(
                                     text = "${strings.queueTitle} $queue" + (placeLabel?.let { " · $it" }.orEmpty()),
                                     color = c.textPrimary,
-                                    fontSize = 16.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 Text(strings.scheduleMissingToday, color = c.textSecondary, fontSize = 15.sp)
@@ -216,7 +216,7 @@ fun StatusScreen(
                         }
                         if (!syncMessage.isNullOrBlank()) {
                             Spacer(Modifier.height(10.dp))
-                            Text(syncMessage, color = c.warning, fontSize = 14.sp)
+                            Text(syncMessage, color = c.warning, fontSize = 15.sp)
                         }
                         Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -342,7 +342,7 @@ fun StatusScreen(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .livePress(RoundedCornerShape(12.dp), onRefresh, rim = false)
+                                    .livePress(RoundedCornerShape(14.dp), onRefresh, rim = false)
                                     .background(c.warning.copy(alpha = 0.14f))
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -360,7 +360,7 @@ fun StatusScreen(
                                         "נתונים מ‑$staleSince — ייתכן שאינם עדכניים. הקישו לרענון."
                                     ),
                                     color = c.textPrimary,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     lineHeight = 16.sp
                                 )
                             }
@@ -380,7 +380,7 @@ fun StatusScreen(
                                 Text(
                                     text = targetTimeText.replaceFirstChar { it.uppercase() },
                                     color = c.textPrimary.copy(alpha = 0.85f),
-                                    fontSize = 16.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.SemiBold
                                 )
                             }
@@ -432,7 +432,7 @@ fun StatusScreen(
                                     "${compactHours(a.hoursOn, lang)} עם חשמל"
                                 )
                             )
-                            Spacer(Modifier.width(6.dp))
+                            Spacer(Modifier.width(16.dp))
                             StatChip(
                                 color = c.danger,
                                 text = lang.tr(
@@ -489,9 +489,9 @@ private fun BatteryHintCard(onFix: () -> Unit, onDismiss: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(c.warning.copy(alpha = 0.14f))
-            .border(1.dp, c.warning.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .border(1.dp, c.warning.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
             .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -507,7 +507,7 @@ private fun BatteryHintCard(onFix: () -> Unit, onDismiss: () -> Unit) {
                 lang.tr("Android ограничивает «Ритм» в фоне.", "Android обмежує «Ритм» у фоні.", "Android restricts Rytm in the background.",
                     "Android schränkt Rytm im Hintergrund ein.", "Androidがリトムのバックグラウンド動作を制限しています。",
                     "يقيّد Android تطبيق ريتم في الخلفية.", "Android מגביל את ריתם ברקע."),
-                color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp
+                color = c.textPrimary.copy(alpha = 0.9f), fontSize = 13.sp
             )
             Text(
                 lang.tr("Разрешить работу в фоне", "Дозволити роботу у фоні", "Allow background activity",
@@ -525,7 +525,7 @@ private fun BatteryHintCard(onFix: () -> Unit, onDismiss: () -> Unit) {
             Modifier.size(40.dp).livePress(CircleShape, onDismiss, rim = false)
                 .semantics { contentDescription = stringsFor(lang).close },
             contentAlignment = Alignment.Center
-        ) { Text("✕", color = c.textSecondary, fontSize = 14.sp) }
+        ) { Text("✕", color = c.textSecondary, fontSize = 15.sp) }
     }
 }
 
@@ -535,9 +535,9 @@ private fun BannerCard(icon: RitmIcon, color: Color, title: String, text: String
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -545,7 +545,7 @@ private fun BannerCard(icon: RitmIcon, color: Color, title: String, text: String
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = color, fontSize = 13.sp, fontWeight = FontWeight.Bold)
-            Text(text, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp)
+            Text(text, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 13.sp)
         }
     }
 }
@@ -583,10 +583,7 @@ private fun TipColumn(tip: HeroTip, modifier: Modifier = Modifier) {
     // Новый совет плавно проявляется и чуть всплывает снизу — видно, что подсказка сменилась.
     AnimatedContent(
         targetState = tip,
-        modifier = modifier
-            .clip(RoundedCornerShape(14.dp))
-            .background(ritmTint(0.06f))
-            .animateContentSize(),
+        modifier = modifier.animateContentSize(),
         transitionSpec = {
             (fadeIn(tween(260)) + slideInVertically(tween(260)) { it / 5 }) togetherWith fadeOut(tween(140))
         },
@@ -656,7 +653,7 @@ private fun HomeSensorRow(state: SensorState?) {
         }
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(12.dp)).background(color.copy(alpha = 0.10f))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = 0.10f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -666,7 +663,7 @@ private fun HomeSensorRow(state: SensorState?) {
             Text(text, color = if (state == null || stale) c.textSecondary else c.textPrimary, fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold)
             if (!detail.isNullOrBlank()) {
-                Text(detail, color = if (state?.batteryLow == true && !stale) c.warning else c.textSecondary, fontSize = 12.sp)
+                Text(detail, color = if (state?.batteryLow == true && !stale) c.warning else c.textSecondary, fontSize = 13.sp)
             }
         }
     }
@@ -678,12 +675,10 @@ private fun TipContent(tip: HeroTip) {
     Column(
         Modifier
             .fillMaxWidth()
-            .padding(horizontal = 10.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(3.dp)
+            .padding(start = 8.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            RitmIconView(RitmIcon.BULB, c.accent, Modifier.size(14.dp))
-            Spacer(Modifier.width(5.dp))
             // Заголовок по возможности в одну строку: шрифт уменьшается до 9sp по реальной ширине.
             // Если и так не влезает (узкий экран, крупный системный шрифт) — перенос по словам, без «…».
             val measurer = androidx.compose.ui.text.rememberTextMeasurer()
@@ -691,14 +686,14 @@ private fun TipContent(tip: HeroTip) {
                 val maxPx = constraints.maxWidth
                 fun style(size: Float) = TextStyle(fontFamily = FixelFamily, fontSize = size.sp, lineHeight = (size + 3f).sp, fontWeight = FontWeight.Bold)
                 val size = remember(tip.title, maxPx) {
-                    var s = 12f
+                    var s = 13f
                     while (s > 9f && measurer.measure(tip.title, style(s)).size.width > maxPx) s -= 0.5f
                     s
                 }
-                Text(tip.title, color = c.accent, maxLines = 2, style = style(size))
+                Text(tip.title, color = c.textPrimary, maxLines = 2, style = style(size))
             }
         }
-        Text(tip.text, color = c.textPrimary.copy(alpha = 0.85f), fontSize = 12.sp, lineHeight = 15.sp)
+        Text(tip.text, color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp)
     }
 }
 
@@ -736,7 +731,7 @@ private fun ReportRow(recentReport: PowerReport?, onReport: (SlotState) -> Unit)
         Text(
             "$hhmm · " + UserReports.describe(recentReport, strings),
             color = if (recentReport.kind == ReportKind.MATCH) c.textSecondary else c.textPrimary.copy(alpha = 0.85f),
-            fontSize = 12.sp
+            fontSize = 13.sp
         )
     }
 }
@@ -771,11 +766,6 @@ private fun StatePill(text: String, color: Color) {
         label = "statePulseAlpha"
     )
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(50))
-            .background(color.copy(alpha = 0.16f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(50))
-            .padding(horizontal = 12.dp, vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(
@@ -786,7 +776,7 @@ private fun StatePill(text: String, color: Color) {
                 .background(color)
         )
         Spacer(Modifier.width(8.dp))
-        Text(text, color = color, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(text, color = color, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -830,19 +820,15 @@ private fun HeroDayBar(runs: List<OutageInterval>, now: LocalTime, modifier: Mod
     }
 }
 
-/** Маленькая плашка итога дня: цветная точка и текст. */
+/** Итог дня: цветная точка и текст. */
 @Composable
 private fun StatChip(color: Color, text: String) {
     Row(
-        modifier = Modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(ritmTint(0.06f))
-            .padding(horizontal = 8.dp, vertical = 5.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Box(Modifier.size(6.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(6.dp))
-        Text(text, color = LocalRitmColors.current.textPrimary, fontSize = 12.sp, maxLines = 1)
+        Text(text, color = LocalRitmColors.current.textPrimary, fontSize = 13.sp, maxLines = 1)
     }
 }
 

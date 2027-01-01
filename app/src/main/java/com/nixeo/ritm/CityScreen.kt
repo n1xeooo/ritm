@@ -117,7 +117,7 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
             text = text,
             inlineContent = inline,
             color = textColor,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold,
             maxLines = 1,
             softWrap = false,
@@ -185,14 +185,14 @@ private fun AlertCard(
 ) {
     val c = LocalRitmColors.current
     GlassCard(Modifier.fillMaxWidth(), raised = true) {
-        SectionHeader(RitmIcon.WARNING, lang.tr("Тревога и укрытия", "Тривога й укриття", "Alert · Poltava", "Alarm · Poltawa", "警報 · ポルタヴァ", "الإنذار · بولتافا", "אזעקה · פולטבה"))
+        SectionHeader(lang.tr("Тревога и укрытия", "Тривога й укриття", "Alert · Poltava", "Alarm · Poltawa", "警報 · ポルタヴァ", "الإنذار · بولتافا", "אזעקה · פולטבה"))
         Spacer(Modifier.height(8.dp))
         when {
             !state.configured -> Text(
                 if (state.text.isNotEmpty()) lang.tr("Нет данных о тревоге. Следите за сиренами.", "Немає даних про тривогу. Зважайте на сирени.", "No alert data. Listen for sirens.")
                 else lang.tr("Проверяю статус…", "Перевіряю статус…", "Checking status…", "Status wird geprüft…", "状況を確認中…", "جارٍ التحقق من الحالة…", "בודק מצב…"),
                 color = c.textSecondary,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
             state.active -> {
@@ -218,7 +218,7 @@ private fun AlertCard(
                     Text(
                         AlertTexts.level(state.level, lang).replaceFirstChar { it.uppercase() },
                         color = c.textPrimary,
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                 }
@@ -238,13 +238,13 @@ private fun AlertCard(
                         .background(Color(0xFF16A34A)),
                     contentAlignment = Alignment.Center
                 ) {
-                    Text(lang.tr("Ближайшее укрытие", "Найближче укриття", "Nearest shelter", "Nächster Schutzraum", "最寄りの避難所", "أقرب ملجأ", "המקלט הקרוב"), color = Color.White, fontSize = 16.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em)
+                    Text(lang.tr("Ближайшее укрытие", "Найближче укриття", "Nearest shelter", "Nächster Schutzraum", "最寄りの避難所", "أقرب ملجأ", "המקלט הקרוב"), color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold, letterSpacing = (-0.02).em)
                 }
             }
             else -> Text(
                 lang.tr("Тревог сейчас нет", "Тривог зараз немає", "No alerts right now", "Derzeit kein Alarm", "現在、警報はありません", "لا إنذارات الآن", "אין אזעקות כרגע"),
                 color = c.ok,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold
             )
         }
@@ -270,7 +270,7 @@ private fun CinemaCard(
     val context = LocalContext.current
     GlassCard(Modifier.fillMaxWidth()) {
         if (showHeader) {
-            SectionHeader(RitmIcon.FILM, lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
+            SectionHeader(lang.tr("Кино · Multiplex Экватор", "Кіно · Multiplex Екватор", "Cinema · Multiplex Ekvator", "Kino · Multiplex Ekwator", "映画 · Multiplex エクヴァトル", "السينما · Multiplex إكفاتور", "קולנוע · Multiplex אקווטור"))
             Spacer(Modifier.height(10.dp))
         }
 
@@ -304,7 +304,7 @@ private fun CinemaCard(
             Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                 (if (all) movies else movies.take(FEW_FILMS)).forEach { movie ->
                     Column {
-                        Text(movie.title, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                        Text(movie.title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 2, overflow = TextOverflow.Ellipsis)
                         Spacer(Modifier.height(6.dp))
                         Row(
                             modifier = Modifier.horizontalScroll(rememberScrollState()),
@@ -318,7 +318,7 @@ private fun CinemaCard(
                                 Column(
                                     Modifier
                                         .graphicsLayer { alpha = if (past) 0.4f else 1f }
-                                        .livePress(RoundedCornerShape(10.dp), { openUrl(context, session.bookingUrl) }, rim = false)
+                                        .livePress(RoundedCornerShape(8.dp), { openUrl(context, session.bookingUrl) }, rim = false)
                                         .background(c.accent.copy(alpha = 0.14f))
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
@@ -344,7 +344,7 @@ private fun CinemaCard(
             Text(
                 lang.tr("Сообщать о новых сеансах", "Сповіщати про нові сеанси", "Notify about new showtimes", "Über neue Vorstellungen informieren", "新しい上映回を通知", "الإشعار بالعروض الجديدة", "התראה על הקרנות חדשות"),
                 color = c.textPrimary,
-                fontSize = 14.sp,
+                fontSize = 15.sp,
                 modifier = Modifier.weight(1f)
             )
             Switch(

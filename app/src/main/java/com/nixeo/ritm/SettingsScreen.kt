@@ -119,7 +119,7 @@ fun SettingsScreen(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                SectionHeader(RitmIcon.PIN, t("Основная очередь", "Основна черга", "Main group", "Hauptgruppe", "メイングループ", "المجموعة الرئيسية", "קבוצה ראשית"))
+                SectionHeader(t("Основная очередь", "Основна черга", "Main group", "Hauptgruppe", "メイングループ", "المجموعة الرئيسية", "קבוצה ראשית"))
                 SettingHint(t("Её график — на главном экране, в виджете и напоминаниях.", "Її графік — на головному екрані, у віджеті та нагадуваннях.", "Its schedule is shown on the home screen, in the widget and reminders.", "Ihr Plan erscheint auf dem Startbildschirm, im Widget und in Erinnerungen.", "このスケジュールがホーム画面、ウィジェット、通知に表示されます。", "يظهر جدولها في الشاشة الرئيسية والأداة والتذكيرات.", "הלו״ז שלה מוצג במסך הראשי, בווידג׳ט ובתזכורות."))
                 Spacer(Modifier.height(8.dp))
                 ALL_QUEUES.chunked(4).forEach { rowQueues ->
@@ -137,7 +137,7 @@ fun SettingsScreen(
                 }
 
                 CardDivider()
-                SectionHeader(RitmIcon.STAR, t("Мои места", "Мої місця", "My places", "Meine Orte", "マイプレイス", "أماكني", "המקומות שלי"))
+                SectionHeader(t("Мои места", "Мої місця", "My places", "Meine Orte", "マイプレイス", "أماكني", "המקומות שלי"))
                 SettingHint(
                     if (vm.favorites.isEmpty()) strings.noSavedPlacesHint
                     else t("Переключайтесь между ними на главном экране. Колокольчик — уведомления и для этого места.", "Перемикайтеся між ними на головному екрані. Дзвіночок — сповіщення й для цього місця.", "Switch between them on the home screen. The bell turns on notifications for that place too.", "Wechsle auf dem Startbildschirm zwischen ihnen. Die Glocke aktiviert Benachrichtigungen auch für diesen Ort.", "ホーム画面で切り替えられます。ベルをオンにすると、その場所も通知します。", "بدّل بينها من الشاشة الرئيسية. الجرس يفعّل الإشعارات لهذا المكان أيضًا.", "עברו ביניהם במסך הראשי. הפעמון מפעיל התראות גם למקום הזה.")
@@ -168,7 +168,7 @@ fun SettingsScreen(
                                         text = "${strings.queueTitle} ${place.queue}" +
                                             if (active) t(" · основная", " · основна", " · main", " · Haupt", " · メイン", " · الرئيسية", " · ראשית") else "",
                                         color = c.textSecondary,
-                                        fontSize = 12.sp
+                                        fontSize = 13.sp
                                     )
                                 }
                                 // Колокольчик: уведомления и по этому месту (для основной очереди они и так включены).
@@ -215,7 +215,7 @@ fun SettingsScreen(
         // Уведомления: сверху тревоги, ниже — свет по категориям.
         if (show("n_alerts")) item(key = "n_alerts") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги", "Тривоги", "Alerts"))
+                SectionHeader(lang.tr("Тревоги", "Тривоги", "Alerts"))
                 // Push-сервера нет: проверка раз в минуту и на экране, и в фоне (живая служба).
                 SettingSwitch(
                     RitmIcon.WARNING,
@@ -246,7 +246,7 @@ fun SettingsScreen(
                             AlertSound.SINGLE -> lang.tr("Звук и одна вибрация — и для тревоги, и для отбоя.", "Звук і одна вібрація — і для тривоги, і для відбою.", "Sound and one vibration, for both the alert and the all clear.")
                             AlertSound.SILENT -> lang.tr("Только уведомление в шторке, без звука и вибрации.", "Лише сповіщення в шторці, без звуку й вібрації.", "Just a notification in the shade, no sound or vibration.")
                         },
-                        color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp,
+                        color = c.textSecondary, fontSize = 13.sp, lineHeight = 16.sp,
                         modifier = Modifier.padding(start = 34.dp, top = 6.dp, bottom = 4.dp)
                     )
                     SettingSwitch(
@@ -319,7 +319,7 @@ fun SettingsScreen(
         }
         if (show("n_light")) item(key = "n_light") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.BULB, lang.tr("Свет по графику", "Світло за графіком", "Power by schedule"))
+                SectionHeader(lang.tr("Свет по графику", "Світло за графіком", "Power by schedule"))
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Напоминать о переключении", "Нагадувати про перемикання", "Switch reminders", "An Umschaltung erinnern", "切り替えを通知", "التذكير بالتبديل", "תזכורת מעבר"),
@@ -367,7 +367,7 @@ fun SettingsScreen(
         }
         if (show("n_summary")) item(key = "n_summary") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.CLOCK, lang.tr("Сводки", "Зведення", "Summary"))
+                SectionHeader(lang.tr("Сводки", "Зведення", "Summary"))
                 SettingSwitch(
                     RitmIcon.CALENDAR,
                     t("Сводка на завтра", "Зведення на завтра", "Tomorrow summary", "Zusammenfassung für morgen", "明日のまとめ", "ملخص الغد", "סיכום למחר"),
@@ -396,7 +396,7 @@ fun SettingsScreen(
 
         if (show("n_quiet")) item(key = "n_quiet") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.MOON, lang.tr("Ночью", "Уночі", "At night"))
+                SectionHeader(lang.tr("Ночью", "Уночі", "At night"))
 
                 SettingSwitch(
                     RitmIcon.MOON,
@@ -442,7 +442,7 @@ fun SettingsScreen(
         }
         if (show("n_extra")) item(key = "n_extra") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.HOUSE, lang.tr("Датчик и Telegram", "Датчик і Telegram", "Sensor and Telegram"))
+                SectionHeader(lang.tr("Датчик и Telegram", "Датчик і Telegram", "Sensor and Telegram"))
                 SettingNavRow(
                     RitmIcon.HOUSE,
                     lang.tr("Датчик света дома", "Датчик світла вдома", "Home power sensor"),
@@ -465,7 +465,7 @@ fun SettingsScreen(
         }
         if (show("n_city")) item(key = "n_city") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.PIN, lang.tr("Город", "Місто", "City"))
+                SectionHeader(lang.tr("Город", "Місто", "City"))
                 SettingSwitch(
                     RitmIcon.EYE,
                     t("Новости Полтавы", "Новини Полтави", "Poltava news", "Nachrichten aus Poltawa", "ポルタヴァのニュース", "أخبار بولتافا", "חדשות פולטבה"),
@@ -493,7 +493,7 @@ fun SettingsScreen(
         // 4. Язык и оформление.
         if (show("appearance")) item(key = "appearance") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.EYE, t("Язык", "Мова", "Language", "Sprache", "言語", "اللغة", "שפה"))
+                SectionHeader(t("Язык", "Мова", "Language", "Sprache", "言語", "اللغة", "שפה"))
                 Spacer(Modifier.height(8.dp))
                 // По 4 в ряд: если включить больше языков, названия всё равно поместятся.
                 val perRow = minOf(4, AppLanguage.available.size)
@@ -508,7 +508,7 @@ fun SettingsScreen(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                SectionHeader(RitmIcon.MOON, t("Тема", "Тема", "Theme", "Design", "テーマ", "السمة", "ערכת נושא"))
+                SectionHeader(t("Тема", "Тема", "Theme", "Design", "テーマ", "السمة", "ערכת נושא"))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     listOf(
@@ -521,7 +521,7 @@ fun SettingsScreen(
                 }
 
                 Spacer(Modifier.height(14.dp))
-                SectionHeader(RitmIcon.DROP, strings.settingsAccentSection)
+                SectionHeader(strings.settingsAccentSection)
                 Spacer(Modifier.height(10.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -559,7 +559,7 @@ fun SettingsScreen(
                 )
 
                 CardDivider()
-                SectionHeader(RitmIcon.DROP, lang.tr("Снег и дождь на фоне главной", "Сніг і дощ на тлі головної", "Snow and rain behind Home"))
+                SectionHeader(lang.tr("Снег и дождь на фоне главной", "Сніг і дощ на тлі головної", "Snow and rain behind Home"))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SkyMode.entries.forEach { m -> Chip(m.title(lang), vm.skyMode == m, { vm.updateSkyMode(m) }, Modifier.weight(if (m == SkyMode.AUTO) 1.5f else 1f)) }
@@ -570,7 +570,7 @@ fun SettingsScreen(
                 ))
 
                 CardDivider()
-                SectionHeader(RitmIcon.CALENDAR, lang.tr("Интервалы в полном графике", "Інтервали в повному графіку", "Intervals in the full schedule"))
+                SectionHeader(lang.tr("Интервалы в полном графике", "Інтервали в повному графіку", "Intervals in the full schedule"))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     strings.displayModes.forEachIndexed { i, title ->
@@ -590,7 +590,7 @@ fun SettingsScreen(
                 )
                 if (SmallWidgets.canPin(context)) {
                     CardDivider()
-                    SectionHeader(RitmIcon.HOUSE, lang.tr("Виджет на рабочий стол", "Віджет на робочий стіл", "Home screen widget"))
+                    SectionHeader(lang.tr("Виджет на рабочий стол", "Віджет на робочий стіл", "Home screen widget"))
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(
@@ -738,7 +738,7 @@ fun SettingsScreen(
         if (devUnlocked) {
             if (show("developer")) item(key = "developer") {
                 GlassCard(Modifier.fillMaxWidth()) {
-                    SettingsCardTitle(RitmIcon.KEY, t("Для разработчика", "Для розробника", "For developers", "Für Entwickler", "開発者向け", "للمطوّر", "למפתחים"))
+                    SettingsCardTitle(t("Для разработчика", "Для розробника", "For developers", "Für Entwickler", "開発者向け", "للمطوّر", "למפתחים"))
                     Spacer(Modifier.height(8.dp))
                     SettingSwitch(
                         RitmIcon.WARNING,
@@ -763,7 +763,7 @@ fun SettingsScreen(
         // Обратная связь — внизу: сообщить об ошибке на почту или в Telegram.
         if (show("feedback")) item(key = "feedback") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.WARNING, lang.tr("Обратная связь", "Зворотний зв'язок", "Feedback"))
+                SettingsCardTitle(lang.tr("Обратная связь", "Зворотний зв'язок", "Feedback"))
                 Spacer(Modifier.height(6.dp))
                 SettingNavRow(
                     RitmIcon.BELL,
@@ -778,7 +778,7 @@ fun SettingsScreen(
         if (BuildConfig.DEBUG || devUnlocked) {
             if (show("debug_notifications")) item(key = "debug_notifications") {
                 GlassCard(Modifier.fillMaxWidth()) {
-                    SettingsCardTitle(RitmIcon.BELL, t("Отладка уведомлений", "Налагодження сповіщень", "Notification debugging", "Benachrichtigungs-Debugging", "通知のデバッグ", "تصحيح الإشعارات", "ניפוי התראות"))
+                    SettingsCardTitle(t("Отладка уведомлений", "Налагодження сповіщень", "Notification debugging", "Benachrichtigungs-Debugging", "通知のデバッグ", "تصحيح الإشعارات", "ניפוי התראות"))
                     SettingHint(t("Пример каждого типа уведомлений в его настоящий канал, с пометкой «ТЕСТ».", "Приклад кожного типу сповіщень у його справжній канал, з позначкою «ТЕСТ».", "A sample of every notification type in its real channel, marked «TEST».", "Ein Beispiel jedes Benachrichtigungstyps im echten Kanal, mit «TEST» markiert.", "各種類の通知を実際のチャンネルに「テスト」付きで送信します。", "مثال لكل نوع إشعار في قناته الحقيقية مع وسم «اختبار».", "דוגמה לכל סוג התראה בערוץ האמיתי שלה, מסומנת «בדיקה»."))
                     Spacer(Modifier.height(10.dp))
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -805,24 +805,9 @@ fun SettingsScreen(
     }
 }
 
-/** Заголовок карточки настроек: иконка в цветном кружке и название раздела. */
+/** Заголовок карточки настроек. */
 @Composable
-private fun SettingsCardTitle(icon: RitmIcon, title: String) {
-    val c = LocalRitmColors.current
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        Box(
-            Modifier
-                .size(30.dp)
-                .clip(CircleShape)
-                .background(c.accent.copy(alpha = 0.16f)),
-            contentAlignment = Alignment.Center
-        ) {
-            RitmIconView(icon, c.accent, Modifier.size(17.dp))
-        }
-        Spacer(Modifier.width(10.dp))
-        Text(title, color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-    }
-}
+private fun SettingsCardTitle(title: String) = SectionTitle(title)
 
 /** Пояснение под подзаголовком группы. */
 @Composable
@@ -913,7 +898,7 @@ private fun SettingNavRow(icon: RitmIcon, title: String, subtitle: String, onCli
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .livePress(RoundedCornerShape(12.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -923,7 +908,7 @@ private fun SettingNavRow(icon: RitmIcon, title: String, subtitle: String, onCli
             Text(title, color = c.textPrimary, fontSize = 15.sp)
             Text(subtitle, color = c.textSecondary, fontSize = 13.sp)
         }
-        RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(-90f))
+        RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
     }
 }
 
@@ -959,11 +944,11 @@ private fun WarningActionRow(
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
     ) {
-        Text(message, color = c.textPrimary, fontSize = 14.sp)
+        Text(message, color = c.textPrimary, fontSize = 15.sp)
         Text(
             text = actionText,
             color = color,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier
                 .livePress(RoundedCornerShape(8.dp), onAction, rim = false)
@@ -1010,7 +995,7 @@ private fun SettingSwitch(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .clip(RoundedCornerShape(14.dp))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1047,7 +1032,7 @@ private fun HourStepper(title: String, hour: Int, onChange: (Int) -> Unit) {
         Text(
             "%02d:00".format(hour),
             color = c.accent,
-            fontSize = 18.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.Bold,
             modifier = Modifier.padding(horizontal = 14.dp)
         )
@@ -1066,7 +1051,7 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
             .semantics { contentDescription = description },
         contentAlignment = Alignment.Center
     ) {
-        Text(symbol, color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold)
+        Text(symbol, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold)
     }
 }
 
@@ -1100,7 +1085,7 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
                 lang.tr("Тревоги, свет, датчик, Telegram, город", "Тривоги, світло, датчик, Telegram, місто", "Alerts, power, sensor, Telegram, city")) { onOpenSection("notifications") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
-            MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),
+            MenuRow(RitmIcon.GLOBE, settingsSectionTitle("appearance", lang),
                 "${vm.language.displayName} · $theme") { onOpenSection("appearance") }
             MenuDivider()
             // Живая подпись: когда график последний раз обновился и обновляется ли сам.
@@ -1116,10 +1101,10 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
             ) { onOpenSection("data") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
-            MenuRow(RitmIcon.EYE, settingsSectionTitle("about", lang),
+            MenuRow(RitmIcon.INFO, settingsSectionTitle("about", lang),
                 lang.tr("Версия ${UpdateChecker.installedDisplay} · источники · поделиться", "Версія ${UpdateChecker.installedDisplay} · джерела · поділитися", "Version ${UpdateChecker.installedDisplay} · sources · share")) { onOpenSection("about") }
             MenuDivider()
-            MenuRow(RitmIcon.SHARE, lang.tr("Сообщить об ошибке", "Повідомити про помилку", "Report a bug"),
+            MenuRow(RitmIcon.WARNING, lang.tr("Сообщить об ошибке", "Повідомити про помилку", "Report a bug"),
                 lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом", "By email or Telegram, with a screenshot"), onOpenBugReport)
         }
     }
@@ -1134,14 +1119,11 @@ private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: ()
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(
-            Modifier.size(34.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.14f)),
-            contentAlignment = Alignment.Center
-        ) { RitmIconView(icon, c.accent, Modifier.size(18.dp)) }
-        Spacer(Modifier.width(12.dp))
+        RitmIconView(icon, c.textPrimary, Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-            Text(subtitle, color = c.textSecondary, fontSize = 12.sp, maxLines = 1,
+            Text(subtitle, color = c.textSecondary, fontSize = 13.sp, maxLines = 1,
                 overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
         }
         RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
@@ -1150,7 +1132,7 @@ private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: ()
 
 @Composable
 private fun MenuDivider() {
-    Box(Modifier.fillMaxWidth().padding(start = 46.dp).height(1.dp).background(ritmTint(0.08f)))
+    Box(Modifier.fillMaxWidth().padding(start = 44.dp).height(1.dp).background(ritmTint(0.08f)))
 }
 
 /**
@@ -1185,7 +1167,7 @@ private fun UpdateCheckRow(title: String, subtitle: String, checking: Boolean, b
                     color = c.accent, strokeWidth = 2.dp, modifier = Modifier.size(18.dp)
                 )
             } else {
-                Text(buttonText, color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(buttonText, color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
         }
     }

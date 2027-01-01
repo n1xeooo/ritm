@@ -106,19 +106,19 @@ private fun EventCard(e: CityEvent, lang: AppLanguage) {
     val at = Instant.ofEpochMilli(e.atMs).atZone(KYIV_ZONE)
     val time = at.format(DateTimeFormatter.ofPattern(if (at.year == LocalDate.now(KYIV_ZONE).year) "EE, d MMMM, HH:mm" else "EE, d MMMM yyyy, HH:mm", locale))
     Row(
-        Modifier.fillMaxWidth().livePress(RoundedCornerShape(18.dp), { openLink(context, e.links[0].second) }, rim = false).background(rowFill()).padding(10.dp)
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { openLink(context, e.links[0].second) }, rim = false).background(rowFill()).padding(10.dp)
     ) {
         NetImage(e.image, Modifier.size(width = 92.dp, height = 104.dp), RitmIcon.TICKET, 104.dp)
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(time.replaceFirstChar { it.uppercase() }, color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
+            Text(time.replaceFirstChar { it.uppercase() }, color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             Text(e.title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            if (e.venue.isNotEmpty()) Text(e.venue, color = c.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
+            if (e.venue.isNotEmpty()) Text(e.venue, color = c.textSecondary, fontSize = 13.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             if (e.price > 0) Text(lang.tr("от ${e.price} грн", "від ${e.price} грн", "from ${e.price} UAH"), color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             if (e.links.size > 1) {
                 Spacer(Modifier.height(6.dp))
                 ChipScroll { e.links.forEach { (name, url) -> Chip(name, false, { openLink(context, url) }) } }
-            } else Text(e.links[0].first, color = c.textSecondary, fontSize = 12.sp)
+            } else Text(e.links[0].first, color = c.textSecondary, fontSize = 13.sp)
         }
     }
 }
@@ -176,13 +176,13 @@ fun NewsFeedScreen(onOpen: (NewsItem) -> Unit) {
 private fun FeedRow(n: NewsItem, now: Long, lang: AppLanguage, onOpen: (NewsItem) -> Unit) {
     val c = LocalRitmColors.current
     Row(
-        Modifier.fillMaxWidth().livePress(RoundedCornerShape(16.dp), { onOpen(n) }, rim = false).background(rowFill()).padding(10.dp),
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { onOpen(n) }, rim = false).background(rowFill()).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
             Text(n.title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 19.sp, maxLines = 4, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(4.dp))
-            Text("${n.source} · ${newsTimeLabel(n.publishedAtMs, now, lang)}", color = c.textSecondary, fontSize = 12.sp)
+            Text("${n.source} · ${newsTimeLabel(n.publishedAtMs, now, lang)}", color = c.textSecondary, fontSize = 13.sp)
         }
         if (n.imageUrl != null) {
             Spacer(Modifier.width(10.dp))
@@ -277,12 +277,12 @@ fun DirectoryScreen() {
         item(key = "kinds") { ChipScroll { PlaceKind.entries.forEach { k -> Chip(lang.tr(k.ru, k.uk), need.isEmpty() && k == kind, { kind = k; query = "" }) } } }
         if (places != null && list.isEmpty()) item(key = "none") { ServiceState(lang.tr("Ничего не нашлось. Попробуйте другое название или улицу.", "Нічого не знайдено. Спробуйте іншу назву чи вулицю.", "Nothing found. Try another name or street.")) }
         items(list.take(shown)) { p ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(rowFill()).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(rowFill()).padding(12.dp)) {
                 Text(p.name, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
                 val about = listOfNotNull(
                     lang.tr(p.kind.ru, p.kind.uk).takeIf { need.isNotEmpty() }, p.address.ifEmpty { null }, p.hours.ifEmpty { null }?.let { openingHours(it, lang) }
                 ).joinToString(" · ")
-                if (about.isNotEmpty()) Text(about, color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
+                if (about.isNotEmpty()) Text(about, color = c.textSecondary, fontSize = 13.sp, lineHeight = 16.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Chip(lang.tr("На карте", "На мапі", "On the map"), true, {
@@ -314,7 +314,7 @@ fun HomePhonesCard(onOpen: () -> Unit) {
     val c = LocalRitmColors.current
     PhoneCard(
         lang.tr("Важные телефоны", "Важливі телефони", "Important phone numbers"), listOf(emergencyPhones[0], utilityPhones[0], utilityPhones[3], cityPhones[0]), c.accent,
-        head = { CardHead(RitmIcon.PHONE, lang.tr("Важные телефоны", "Важливі телефони", "Important phone numbers"), lang.tr("Справочник", "Довідник", "Directory"), onOpen) }
+        head = { CardHead(lang.tr("Важные телефоны", "Важливі телефони", "Important phone numbers"), lang.tr("Справочник", "Довідник", "Directory"), onOpen) }
     )
 }
 
@@ -324,17 +324,17 @@ private fun PhoneCard(title: String, phones: List<Phone>, color: Color, head: (@
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
     GlassCard(Modifier.fillMaxWidth()) {
-        if (head != null) head() else SectionHeader(RitmIcon.PHONE, title)
+        if (head != null) head() else SectionHeader(title)
         Spacer(Modifier.height(4.dp))
         phones.forEach { p ->
             Row(
-                Modifier.fillMaxWidth().livePress(RoundedCornerShape(12.dp), { dial(context, p.number) }, rim = false).padding(vertical = 9.dp),
+                Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { dial(context, p.number) }, rim = false).padding(vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(lang.tr(p.ru, p.uk), color = c.textPrimary, fontSize = 15.sp)
                     val note = lang.tr(p.noteRu, p.noteUk)
-                    if (note.isNotEmpty()) Text(note, color = c.textSecondary, fontSize = 12.sp)
+                    if (note.isNotEmpty()) Text(note, color = c.textSecondary, fontSize = 13.sp)
                 }
                 Spacer(Modifier.width(8.dp))
                 Text(formatPhone(p.number), color = color, fontSize = if (p.number.length < 6) 18.sp else 15.sp, fontWeight = FontWeight.Bold)
@@ -389,13 +389,13 @@ fun LightStatsScreen(queue: String, placeLabel: String?) {
                 Text("${lang.units(hoursText(stats.average))} $h", color = c.textPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
                 Text(lang.tr("без света в среднем за день", "без світла в середньому за день", "without power per day on average"), color = c.textSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
-                Text(lang.tr("Самый тяжёлый день: ", "Найважчий день: ", "Worst day: ") + "${stats.worst.first.format(short)} — ${lang.units(hoursText(stats.worst.second))} $h", color = c.textPrimary, fontSize = 14.sp)
-                Text(lang.tr("Всего без света: ", "Усього без світла: ", "Total without power: ") + "${lang.units(hoursText(stats.total))} $h · " + lang.tr("дней с данными: ${stats.known}", "днів із даними: ${stats.known}", "days with data: ${stats.known}"), color = c.textPrimary, fontSize = 14.sp)
+                Text(lang.tr("Самый тяжёлый день: ", "Найважчий день: ", "Worst day: ") + "${stats.worst.first.format(short)} — ${lang.units(hoursText(stats.worst.second))} $h", color = c.textPrimary, fontSize = 15.sp)
+                Text(lang.tr("Всего без света: ", "Усього без світла: ", "Total without power: ") + "${lang.units(hoursText(stats.total))} $h · " + lang.tr("дней с данными: ${stats.known}", "днів із даними: ${stats.known}", "days with data: ${stats.known}"), color = c.textPrimary, fontSize = 15.sp)
             }
         }
         item(key = "days") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.CHART, lang.tr("Часов без света по дням", "Годин без світла за днями", "Hours without power by day"))
+                SectionHeader(lang.tr("Часов без света по дням", "Годин без світла за днями", "Hours without power by day"))
                 Spacer(Modifier.height(12.dp))
                 val top = maxOf(4f, stats.worst.second)
                 Bars(stats.days.map { (d, v) -> Bar(v?.div(top), v?.takeIf { period <= 14 }?.let { lang.units(hoursText(it)) }.orEmpty(), "${d.format(short)}: " + (v?.let { "${lang.units(hoursText(it))} $h" } ?: lang.tr("нет данных", "немає даних", "no data"))) }, c.danger)
@@ -404,7 +404,7 @@ fun LightStatsScreen(queue: String, placeLabel: String?) {
         }
         item(key = "hours") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.CLOCK, lang.tr("Когда отключают чаще всего", "Коли вимикають найчастіше", "When power is cut most often"))
+                SectionHeader(lang.tr("Когда отключают чаще всего", "Коли вимикають найчастіше", "When power is cut most often"))
                 Spacer(Modifier.height(12.dp))
                 Bars(stats.byHour.mapIndexed { i, v -> Bar(v, "", "%02d:00–%02d:00: %d%%".format(i, i + 1, (v * 100).toInt())) }, c.warning)
                 BarAxis(listOf("00", "06", "12", "18", "24"))
@@ -416,13 +416,13 @@ fun LightStatsScreen(queue: String, placeLabel: String?) {
         }
         if (stats.ranking.isNotEmpty()) item(key = "ranking") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.BULB, lang.tr("Сравнение очередей", "Порівняння черг", "Compare groups"))
+                SectionHeader(lang.tr("Сравнение очередей", "Порівняння черг", "Compare groups"))
                 Spacer(Modifier.height(8.dp))
                 val most = stats.ranking.maxOf { it.second }.coerceAtLeast(0.5f)
                 stats.ranking.forEach { (q, v) ->
                     val mine = q == queue
                     Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-                        Text(q, color = if (mine) c.accent else c.textPrimary, fontSize = 14.sp, fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.width(36.dp))
+                        Text(q, color = if (mine) c.accent else c.textPrimary, fontSize = 15.sp, fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal, modifier = Modifier.width(36.dp))
                         Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(ritmTint(0.06f))) {
                             Box(Modifier.fillMaxWidth(v / most).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(if (mine) c.accent else c.textSecondary.copy(alpha = 0.45f)))
                         }
@@ -460,6 +460,6 @@ private fun Bars(bars: List<Bar>, color: Color) {
 @Composable
 private fun BarAxis(labels: List<String>) {
     Row(Modifier.fillMaxWidth().padding(top = 4.dp), horizontalArrangement = Arrangement.SpaceBetween) {
-        labels.forEach { Text(it, color = LocalRitmColors.current.textSecondary, fontSize = 10.sp) }
+        labels.forEach { Text(it, color = LocalRitmColors.current.textSecondary, fontSize = 11.sp) }
     }
 }

@@ -88,14 +88,11 @@ fun CrashReportDialog(crash: String, onDone: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(10.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(c.danger.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
-                ) { RitmIconView(RitmIcon.WARNING, c.danger, Modifier.size(20.dp)) }
+                RitmIconView(RitmIcon.WARNING, c.danger, Modifier.size(26.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(
                     lang.tr("«Ритм» неожиданно закрылся", "«Ритм» неочікувано закрився", "Rytm closed unexpectedly"),
-                    color = c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold
+                    color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold
                 )
             }
             Text(
@@ -103,7 +100,7 @@ fun CrashReportDialog(crash: String, onDone: () -> Unit) {
                     "Отправьте отчёт — так ошибку быстрее исправят. В нём только техническое описание сбоя и модель телефона, без личных данных. Вы увидите текст перед отправкой.",
                     "Надішліть звіт — так помилку швидше виправлять. У ньому лише технічний опис збою та модель телефона, без особистих даних. Ви побачите текст перед надсиланням.", "Send a report and the bug will be fixed sooner. It contains only a technical description of the crash and the phone model, no personal data. You'll see the text before sending."
                 ),
-                color = c.textPrimary, fontSize = 14.sp, lineHeight = 20.sp
+                color = c.textPrimary, fontSize = 15.sp, lineHeight = 20.sp
             )
             Spacer(Modifier.height(4.dp))
             CrashButton(lang.tr("Отправить на почту", "Надіслати на пошту", "Send by email"), Color(0xFFEA4335), filled = true) {

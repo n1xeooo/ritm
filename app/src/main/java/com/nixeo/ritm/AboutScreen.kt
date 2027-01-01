@@ -154,7 +154,7 @@ fun AboutOverlay(onClose: () -> Unit) {
 
     val outer = remember { MutableInteractionSource() }
     val inner = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(24.dp)
 
     Box(
         Modifier
@@ -184,7 +184,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     Text(
                         t("Версия ", "Версія ", "Version ", "Version ", "バージョン ", "الإصدار ", "גרסה ") + UpdateChecker.installedDisplay,
                         color = c.textSecondary,
-                        fontSize = 14.sp
+                        fontSize = 15.sp
                     )
                 }
                 CircleCloseButton(onClick = onClose)
@@ -202,14 +202,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                     Text(
                         t("Свет, тревоги, укрытия, транспорт и новости Полтавы в одном приложении.", "Світло, тривоги, укриття, транспорт і новини Полтави в одному застосунку.", "Power, alerts, shelters, transport and Poltava news in one app.", "Strom, Alarme, Schutzräume, Verkehr und Nachrichten aus Poltawa in einer App.", "電気、警報、避難所、交通、ポルタヴァのニュースをひとつのアプリで。", "الكهرباء والإنذارات والملاجئ والمواصلات وأخبار بولتافا في تطبيق واحد.", "חשמל, אזעקות, מקלטים, תחבורה וחדשות פולטבה באפליקציה אחת."),
                         color = c.textPrimary,
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
                         lineHeight = 22.sp
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
                         t("«Ритм» — неофициальное приложение. Данные берутся с сайтов ниже и могут запаздывать или содержать ошибки. В опасной ситуации ориентируйтесь на сирены, официальное приложение «Повітряна тривога» и службы 101, 102, 103, 112.", "«Ритм» — неофіційний застосунок. Дані беруться із сайтів нижче й можуть запізнюватися або містити помилки. У небезпечній ситуації орієнтуйтеся на сирени, офіційний застосунок «Повітряна тривога» та служби 101, 102, 103, 112.", "Rytm is an unofficial app. Data comes from the sites below and may be delayed or contain errors. In danger, rely on sirens, the official “Povitriana Tryvoha” app and services 101, 102, 103, 112.", "Rytm ist eine inoffizielle App. Die Daten stammen von den unten genannten Seiten und können verspätet oder fehlerhaft sein. Verlass dich im Ernstfall auf Sirenen, die offizielle App «Powitrjana Tryvoha» und die Notrufe 101, 102, 103, 112.", "リトムは非公式アプリです。データは下記のサイトから取得しており、遅れや誤りがある場合があります。危険な状況では、サイレン、公式アプリ「Povitriana Tryvoha」、緊急番号 101・102・103・112 に従ってください。", "ريتم تطبيق غير رسمي. تأتي البيانات من المواقع أدناه وقد تتأخر أو تحتوي أخطاء. في الخطر اعتمد على صفارات الإنذار والتطبيق الرسمي «Povitriana Tryvoha» وأرقام الطوارئ 101 و102 و103 و112.", "ריתם היא אפליקציה לא רשמית. הנתונים מגיעים מהאתרים למטה ועלולים לאחר או להכיל שגיאות. בסכנה הסתמכו על הצפירות, על האפליקציה הרשמית «Povitriana Tryvoha» ועל מוקדי החירום 101, 102, 103, 112."),
                         color = c.textSecondary,
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
                         lineHeight = 20.sp
                     )
                 }
@@ -217,7 +217,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .livePress(RoundedCornerShape(16.dp), {
+                        .livePress(RoundedCornerShape(14.dp), {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL))) }
                         }, rim = false)
                         .background(ritmTint(0.05f))
@@ -228,9 +228,9 @@ fun AboutOverlay(onClose: () -> Unit) {
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(lang.tr("Поддержать автора", "Підтримати автора", "Support the author"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(lang.tr("Банка monobank", "Банка monobank", "monobank jar"), color = c.accent, fontSize = 14.sp)
+                        Text(lang.tr("Банка monobank", "Банка monobank", "monobank jar"), color = c.accent, fontSize = 15.sp)
                     }
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(-90f))
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
                 }
 
                 Text(
@@ -245,7 +245,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .livePress(RoundedCornerShape(16.dp), {
+                            .livePress(RoundedCornerShape(14.dp), {
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source.url))) }
                             }, rim = false)
                             .background(ritmTint(0.05f))
@@ -254,14 +254,14 @@ fun AboutOverlay(onClose: () -> Unit) {
                     ) {
                         Column(Modifier.weight(1f)) {
                             Text(source.what, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                            Text(source.who, color = c.accent, fontSize = 14.sp)
+                            Text(source.who, color = c.accent, fontSize = 15.sp)
                             source.note?.let { Text(it, color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp) }
                         }
                         Spacer(Modifier.width(8.dp))
                         RitmIconView(
                             RitmIcon.CHEVRON_DOWN,
                             c.textSecondary,
-                            Modifier.size(18.dp).rotate(-90f),
+                            Modifier.size(16.dp).rotate(-90f),
                             contentDescription = t("Открыть сайт", "Відкрити сайт", "Open website", "Website öffnen", "サイトを開く", "فتح الموقع", "פתיחת האתר")
                         )
                     }

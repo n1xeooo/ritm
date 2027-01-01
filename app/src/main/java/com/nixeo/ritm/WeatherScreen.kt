@@ -194,13 +194,13 @@ fun WeatherScreen(aqi: Int?) {
             item(key = "hours") {
                 val from = now.withMinute(0).withSecond(0).withNano(0)
                 GlassCard(Modifier.fillMaxWidth()) {
-                    SectionHeader(RitmIcon.CLOCK, lang.tr("Ближайшие 24 часа", "Найближчі 24 години", "Next 24 hours"))
+                    SectionHeader(lang.tr("Ближайшие 24 часа", "Найближчі 24 години", "Next 24 hours"))
                     Spacer(Modifier.height(10.dp))
                     // «Зараз» — по текущему замеру, как в карточке выше: почасовой прогноз может с ним расходиться.
                     HourStrip(f.hours.filter { it.time >= from }.take(24).map { if (it.time == from) it.copy(code = f.now.code) else it }, from, lang)
                 }
             }
-            item(key = "days_title") { SectionHeader(RitmIcon.CALENDAR, lang.tr("По дням", "За днями", "By day")) }
+            item(key = "days_title") { SectionHeader(lang.tr("По дням", "За днями", "By day")) }
             val low = f.days.minOf { it.min }
             val high = f.days.maxOf { it.max }
             items(f.days, key = { it.date.toString() }) { d ->
@@ -226,7 +226,7 @@ private fun NowCard(n: ForecastNow, today: ForecastDay, aqi: Int?, lang: AppLang
             Column(Modifier.weight(1f)) {
                 Text(formatTemp(n.temp), color = c.textPrimary, fontSize = 52.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold)
                 Text(WeatherRepository.describe(n.code, lang), color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                n.feels?.let { Text(lang.tr("Ощущается как ", "Відчувається як ", "Feels like ") + formatTemp(it), color = c.textSecondary, fontSize = 14.sp) }
+                n.feels?.let { Text(lang.tr("Ощущается как ", "Відчувається як ", "Feels like ") + formatTemp(it), color = c.textSecondary, fontSize = 15.sp) }
             }
             WeatherGlyph(n.code, n.day, Modifier.size(92.dp))
         }
@@ -258,8 +258,8 @@ private fun FactGrid(facts: List<Pair<String, String>>) {
                         Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ritmTint(0.06f))
                             .semantics(mergeDescendants = true) {}.padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
-                        Text(name, color = c.textSecondary, fontSize = 12.sp)
-                        Text(value, color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                        Text(name, color = c.textSecondary, fontSize = 13.sp)
+                        Text(value, color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                     }
                 }
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
@@ -278,13 +278,13 @@ private fun HourStrip(hours: List<ForecastHour>, from: LocalDateTime?, lang: App
                 Modifier.widthIn(min = 58.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Text(label, color = c.textSecondary, fontSize = 12.sp, maxLines = 1)
+                Text(label, color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
                 Spacer(Modifier.height(6.dp))
                 WeatherGlyph(h.code, h.day, Modifier.size(30.dp))
                 Spacer(Modifier.height(6.dp))
-                Text(formatTemp(h.temp), color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+                Text(formatTemp(h.temp), color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
                 // Малую вероятность не пишем, но место держим, чтобы колонки не прыгали.
-                Text(h.rainChance?.takeIf { it >= 10 }?.let { "$it%" } ?: " ", color = c.accent, fontSize = 12.sp)
+                Text(h.rainChance?.takeIf { it >= 10 }?.let { "$it%" } ?: " ", color = c.accent, fontSize = 13.sp)
             }
         }
     }
@@ -308,7 +308,7 @@ private fun DayCard(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(name, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
-                Text(d.date.format(DateTimeFormatter.ofPattern("d MMMM", locale)), color = c.textSecondary, fontSize = 12.sp)
+                Text(d.date.format(DateTimeFormatter.ofPattern("d MMMM", locale)), color = c.textSecondary, fontSize = 13.sp)
             }
             Column(Modifier.width(44.dp), horizontalAlignment = Alignment.CenterHorizontally) {
                 WeatherGlyph(d.code, true, Modifier.size(28.dp))
@@ -321,7 +321,7 @@ private fun DayCard(
         }
         Unfold(open) {
             Spacer(Modifier.height(12.dp))
-            Text(WeatherRepository.describe(d.code, lang), color = c.textPrimary, fontSize = 14.sp)
+            Text(WeatherRepository.describe(d.code, lang), color = c.textPrimary, fontSize = 15.sp)
             Spacer(Modifier.height(10.dp))
             HourStrip(hours, null, lang)
             Spacer(Modifier.height(10.dp))

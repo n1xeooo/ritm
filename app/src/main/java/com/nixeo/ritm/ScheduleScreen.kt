@@ -133,7 +133,7 @@ fun ScheduleScreen(
                                 Text(
                                     text = strings.scheduleTomorrowHint,
                                     color = c.textSecondary,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     textAlign = TextAlign.Center
                                 )
                             }
@@ -165,7 +165,7 @@ fun ScheduleScreen(
                                     // Название места уже в шапке — здесь только номер очереди.
                                     text = "${strings.queueTitle} $queue",
                                     color = c.textPrimary,
-                                    fontSize = 18.sp,
+                                    fontSize = 17.sp,
                                     fontWeight = FontWeight.Bold
                                 )
                                 if (version.updatedAt.isNotBlank()) {
@@ -225,7 +225,6 @@ fun ScheduleScreen(
                 item(key = "intervals_card") {
                     GlassCard(Modifier.fillMaxWidth()) {
                         SectionHeader(
-                            RitmIcon.CLOCK,
                             when (displayMode) {
                                 1 -> strings.outIntervals
                                 2 -> strings.onIntervals
@@ -234,7 +233,7 @@ fun ScheduleScreen(
                         )
                         Spacer(Modifier.height(10.dp))
                         if (shown.isEmpty()) {
-                            Text(strings.noIntervals, color = c.textSecondary, fontSize = 14.sp)
+                            Text(strings.noIntervals, color = c.textSecondary, fontSize = 15.sp)
                         } else {
                             // Прошедшие интервалы сегодня свёрнуты в одну строку: важнее то, что впереди.
                             val past = shown.filter { nowSlot != null && it.endSlot <= nowSlot }
@@ -305,7 +304,7 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
 
     GlassCard(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(RitmIcon.CHART, strings.weeklyStatsTitle)
+            SectionHeader(strings.weeklyStatsTitle)
             Spacer(Modifier.weight(1f))
             StatusPillBadge("${stats.uptimePercent}% ${strings.uptimeLabel}", c.ok)
         }
@@ -313,7 +312,7 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
         Text(
             text = "${strings.weeklyAvgOn}: ${"%.1f".format(stats.avgHoursOn)} $hourUnit",
             color = c.textPrimary,
-            fontSize = 14.sp,
+            fontSize = 15.sp,
             fontWeight = FontWeight.SemiBold
         )
         Spacer(Modifier.height(12.dp))
@@ -329,7 +328,7 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
                     modifier = Modifier.weight(1f),
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
-                    Text("%.0f".format(day.hoursOn), color = c.textSecondary, fontSize = 10.sp)
+                    Text("%.0f".format(day.hoursOn), color = c.textSecondary, fontSize = 11.sp)
                     Spacer(Modifier.height(4.dp))
                     Column(
                         modifier = Modifier
@@ -347,7 +346,7 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
                         )
                     }
                     Spacer(Modifier.height(4.dp))
-                    Text(day.shortDate, color = c.textSecondary, fontSize = 10.sp)
+                    Text(day.shortDate, color = c.textSecondary, fontSize = 11.sp)
                 }
             }
         }
@@ -361,7 +360,7 @@ private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Un
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(16.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(ritmTint(0.05f))
             .padding(4.dp),
         horizontalArrangement = Arrangement.spacedBy(4.dp)
@@ -371,7 +370,7 @@ private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Un
             Box(
                 Modifier
                     .weight(1f)
-                    .livePress(RoundedCornerShape(12.dp), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
+                    .livePress(RoundedCornerShape(14.dp), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onSelect(i) }, rim = false)
                     .background(if (active) c.accent.copy(alpha = 0.2f) else Color.Transparent)
                     
@@ -395,7 +394,7 @@ private fun Legend(color: Color, text: String) {
     Row(verticalAlignment = Alignment.CenterVertically) {
         Box(Modifier.size(8.dp).clip(CircleShape).background(color))
         Spacer(Modifier.width(6.dp))
-        Text(text, color = c.textSecondary, fontSize = 12.sp)
+        Text(text, color = c.textSecondary, fontSize = 13.sp)
     }
 }
 
@@ -451,7 +450,7 @@ private fun IntervalRow(
             Text(
                 strings.stateLabel(interval.state),
                 color = readableStateColor,
-                fontSize = 12.sp,
+                fontSize = 13.sp,
                 maxLines = 1
             )
         }
@@ -480,13 +479,13 @@ private fun AccuracyCard(s: ReportSummary) {
     val lang = strings.lang
     fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.CHECK, t("Точность графика", "Точність графіка", "Schedule accuracy", "Genauigkeit des Plans", "スケジュールの正確さ", "دقة الجدول", "דיוק הלו״ז"))
+        SectionHeader(t("Точность графика", "Точність графіка", "Schedule accuracy", "Genauigkeit des Plans", "スケジュールの正確さ", "دقة الجدول", "דיוק הלו״ז"))
         Spacer(Modifier.height(8.dp))
         val pct = s.matches * 100 / s.total
         Text(
             t("$pct% отметок совпали с графиком", "$pct% відміток збіглися з графіком", "$pct% of your reports matched the schedule", "$pct % deiner Meldungen passten zum Plan", "報告の $pct% がスケジュール通り", "$pct% من بلاغاتك طابقت الجدول", "$pct% מהדיווחים שלכם תאמו ללו״ז"),
             color = c.textPrimary,
-            fontSize = 16.sp,
+            fontSize = 17.sp,
             fontWeight = FontWeight.SemiBold
         )
         val shift = s.avgShiftMinutes
@@ -523,7 +522,7 @@ private fun PastToggleRow(count: Int, expanded: Boolean, onToggle: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 40.dp)
-            .livePress(RoundedCornerShape(12.dp), onToggle, rim = false)
+            .livePress(RoundedCornerShape(14.dp), onToggle, rim = false)
             .background(ritmTint(0.04f))
             
             .padding(horizontal = 12.dp),

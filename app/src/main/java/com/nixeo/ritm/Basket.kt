@@ -203,7 +203,7 @@ internal fun BasketView(rates: String?) {
         if (rates != null) item(key = "rates") { RatesLine(rates) }
         item(key = "add") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.SEARCH, lang.tr("Добавить товар", "Додати товар", "Add product"))
+                SectionHeader(lang.tr("Добавить товар", "Додати товар", "Add product"))
                 Spacer(Modifier.height(6.dp))
                 ServiceSearch(query, { query = it }, lang.tr("Найти конкретный товар", "Знайти конкретний товар", "Find a specific product"), lang.tr("Йогурт Чудо, Jacobs, Fairy", "Йогурт Чудо, Jacobs, Fairy", "Йогурт Чудо, Jacobs, Fairy"))
                 val g = found
@@ -295,8 +295,8 @@ private fun TotalCard(t: BasketTotal, count: Int) {
             Shop.entries.forEachIndexed { i, s ->
                 val low = i == t.winner
                 Column(Modifier.weight(1f).background(if (low) c.ok.copy(alpha = 0.16f) else ritmTint(0.06f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 9.dp)) {
-                    Text(s.title, color = c.textSecondary, fontSize = 12.sp)
-                    Text(lang.units(money(t.sums[i])), color = if (low) c.ok else c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(s.title, color = c.textSecondary, fontSize = 13.sp)
+                    Text(lang.units(money(t.sums[i])), color = if (low) c.ok else c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, maxLines = 1)
                     Text(if (t.found[i] == count) lang.tr("все товары", "усі товари", "all products") else lang.tr("${t.found[i]} из $count", "${t.found[i]} із $count", "${t.found[i]} of $count"), color = c.textSecondary, fontSize = 11.sp)
                 }
             }
@@ -323,12 +323,12 @@ private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name, color = c.textPrimary, fontSize = if (row != null) 18.sp else 15.sp, lineHeight = if (row != null) 22.sp else 19.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (row != null) Text(lang.units(row.text), color = c.textSecondary, fontSize = 12.sp)
+                if (row != null) Text(lang.units(row.text), color = c.textSecondary, fontSize = 13.sp)
             }
             Spacer(Modifier.width(8.dp))
-            Row(Modifier.background(ritmTint(0.07f), RoundedCornerShape(12.dp)), verticalAlignment = Alignment.CenterVertically) {
+            Row(Modifier.background(ritmTint(0.07f), RoundedCornerShape(14.dp)), verticalAlignment = Alignment.CenterVertically) {
                 Step(RitmIcon.MINUS, lang.tr("Меньше", "Менше", "Less"), r.item.qty > 1) { onQty(-1) }
-                Text("${r.item.qty}", color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
+                Text("${r.item.qty}", color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
                 Step(RitmIcon.PLUS, lang.tr("Больше", "Більше", "More"), r.item.qty < Basket.MAX_QTY) { onQty(1) }
             }
             Box(Modifier.size(38.dp).livePress(CircleShape, onDrop, rim = false), contentAlignment = Alignment.Center) {
@@ -349,7 +349,7 @@ private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> 
                 var shown by remember(shop) { mutableIntStateOf(6) }
                 val now = r.taken(shop.ordinal)
                 Spacer(Modifier.height(12.dp))
-                Text(shop.title + lang.tr(": на что заменить", ": на що замінити", ": replacements"), color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(shop.title + lang.tr(": на что заменить", ": на що замінити", ": replacements"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 options.take(shown).forEach { p -> PickRow(p, withShop = false, chosen = p.url == now?.url, icon = null) { onPick(shop, p) } }
                 if (options.size > shown) Chip(lang.tr("Показать ещё (${options.size - shown})", "Показати ще (${options.size - shown})", "Show more (${options.size - shown})"), true, { shown += 12 }, Modifier.fillMaxWidth())
             }
@@ -361,7 +361,7 @@ private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> 
 private fun Step(icon: RitmIcon, spoken: String, enabled: Boolean, onClick: () -> Unit) {
     val c = LocalRitmColors.current
     Box(
-        Modifier.size(38.dp).graphicsLayer { alpha = if (enabled) 1f else 0.35f }.livePress(RoundedCornerShape(12.dp), { if (enabled) onClick() }, rim = false),
+        Modifier.size(38.dp).graphicsLayer { alpha = if (enabled) 1f else 0.35f }.livePress(RoundedCornerShape(14.dp), { if (enabled) onClick() }, rim = false),
         contentAlignment = Alignment.Center
     ) { RitmIconView(icon, c.textPrimary, Modifier.size(16.dp), spoken) }
 }
@@ -371,12 +371,12 @@ private fun ShopCell(r: BasketRow, index: Int, shop: Shop, low: Boolean, open: B
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
-    val shape = RoundedCornerShape(16.dp)
+    val shape = RoundedCornerShape(14.dp)
     val got = r.got[index]
     Column(Modifier.fillMaxWidth().background(ritmTint(0.03f), shape).border(if (low) 1.5.dp else 1.dp, if (low) c.ok else ritmTint(0.12f), shape).padding(10.dp)) {
         Row {
-            Text(shop.title, color = c.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            if (low) Text(lang.tr("Выгоднее всего", "Найвигідніше", "Best deal"), color = c.ok, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            Text(shop.title, color = c.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            if (low) Text(lang.tr("Выгоднее всего", "Найвигідніше", "Best deal"), color = c.ok, fontSize = 13.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(4.dp))
         if (got !is Choice.Take) {
@@ -390,7 +390,7 @@ private fun ShopCell(r: BasketRow, index: Int, shop: Shop, low: Boolean, open: B
             return@Column
         }
         val p = got.product
-        Row(Modifier.fillMaxWidth().livePress(RoundedCornerShape(12.dp), { openLink(context, p.url) }, rim = false, growDp = 2f), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { openLink(context, p.url) }, rim = false, growDp = 2f), verticalAlignment = Alignment.CenterVertically) {
             NetImage(p.image, Modifier.size(44.dp), RitmIcon.CART, 44.dp, ContentScale.Fit)
             Spacer(Modifier.width(10.dp))
             Text(fullTitle(p), color = c.textPrimary, fontSize = 13.sp, lineHeight = 17.sp, maxLines = 3, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f))
@@ -398,7 +398,7 @@ private fun ShopCell(r: BasketRow, index: Int, shop: Shop, low: Boolean, open: B
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(lang.units(money(Basket.cost(r.item, p)) + " грн"), color = if (low) c.ok else c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(lang.units(money(Basket.cost(r.item, p)) + " грн"), color = if (low) c.ok else c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                 val want = r.item.want ?: 1.0
                 val portion = if (want < 1) "${(want * 1000).roundToInt()} г" else want.toString().removeSuffix(".0").replace('.', ',') + " кг"
                 val about = if (!p.available) lang.tr("нет в наличии", "немає в наявності", "out of stock")
@@ -415,7 +415,7 @@ private fun ShopCell(r: BasketRow, index: Int, shop: Shop, low: Boolean, open: B
 private fun PickRow(p: Product, withShop: Boolean, chosen: Boolean, icon: RitmIcon?, onClick: () -> Unit) {
     val c = LocalRitmColors.current
     Row(
-        Modifier.fillMaxWidth().padding(top = 6.dp).livePress(RoundedCornerShape(12.dp), onClick, rim = false, growDp = 2f)
+        Modifier.fillMaxWidth().padding(top = 6.dp).livePress(RoundedCornerShape(14.dp), onClick, rim = false, growDp = 2f)
             .then(if (chosen) Modifier.background(c.accent.copy(alpha = 0.16f)) else Modifier).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -448,7 +448,7 @@ internal fun RatesLine(text: String) {
         Text(lang.tr("Курс НБУ", "Курс НБУ", "NBU rates"), color = c.textSecondary, fontSize = 13.sp)
         listOf("$" to usd, "€" to eur).forEach { (sign, v) ->
             Spacer(Modifier.width(16.dp))
-            Text("$sign ", color = c.textSecondary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)
+            Text("$sign ", color = c.textSecondary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
             Text(v, color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
     }

@@ -197,7 +197,7 @@ fun OnboardingOverlay(
                                 Text(
                                     t("Найдём её по адресу — по данным «Полтаваоблэнерго».", "Знайдемо її за адресою — за даними «Полтаваобленерго».", "We'll find it by address using Poltavaoblenergo data.", "Wir finden sie über die Adresse — mit Daten von Poltawaoblenergo.", "住所から探します（ポルタヴァオブルエネルゴのデータ）。", "سنجدها من العنوان — وفق بيانات بولتافاأوبلإنيرغو.", "נמצא אותה לפי הכתובת — לפי נתוני פולטבהאובלאנרגו."),
                                     color = c.textSecondary,
-                                    fontSize = 14.sp
+                                    fontSize = 15.sp
                                 )
                                 Spacer(Modifier.height(10.dp))
                                 LiveButton(
@@ -207,11 +207,11 @@ fun OnboardingOverlay(
                                 ) {
                                     RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
-                                    Text(t("Найти по адресу", "Знайти за адресою", "Find by address", "Nach Adresse suchen", "住所で探す", "البحث بالعنوان", "חיפוש לפי כתובת"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    Text(t("Найти по адресу", "Знайти за адресою", "Find by address", "Nach Adresse suchen", "住所で探す", "البحث بالعنوان", "חיפוש לפי כתובת"), fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             GlassCard(Modifier.fillMaxWidth()) {
-                                SectionHeader(RitmIcon.HOUSE, t("Или выберите очередь сами", "Або оберіть чергу самі", "Or choose your group yourself", "Oder wähle die Gruppe selbst", "または自分で選択", "أو اختر المجموعة بنفسك", "או בחרו קבוצה בעצמכם"))
+                                SectionHeader(t("Или выберите очередь сами", "Або оберіть чергу самі", "Or choose your group yourself", "Oder wähle die Gruppe selbst", "または自分で選択", "أو اختر المجموعة بنفسك", "או בחרו קבוצה בעצמכם"))
                                 Spacer(Modifier.height(10.dp))
                                 ALL_QUEUES.chunked(4).forEach { rowQueues ->
                                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -246,7 +246,7 @@ fun OnboardingOverlay(
 
                         else -> {
                             GlassCard(Modifier.fillMaxWidth()) {
-                                SectionHeader(RitmIcon.BELL, t("Что присылать", "Що надсилати", "What to notify about", "Worüber benachrichtigen", "通知する内容", "ما الذي نُشعرك به", "על מה להתריע"))
+                                SectionHeader(t("Что присылать", "Що надсилати", "What to notify about", "Worüber benachrichtigen", "通知する内容", "ما الذي نُشعرك به", "על מה להתריע"))
                                 Spacer(Modifier.height(10.dp))
                                 OnbSwitchRow(RitmIcon.BULB, t("Свет: включение и выключение", "Світло: увімкнення і вимкнення", "Power: on and off", "Strom: an und aus", "電気：停電と復旧", "الكهرباء: الانقطاع والعودة", "חשמל: הפסקה וחזרה"), notifLight) { notifLight = it }
                                 Spacer(Modifier.height(12.dp))
@@ -260,7 +260,7 @@ fun OnboardingOverlay(
                             }
                             // Необязательная функция: предлагаем, но по умолчанию выключена.
                             GlassCard(Modifier.fillMaxWidth()) {
-                                SectionHeader(RitmIcon.CHECK, lang.tr("Дополнительно", "Додатково", "Extras"))
+                                SectionHeader(lang.tr("Дополнительно", "Додатково", "Extras"))
                                 Spacer(Modifier.height(10.dp))
                                 OnbSwitchRow(
                                     RitmIcon.CHECK,
@@ -274,7 +274,7 @@ fun OnboardingOverlay(
                                         "На головній з'являться кнопки «Є світло / Немає». За вашими відмітками застосунок покаже, наскільки точно дотримуються графіка і на скільки зазвичай запізнюються. Відмітки зберігаються лише на телефоні.", "“Power is on / off” buttons will appear on Home. From your marks the app will show how closely the schedule is followed and how late switches usually are. Marks are stored only on your phone."
                                     ),
                                     color = c.textSecondary,
-                                    fontSize = 12.sp,
+                                    fontSize = 13.sp,
                                     lineHeight = 16.sp,
                                     modifier = Modifier.padding(start = 30.dp)
                                 )
@@ -282,7 +282,7 @@ fun OnboardingOverlay(
                             Text(
                                 t("Всё это можно поменять в настройках в любой момент.", "Усе це можна змінити в налаштуваннях будь-коли.", "You can change all of this in settings at any time.", "Das alles kannst du jederzeit in den Einstellungen ändern.", "これらはいつでも設定で変更できます。", "يمكنك تغيير كل ذلك من الإعدادات في أي وقت.", "אפשר לשנות הכול בהגדרות בכל עת."),
                                 color = c.textSecondary,
-                                fontSize = 12.sp,
+                                fontSize = 13.sp,
                                 modifier = Modifier.padding(horizontal = 4.dp)
                             )
                         }
@@ -311,7 +311,7 @@ fun OnboardingOverlay(
                     Spacer(Modifier.weight(1f))
                     Text(
                         lang.tr("Пропустить", "Пропустити", "Skip"),
-                        color = c.textSecondary, fontSize = 14.sp, maxLines = 1,
+                        color = c.textSecondary, fontSize = 15.sp, maxLines = 1,
                         modifier = Modifier.livePress(RoundedCornerShape(50), { step = QUEUE_STEP }, rim = false).padding(horizontal = 10.dp, vertical = 5.dp)
                     )
                 }
@@ -353,7 +353,7 @@ fun OnboardingOverlay(
                             in 1 until ONBOARDING_STEPS - 1 -> lang.tr("Далее", "Далі", "Next")
                             else -> t("Готово", "Готово", "Done", "Fertig", "完了", "تم", "סיום")
                         },
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.Bold
                     )
                 }
@@ -409,7 +409,7 @@ private fun OnbSwitchRow(icon: RitmIcon, title: String, checked: Boolean, onChan
     Row(verticalAlignment = Alignment.CenterVertically) {
         RitmIconView(icon, c.textSecondary, Modifier.size(20.dp))
         Spacer(Modifier.width(10.dp))
-        Text(title, color = c.textPrimary, fontSize = 14.sp, modifier = Modifier.weight(1f))
+        Text(title, color = c.textPrimary, fontSize = 15.sp, modifier = Modifier.weight(1f))
         Switch(
             checked = checked,
             onCheckedChange = onChange,

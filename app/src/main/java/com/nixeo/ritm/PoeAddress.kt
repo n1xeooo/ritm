@@ -252,7 +252,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
 
     val outer = remember { MutableInteractionSource() }
     val inner = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(24.dp)
 
     Box(
         Modifier
@@ -277,7 +277,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                 Column(Modifier.weight(1f)) {
                     Text(
                         t("Очередь по адресу", "Черга за адресою", "Group by address", "Gruppe nach Adresse", "住所からグループ", "المجموعة حسب العنوان", "קבוצה לפי כתובת"),
-                        color = c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold
+                        color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
                         t("Полтава · данные «Полтаваоблэнерго»", "Полтава · дані «Полтаваобленерго»", "Poltava · Poltavaoblenergo data", "Poltawa · Daten von Poltawaoblenergo", "ポルタヴァ · ポルタヴァオブルエネルゴのデータ", "بولتافا · بيانات بولتافاأوبلإنيرغو", "פולטבה · נתוני פולטבהאובלאנרגו"),
@@ -371,7 +371,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                                     if (r.message.isNotBlank()) {
                                         Text(
                                             t("Сейчас по адресу: ", "Зараз за адресою: ", "At this address now: ", "Jetzt an dieser Adresse: ", "この住所の現在: ", "الآن في هذا العنوان: ", "כעת בכתובת: ") + r.message,
-                                            color = c.textSecondary, fontSize = 14.sp, lineHeight = 19.sp
+                                            color = c.textSecondary, fontSize = 15.sp, lineHeight = 19.sp
                                         )
                                     }
                                 }
@@ -384,7 +384,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                                     shape = RoundedCornerShape(14.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
                                 ) {
-                                    Text(t("Выбрать очередь ", "Обрати чергу ", "Choose group ", "Gruppe wählen ", "グループを選択 ", "اختيار المجموعة ", "בחירת קבוצה ") + r.queue, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                                    Text(t("Выбрать очередь ", "Обрати чергу ", "Choose group ", "Gruppe wählen ", "グループを選択 ", "اختيار المجموعة ", "בחירת קבוצה ") + r.queue, fontSize = 17.sp, fontWeight = FontWeight.Bold)
                                 }
                             }
                             PoeAddressRepository.Result.SeveralConnections -> {
@@ -442,7 +442,7 @@ private fun ChoiceRow(text: String, selected: Boolean = false, hint: String? = n
         Text(
             text,
             color = if (selected) c.accent else c.textPrimary,
-            fontSize = 16.sp,
+            fontSize = 17.sp,
             fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
             modifier = Modifier.weight(1f)
         )

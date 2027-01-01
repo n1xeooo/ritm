@@ -56,7 +56,7 @@ fun UpdateCard(
 ) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(14.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -76,7 +76,7 @@ fun UpdateCard(
                 Text(
                     lang.tr("Сейчас установлена ${UpdateChecker.installedDisplay}", "Зараз встановлено ${UpdateChecker.installedDisplay}", "Installed: ${UpdateChecker.installedDisplay}") +
                         if (update.apkSize > 0) " · ${lang.units(megabytes(update.apkSize))} " + lang.tr("МБ", "МБ", "MB") else "",
-                    color = c.textSecondary, fontSize = 12.sp
+                    color = c.textSecondary, fontSize = 13.sp
                 )
             }
             if (state.progress == null) {
@@ -84,7 +84,7 @@ fun UpdateCard(
                     Modifier.size(40.dp).livePress(CircleShape, onDismiss, rim = false)
                         .semantics { contentDescription = lang.tr("Позже", "Пізніше", "Later") },
                     contentAlignment = Alignment.Center
-                ) { Text("✕", color = c.textSecondary, fontSize = 14.sp) }
+                ) { Text("✕", color = c.textSecondary, fontSize = 15.sp) }
             }
         }
 
@@ -132,7 +132,7 @@ fun UpdateCard(
                     Text(
                         lang.tr("Загрузка", "Завантаження", "Loading") +
                             if (progress >= 0f) " ${(progress * 100).toInt()}%" else "…",
-                        color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f)
+                        color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f)
                     )
                     Text(
                         lang.tr("Отменить", "Скасувати", "Cancel"),
@@ -146,7 +146,7 @@ fun UpdateCard(
                 Row(
                     Modifier
                         .heightIn(min = 40.dp)
-                        .livePress(RoundedCornerShape(12.dp), onUpdate, rim = false)
+                        .livePress(RoundedCornerShape(14.dp), onUpdate, rim = false)
                         .background(c.accent)
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -156,12 +156,12 @@ fun UpdateCard(
                         if (state.ready) lang.tr("Установить", "Встановити", "Install")
                         else if (state.error != null) lang.tr("Повторить", "Повторити", "Retry")
                         else lang.tr("Обновить", "Оновити", "Update"),
-                        color = c.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold
+                        color = c.onAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold
                     )
                 }
                 if (state.error != null) {
                     Spacer(Modifier.height(6.dp))
-                    Text(state.error, color = c.danger, fontSize = 12.sp)
+                    Text(state.error, color = c.danger, fontSize = 13.sp)
                 }
             }
         }

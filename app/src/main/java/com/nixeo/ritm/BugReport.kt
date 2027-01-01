@@ -151,7 +151,7 @@ fun BugReportOverlay(onClose: () -> Unit) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
                 lang.tr("Сообщить об ошибке", "Повідомити про помилку", "Report a bug"),
-                color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold,
+                color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
             CircleCloseButton(onClick = onClose)
@@ -164,7 +164,7 @@ fun BugReportOverlay(onClose: () -> Unit) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Text(
                     lang.tr("Что прислать, чтобы ошибку быстро исправили", "Що надіслати, щоб помилку швидко виправили", "What to send so the bug gets fixed quickly"),
-                    color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
+                    color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(12.dp))
                 RuleRow(
@@ -212,7 +212,7 @@ fun BugReportOverlay(onClose: () -> Unit) {
                     )
                 }
                 Spacer(Modifier.height(6.dp))
-                Text(info, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 12.sp, lineHeight = 17.sp)
+                Text(info, color = c.textPrimary.copy(alpha = 0.9f), fontSize = 13.sp, lineHeight = 17.sp)
             }
 
             ContactButton(
@@ -234,7 +234,7 @@ fun BugReportOverlay(onClose: () -> Unit) {
                     "Скриншоты и запись экрана прикрепите уже в письме или чате. Спасибо — так «Ритм» становится лучше!",
                     "Скриншоти й запис екрана прикріпіть уже в листі чи чаті. Дякуємо — так «Ритм» стає кращим!", "Attach screenshots and recordings in the email or chat. Thank you, this makes Rytm better!"
                 ),
-                color = c.textSecondary, fontSize = 12.sp, lineHeight = 17.sp,
+                color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp,
                 modifier = Modifier.padding(horizontal = 4.dp)
             )
             Spacer(Modifier.height(8.dp))
@@ -252,7 +252,7 @@ private fun RuleRow(n: Int, title: String, text: String) {
         ) { Text("$n", color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.Bold) }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(text, color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
@@ -262,7 +262,7 @@ private fun RuleRow(n: Int, title: String, text: String) {
 @Composable
 private fun ContactButton(title: String, subtitle: String, color: Color, letter: String, onClick: () -> Unit) {
     val c = LocalRitmColors.current
-    val shape = RoundedCornerShape(18.dp)
+    val shape = RoundedCornerShape(14.dp)
     Row(
         Modifier
             .fillMaxWidth()
@@ -275,12 +275,12 @@ private fun ContactButton(title: String, subtitle: String, color: Color, letter:
     ) {
         Box(Modifier.size(40.dp).clip(CircleShape).background(color), contentAlignment = Alignment.Center) {
             if (letter == "tg") TelegramGlyph(Modifier.size(24.dp))
-            else Text(letter, color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            else Text(letter, color = Color.White, fontSize = 17.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            Text(subtitle, color = c.textSecondary, fontSize = 12.sp)
+            Text(title, color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+            Text(subtitle, color = c.textSecondary, fontSize = 13.sp)
         }
         RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
     }

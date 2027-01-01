@@ -58,7 +58,7 @@ fun PlacesCard(vm: RitmViewModel) {
         if (statuses.any { it.state == null }) vm.syncAllPlaces()
     }
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.PIN, lang.tr("Свет в моих местах", "Світло в моїх місцях", "Power at my places"))
+        SectionHeader(lang.tr("Свет в моих местах", "Світло в моїх місцях", "Power at my places"))
         Spacer(Modifier.height(8.dp))
         if (statuses.isEmpty()) {
             Text(
@@ -74,7 +74,7 @@ fun PlacesCard(vm: RitmViewModel) {
                     Box(Modifier.size(10.dp).clip(CircleShape).background(stateColor(s.state, c)))
                     Spacer(Modifier.width(10.dp))
                     Text(s.place.label.ifBlank { "${strings.queueTitle} ${s.place.queue}" }, color = c.textPrimary,
-                        fontSize = 14.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
+                        fontSize = 15.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f), maxLines = 1)
                     Text(statusLine(s, strings), color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
                 }
             }

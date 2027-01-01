@@ -85,7 +85,8 @@ enum class RitmIcon {
     CROSS,
     MENU,
     CUP,
-    HELP
+    HELP,
+    INFO
 }
 
 private class IconPaths(
@@ -175,13 +176,7 @@ fun IconChip(
 }
 
 @Composable
-fun SectionHeader(icon: RitmIcon, text: String) {
-    Row(verticalAlignment = Alignment.CenterVertically) {
-        RitmIconView(icon, LocalRitmColors.current.textSecondary, Modifier.size(19.dp))
-        Spacer(Modifier.width(8.dp))
-        SectionTitle(text)
-    }
-}
+fun SectionHeader(text: String) = SectionTitle(text)
 
 private fun buildIconPaths(icon: RitmIcon): IconPaths = when (icon) {
     RitmIcon.BULB -> IconPaths(
@@ -770,6 +765,13 @@ private fun DrawScope.drawRitmIcon(icon: RitmIcon, color: Color, paths: IconPath
             drawCircle(color, 8.8f, Offset(12f, 12f), style = st)
             drawPath(Path().apply { moveTo(9.4f, 9.6f); cubicTo(9.6f, 6.4f, 14.8f, 6.6f, 14.6f, 9.8f); cubicTo(14.5f, 11.8f, 12f, 11.8f, 12f, 13.8f) }, color, style = st)
             drawCircle(color, 1.15f, Offset(12f, 16.6f))
+        }
+
+        RitmIcon.INFO -> {
+            drawCircle(softTint, 8.8f, Offset(12f, 12f))
+            drawCircle(color, 8.8f, Offset(12f, 12f), style = st)
+            drawCircle(color, 1.15f, Offset(12f, 7.7f))
+            drawLine(color, Offset(12f, 11.2f), Offset(12f, 16.6f), strokeWidth = 1.9f, cap = StrokeCap.Round)
         }
 
         RitmIcon.CROSS -> {

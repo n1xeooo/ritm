@@ -48,7 +48,7 @@ fun CompareCard(
         favorites.firstOrNull { it.queue == q }?.label?.takeIf { it.isNotBlank() } ?: "${strings.queueTitle} $q"
 
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.BULB, lang.tr("Сравнить с другим графиком", "Порівняти з іншим графіком", "Compare with another schedule"))
+        SectionHeader(lang.tr("Сравнить с другим графиком", "Порівняти з іншим графіком", "Compare with another schedule"))
         Spacer(Modifier.height(4.dp))
         Text(
             lang.tr(
@@ -56,7 +56,7 @@ fun CompareCard(
                 "Спільні години зі світлом: зручно бути на зв'язку, попрацювати чи зайти в гості.", "Shared hours of power: a good time to call, work or visit."
             ),
             color = c.textSecondary,
-            fontSize = 12.sp,
+            fontSize = 13.sp,
             lineHeight = 16.sp
         )
         Spacer(Modifier.height(10.dp))
@@ -139,7 +139,7 @@ fun CompareCard(
             Text(
                 overlap.bothOn.joinToString(", ") { timeRange(it.startText, it.endText) },
                 color = c.textPrimary,
-                fontSize = 16.sp,
+                fontSize = 17.sp,
                 fontWeight = FontWeight.SemiBold,
                 lineHeight = 22.sp
             )
@@ -170,7 +170,7 @@ fun CompareCard(
                 lang.tr("Свет ни разу не совпадает: когда он есть у вас, там его нет, и наоборот.",
                     "Світло жодного разу не збігається: коли воно є у вас, там його немає, і навпаки.", "The power never overlaps: when it's on at yours, it's off there, and vice versa."),
                 color = c.textSecondary,
-                fontSize = 12.sp
+                fontSize = 13.sp
             )
         }
     }

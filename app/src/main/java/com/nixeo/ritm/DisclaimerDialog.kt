@@ -65,10 +65,7 @@ fun DisclaimerDialog(onAccept: () -> Unit) {
                 .padding(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(c.warning.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) { RitmIconView(RitmIcon.WARNING, c.warning, Modifier.size(20.dp)) }
+                RitmIconView(RitmIcon.WARNING, c.warning, Modifier.size(26.dp))
                 Spacer(Modifier.width(12.dp))
                 Text(
                     lang.tr("Важно знать", "Важливо знати", "Please note"),
@@ -81,7 +78,7 @@ fun DisclaimerDialog(onAccept: () -> Unit) {
                 verticalArrangement = Arrangement.spacedBy(10.dp)
             ) {
                 paragraphs.forEach { p ->
-                    Text(p, color = c.textPrimary, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(p, color = c.textPrimary, fontSize = 15.sp, lineHeight = 20.sp)
                 }
             }
             Spacer(Modifier.height(18.dp))

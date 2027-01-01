@@ -228,7 +228,7 @@ private fun VenueCard(v: Venue, mixed: Boolean, me: Pair<Double, Double>?, now: 
         }
         Text(listOfNotNull(what, far).joinToString(" · "), color = c.textSecondary, fontSize = 13.sp)
         Spacer(Modifier.height(4.dp))
-        if (v.address.isNotEmpty()) Text(v.address, color = c.textPrimary, fontSize = 14.sp)
+        if (v.address.isNotEmpty()) Text(v.address, color = c.textPrimary, fontSize = 15.sp)
         if (v.hours.isNotEmpty()) {
             val open = remember(v, now) { Venues.isOpen(v.hours, now) }
             Text(buildAnnotatedString {

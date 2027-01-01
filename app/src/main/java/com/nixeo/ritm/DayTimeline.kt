@@ -226,7 +226,7 @@ private fun TimelineAxisLabels(marks: List<Pair<Float, String>>, color: Color) {
     Layout(
         content = {
             marks.forEach { (_, text) ->
-                Text(text, color = color, fontSize = 10.sp, maxLines = 1)
+                Text(text, color = color, fontSize = 11.sp, maxLines = 1)
             }
         }
     ) { measurables, constraints ->

@@ -42,7 +42,7 @@ fun VersionHistoryCard(dayVersions: List<ScheduleVersion>, queue: String, dayKey
     val shown = if (expanded) all else all.take(VERSIONS_COLLAPSED)
 
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.REFRESH, strings.versionHistory)
+        SectionHeader(strings.versionHistory)
         if (all.size == 1) {
             Spacer(Modifier.height(8.dp))
             Text(
@@ -78,7 +78,7 @@ fun VersionHistoryCard(dayVersions: List<ScheduleVersion>, queue: String, dayKey
                 Text(
                     lang.tr("без света ", "без світла ", "without power: ") + strings.formatDuration(outMinutes),
                     color = c.textSecondary,
-                    fontSize = 12.sp
+                    fontSize = 13.sp
                 )
             }
 

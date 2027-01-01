@@ -99,7 +99,7 @@ fun SectionTitle(text: String) {
     Text(
         text = text,
         color = LocalRitmColors.current.textPrimary,
-        fontSize = 16.sp,
+        fontSize = 17.sp,
         lineHeight = 20.sp,
         fontWeight = FontWeight.Bold
     )
@@ -108,14 +108,6 @@ fun SectionTitle(text: String) {
 @Composable
 fun StatusPillBadge(text: String, color: Color, modifier: Modifier = Modifier) {
     val readableText = androidx.compose.ui.graphics.lerp(color, ritmInkColor(), 0.45f)
-    Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(10.dp))
-            .background(color.copy(alpha = 0.22f))
-            .border(1.dp, color.copy(alpha = 0.45f), RoundedCornerShape(10.dp))
-            .padding(horizontal = 8.dp, vertical = 3.dp)
-    ) {
-        Text(text, color = readableText, fontSize = 11.sp, fontWeight = FontWeight.SemiBold)
-    }
+    Text(text, color = readableText, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, modifier = modifier)
 }
 

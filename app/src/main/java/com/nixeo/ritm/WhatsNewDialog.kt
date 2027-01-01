@@ -42,10 +42,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                 .padding(20.dp)
         ) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(36.dp).clip(CircleShape).background(c.accent.copy(alpha = 0.18f)),
-                    contentAlignment = Alignment.Center
-                ) { RitmIconView(RitmIcon.STAR, c.accent, Modifier.size(20.dp)) }
+                RitmIconView(RitmIcon.STAR, c.accent, Modifier.size(26.dp))
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
@@ -54,7 +51,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                     )
                     Text(
                         lang.tr("«Ритм» обновлён до ${UpdateChecker.installedDisplay}", "«Ритм» оновлено до ${UpdateChecker.installedDisplay}", "Rytm updated to ${UpdateChecker.installedDisplay}"),
-                        color = c.textSecondary, fontSize = 12.sp
+                        color = c.textSecondary, fontSize = 13.sp
                     )
                 }
             }
@@ -67,7 +64,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                     if (releases.size > 1) {
                         Text(
                             lang.tr("Версия ${r.version}", "Версія ${r.version}", "Version ${r.version}"),
-                            color = c.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
+                            color = c.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(top = if (i > 0) 6.dp else 0.dp)
                         )
                     }
@@ -77,7 +74,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                                 Modifier.padding(top = 7.dp).size(6.dp).clip(CircleShape).background(c.accent)
                             )
                             Spacer(Modifier.width(10.dp))
-                            Text(lang.tr(item.ru, item.uk), color = c.textPrimary, fontSize = 14.sp, lineHeight = 19.sp)
+                            Text(lang.tr(item.ru, item.uk), color = c.textPrimary, fontSize = 15.sp, lineHeight = 19.sp)
                         }
                     }
                 }

@@ -91,7 +91,7 @@ fun ServicesCard(onOpen: (CityService) -> Unit, onGames: () -> Unit, onSettings:
         ServiceLine(RitmIcon.GAMEPAD, lang.tr("Игры", "Ігри", "Games"), lang.tr("Скоротать время без света", "Скоротати час без світла", "Pass the time without power"), onGames)
         ServiceRow(CityService.HELP) { onOpen(CityService.HELP) }
         ServiceLine(RitmIcon.SLIDERS, lang.tr("Настройки", "Налаштування", "Settings"), lang.tr("Очередь, уведомления, вид", "Черга, сповіщення, вигляд", "Group, notifications, look"), onSettings)
-        ServiceLine(RitmIcon.STAR, lang.tr("О приложении", "Про застосунок", "About"), lang.tr("Версия и источники данных", "Версія та джерела даних", "Version and data sources"), onAbout)
+        ServiceLine(RitmIcon.INFO, lang.tr("О приложении", "Про застосунок", "About"), lang.tr("Версия и источники данных", "Версія та джерела даних", "Version and data sources"), onAbout)
     }
 }
 
@@ -109,15 +109,13 @@ fun ServiceLine(icon: RitmIcon, title: String, about: String, onOpen: () -> Unit
         Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), onOpen, rim = false).padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
-        Box(Modifier.size(36.dp).clip(RoundedCornerShape(12.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-            RitmIconView(icon, c.accent, Modifier.size(20.dp))
-        }
-        Spacer(Modifier.width(12.dp))
+        RitmIconView(icon, c.textPrimary, Modifier.size(24.dp))
+        Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f)) {
             Text(title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-            Text(about, color = c.textSecondary, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(about, color = c.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
-        RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(18.dp).rotate(-90f))
+        RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
     }
 }
 
@@ -128,7 +126,7 @@ fun NetImage(url: String?, modifier: Modifier, icon: RitmIcon, maxSide: Dp, fit:
     val px = with(LocalDensity.current) { maxSide.roundToPx() }
     var bitmap by remember(url) { mutableStateOf(url?.let { NetImages.cached(it, px) }) }
     LaunchedEffect(url) { if (url != null && bitmap == null) bitmap = NetImages.load(url, px) }
-    Box(modifier.clip(RoundedCornerShape(12.dp)).background(ritmTint(0.06f)), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(RoundedCornerShape(14.dp)).background(ritmTint(0.06f)), contentAlignment = Alignment.Center) {
         val b = bitmap
         if (b != null) Image(b.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = fit)
         else RitmIconView(icon, c.textSecondary.copy(alpha = 0.5f), Modifier.size(22.dp))
@@ -142,8 +140,8 @@ fun ServiceSearch(value: String, onChange: (String) -> Unit, label: String, plac
     val focus = LocalFocusManager.current
     OutlinedTextField(
         value = value, onValueChange = { onChange(it.take(60)) },
-        label = { Text(label, fontSize = 14.sp) }, placeholder = { Text(placeholder, fontSize = 14.sp) },
-        singleLine = true, shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth(),
+        label = { Text(label, fontSize = 15.sp) }, placeholder = { Text(placeholder, fontSize = 15.sp) },
+        singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
         trailingIcon = if (value.isEmpty()) null else {
             {
                 Box(Modifier.livePress(RoundedCornerShape(50), { onChange("") }, rim = false).padding(horizontal = 12.dp, vertical = 8.dp)) {
@@ -169,7 +167,7 @@ fun ChipScroll(content: @Composable RowScope.() -> Unit) {
 
 @Composable
 fun ServiceNote(text: String, modifier: Modifier = Modifier) {
-    Text(text, color = LocalRitmColors.current.textSecondary, fontSize = 12.sp, lineHeight = 16.sp, modifier = modifier)
+    Text(text, color = LocalRitmColors.current.textSecondary, fontSize = 13.sp, lineHeight = 16.sp, modifier = modifier)
 }
 
 /** Подробности карточки: плавно разворачиваются под заголовком и так же сворачиваются. */
@@ -195,7 +193,7 @@ fun ServiceState(text: String, onRetry: (() -> Unit)? = null) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     GlassCard(Modifier.fillMaxWidth()) {
-        Text(text, color = c.textSecondary, fontSize = 14.sp)
+        Text(text, color = c.textSecondary, fontSize = 15.sp)
         if (onRetry != null) {
             Spacer(Modifier.height(10.dp))
             Chip(lang.tr("Повторить", "Повторити", "Retry"), true, onRetry)

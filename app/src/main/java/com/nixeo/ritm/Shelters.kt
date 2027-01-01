@@ -364,7 +364,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
 
     val outerInteraction = remember { MutableInteractionSource() }
     val innerInteraction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(24.dp)
 
     Box(
         Modifier
@@ -393,13 +393,13 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
                     Text(
                         lang.tr("Укрытия Полтавы", "Укриття Полтави", "Poltava shelters", "Schutzräume in Poltawa", "ポルタヴァの避難所", "ملاجئ بولتافا", "מקלטים בפולטבה"),
                         color = c.textPrimary,
-                        fontSize = 16.sp,
+                        fontSize = 17.sp,
                         fontWeight = FontWeight.SemiBold
                     )
                     Text(
                         lang.tr("Реестр ГСЧС · «Полтава Цифрова»", "Реєстр ДСНС · «Полтава Цифрова»", "State Emergency Service · «Poltava Tsyfrova»", "Katastrophenschutz · «Poltawa Zyfrowa»", "国家非常事態庁 · 「ポルタヴァ・ツィフローヴァ」", "خدمة الطوارئ · «بولتافا الرقمية»", "שירות החירום · «פולטבה דיגיטלית»"),
                         color = c.textSecondary,
-                        fontSize = 12.sp
+                        fontSize = 13.sp
                     )
                 }
                 Spacer(Modifier.width(12.dp))
@@ -456,8 +456,8 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .border(1.dp, ritmTint(0.18f), RoundedCornerShape(20.dp))
+                    .clip(RoundedCornerShape(14.dp))
+                    .border(1.dp, ritmTint(0.18f), RoundedCornerShape(14.dp))
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -485,7 +485,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
 
             Column(Modifier.padding(start = 10.dp, end = 10.dp, top = 8.dp, bottom = 10.dp)) {
                 locationError?.let {
-                    Text(it, color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
+                    Text(it, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.padding(start = 6.dp, bottom = 6.dp))
                 }
                 LiveButton(
                     onClick = { locate() },

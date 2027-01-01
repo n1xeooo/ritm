@@ -699,13 +699,13 @@ private fun Header(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (placeLabel != null) Text(queue, color = c.accent.copy(alpha = 0.6f), fontSize = 12.sp, maxLines = 1)
+                if (placeLabel != null) Text(queue, color = c.accent.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 1)
                 RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(14.dp))
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 containerColor = if (c.light) Color(0xFFF7F9FC) else if (c.amoled) Color(0xFF0B0F17) else Color(0xFF172231),
                 modifier = Modifier.widthIn(min = 230.dp)
             ) {
@@ -717,14 +717,14 @@ private fun Header(
                             Column {
                                 Text(
                                     s.place.label.ifBlank { "${strings.queueTitle} ${s.place.queue}" },
-                                    color = if (selected) c.accent else c.textPrimary, fontSize = 14.sp,
+                                    color = if (selected) c.accent else c.textPrimary, fontSize = 15.sp,
                                     fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal, maxLines = 1
                                 )
                                 val sub = listOfNotNull(
                                     s.place.queue.takeIf { s.place.label.isNotBlank() },
                                     s.state?.let { strings.stateLabel(it) + (s.nextChangeTime?.let { t -> strings.tr(" до $t", " до $t", " until $t") } ?: "") }
                                 ).joinToString(" · ")
-                                if (sub.isNotEmpty()) Text(sub, color = c.textSecondary, fontSize = 12.sp, maxLines = 1)
+                                if (sub.isNotEmpty()) Text(sub, color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
                             }
                         },
                         trailingIcon = if (selected) {
@@ -741,12 +741,12 @@ private fun Header(
                 )
                 androidx.compose.material3.DropdownMenuItem(
                     leadingIcon = { RitmIconView(RitmIcon.HOUSE, c.textSecondary, Modifier.size(16.dp)) },
-                    text = { Text(lang.tr("Другая очередь…", "Інша черга…", "Another group…"), color = c.textPrimary, fontSize = 14.sp) },
+                    text = { Text(lang.tr("Другая очередь…", "Інша черга…", "Another group…"), color = c.textPrimary, fontSize = 15.sp) },
                     onClick = { menuOpen = false; onOtherQueue() }
                 )
                 androidx.compose.material3.DropdownMenuItem(
                     leadingIcon = { RitmIconView(RitmIcon.PLUS, c.textSecondary, Modifier.size(16.dp)) },
-                    text = { Text(strings.addPlace, color = c.textPrimary, fontSize = 14.sp) },
+                    text = { Text(strings.addPlace, color = c.textPrimary, fontSize = 15.sp) },
                     onClick = { menuOpen = false; onAddPlace() }
                 )
             }
@@ -859,7 +859,7 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                     Text(
                         text = label,
                         color = tint,
-                        fontSize = 10.sp,
+                        fontSize = 11.sp,
                         fontWeight = if (selectedTab) FontWeight.SemiBold else FontWeight.Normal,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis

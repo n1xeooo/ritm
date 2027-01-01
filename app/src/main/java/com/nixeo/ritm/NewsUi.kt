@@ -76,7 +76,7 @@ fun ArticleOverlay(article: NewsItem, onClose: () -> Unit) {
 
     val outerInteraction = remember { MutableInteractionSource() }
     val innerInteraction = remember { MutableInteractionSource() }
-    val shape = RoundedCornerShape(28.dp)
+    val shape = RoundedCornerShape(24.dp)
 
     Box(
         Modifier

@@ -180,7 +180,7 @@ fun CityNowCard(
     val onLine = remember(gps.routes) { PoltavaRoutes.lines(gps.routes).sumOf { it.online } }
 
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.PIN, t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"))
+        SectionHeader(t("Полтава сейчас", "Полтава зараз", "Poltava now", "Poltawa jetzt", "ポルタヴァの今", "بولتافا الآن", "פולטבה עכשיו"))
         Spacer(Modifier.height(10.dp))
         // Плитки — по две в ряд, в порядке из настроек («Порядок плиток»).
         val alertColor = when {
@@ -204,6 +204,7 @@ fun CityNowCard(
                         ).joinToString(" · ")
                     }.orEmpty(),
                     loading = weather == null,
+                    weatherCode = weather?.code,
                     onClick = onOpenWeather,
                     modifier = mod
                 )
@@ -267,6 +268,8 @@ private fun NowTile(
     modifier: Modifier = Modifier,
     valueColor: Color? = null,
     loading: Boolean = false,
+    /** Плитка погоды: вместо [icon] — то, что сейчас за окном. */
+    weatherCode: Int? = null,
     onClick: (() -> Unit)? = null
 ) {
     val c = LocalRitmColors.current
@@ -276,24 +279,23 @@ private fun NowTile(
         modifier
             .fillMaxHeight()
             .heightIn(min = 84.dp)
-            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(18.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(18.dp)))
+            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(14.dp)))
             .background(ritmTint(0.07f))
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(12.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(30.dp).clip(RoundedCornerShape(10.dp)).background(c.accent.copy(alpha = 0.14f)), contentAlignment = Alignment.Center) {
-                RitmIconView(icon, c.accent, Modifier.size(17.dp))
-            }
-            Spacer(Modifier.width(9.dp))
+            if (weatherCode != null) WeatherGlyph(weatherCode, isDaylight(), Modifier.size(22.dp))
+            else RitmIconView(icon, c.textSecondary, Modifier.size(20.dp))
+            Spacer(Modifier.width(8.dp))
             // При крупном системном шрифте «Транспорт» не помещался и терял последнюю букву.
             androidx.compose.foundation.text.BasicText(
                 title, maxLines = 1, modifier = Modifier.weight(1f),
-                style = androidx.compose.ui.text.TextStyle(fontFamily = FixelFamily, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold),
+                style = androidx.compose.ui.text.TextStyle(fontFamily = FixelFamily, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold),
                 autoSize = androidx.compose.foundation.text.TextAutoSize.StepBased(minFontSize = 9.sp, maxFontSize = 14.sp)
             )
             if (onClick != null) {
-                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(14.dp).rotate(-90f))
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -307,14 +309,14 @@ private fun NowTile(
                 label = "tileSkeletonAlpha"
             )
             Spacer(Modifier.height(6.dp))
-            Box(Modifier.width(56.dp).height(20.dp).clip(RoundedCornerShape(6.dp)).background(ritmTint(a)))
+            Box(Modifier.width(56.dp).height(20.dp).clip(RoundedCornerShape(8.dp)).background(ritmTint(a)))
             Spacer(Modifier.height(8.dp))
             Box(Modifier.fillMaxWidth(0.8f).height(12.dp).clip(RoundedCornerShape(4.dp)).background(ritmTint(a)))
         } else {
             Text(
                 value,
                 color = valueColor ?: c.textPrimary,
-                fontSize = 22.sp,
+                fontSize = 20.sp,
                 fontWeight = FontWeight.Bold,
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis

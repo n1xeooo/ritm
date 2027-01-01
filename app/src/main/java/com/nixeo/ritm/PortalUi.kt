@@ -85,26 +85,25 @@ object Tabs {
     }
 }
 
-/** Кнопка-«пилюля» в заголовке карточки: ведёт в раздел целиком. */
+/** Ссылка в заголовке карточки: ведёт в раздел целиком. */
 @Composable
 fun MorePill(text: String, onClick: () -> Unit) {
     val c = LocalRitmColors.current
     Row(
         Modifier.livePress(CircleShape, onClick, glow = c.accent, glowAlpha = 0.2f, rim = false)
-            .background(c.accent.copy(alpha = 0.12f)).border(1.dp, c.accent.copy(alpha = 0.45f), CircleShape)
-            .padding(start = 13.dp, end = 8.dp, top = 7.dp, bottom = 7.dp),
+            .padding(start = 10.dp, end = 2.dp, top = 8.dp, bottom = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Text(text, color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, maxLines = 1)
         Spacer(Modifier.width(3.dp))
-        RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(14.dp).rotate(-90f))
+        RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(16.dp).rotate(-90f))
     }
 }
 
 @Composable
-fun CardHead(icon: RitmIcon, title: String, more: String, onMore: () -> Unit) {
+fun CardHead(title: String, more: String, onMore: () -> Unit) {
     Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.weight(1f)) { SectionHeader(icon, title) }
+        Box(Modifier.weight(1f)) { SectionHeader(title) }
         MorePill(more, onMore)
     }
 }
@@ -128,7 +127,7 @@ fun WeatherPill(weather: CityWeather?, alert: AlertState, onClick: () -> Unit) {
     }
 }
 
-private fun isDaylight(): Boolean = LocalTime.now(KYIV_ZONE).hour in 7..17
+internal fun isDaylight(): Boolean = LocalTime.now(KYIV_ZONE).hour in 7..17
 
 /** Фото города по временам года — с Викисклада; автора и лицензию нужно показывать рядом. */
 internal enum class Season(val photo: Int, val ru: String, val uk: String, val author: String, val license: String, val page: Int) {
@@ -166,7 +165,7 @@ fun WelcomeCard() {
         // Затемнение сверху и снизу, чтобы текст читался на любом снимке.
         Box(Modifier.fillMaxSize().background(Brush.verticalGradient(0f to Color(0xB3071422), 0.55f to Color(0x33071422), 1f to Color(0x99071422))))
         Column(Modifier.align(Alignment.TopStart).padding(horizontal = 16.dp, vertical = 13.dp)) {
-            Text(date, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, style = shadow)
+            Text(date, color = Color.White.copy(alpha = 0.9f), fontSize = 13.sp, style = shadow)
             Text(buildAnnotatedString {
                 append("$hello ")
                 withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append(lang.tr("Полтава!", "Полтаво!", "Poltava!")) }
@@ -247,7 +246,7 @@ fun LightDial(slots: List<SlotState>, tomorrow: List<SlotState>?, updated: Strin
         }
         Spacer(Modifier.height(6.dp))
         Text(strings.stateLabel(a.currentState), color = color(a.currentState), fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
-        Text(until, color = c.textPrimary, fontSize = 16.sp)
+        Text(until, color = c.textPrimary, fontSize = 17.sp)
         Outs(lang.tr("Сегодня", "Сьогодні", "Today"), runs, a.hoursOut, currentSlotIndex(now))
         if (tomorrow != null) {
             val next = remember(tomorrow) { runsOf(tomorrow) }
@@ -255,7 +254,7 @@ fun LightDial(slots: List<SlotState>, tomorrow: List<SlotState>?, updated: Strin
         }
         if (updated.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
-            Text(updated, color = c.textSecondary, fontSize = 12.sp)
+            Text(updated, color = c.textSecondary, fontSize = 13.sp)
         }
     }
 }
@@ -278,8 +277,8 @@ private fun Outs(day: String, runs: List<OutageInterval>, hours: Float, nowSlot:
         outs.forEach { o ->
             val past = o.endSlot <= nowSlot
             Text(
-                "${time(o.startSlot)}–${time(o.endSlot)}", color = c.danger.copy(alpha = if (past) 0.45f else 1f), fontSize = 14.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(10.dp)).background(c.danger.copy(alpha = if (past) 0.06f else 0.15f)).padding(horizontal = 10.dp, vertical = 6.dp)
+                "${time(o.startSlot)}–${time(o.endSlot)}", color = c.danger.copy(alpha = if (past) 0.45f else 1f), fontSize = 15.sp, fontWeight = FontWeight.Bold,
+                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.danger.copy(alpha = if (past) 0.06f else 0.15f)).padding(horizontal = 10.dp, vertical = 6.dp)
             )
         }
     }
@@ -312,7 +311,7 @@ fun HomePricesCard(rates: String?, onOpen: () -> Unit) {
         }
     }
     GlassCard(Modifier.fillMaxWidth()) {
-        CardHead(RitmIcon.CART, lang.tr("Где дешевле", "Де дешевше", "Where it's cheaper"), lang.tr("Все цены", "Усі ціни", "All prices"), onOpen)
+        CardHead(lang.tr("Где дешевле", "Де дешевше", "Where it's cheaper"), lang.tr("Все цены", "Усі ціни", "All prices"), onOpen)
         Spacer(Modifier.height(8.dp))
         PriceCells(rows, saved.cells, waiting = live)
         Spacer(Modifier.height(4.dp))
@@ -387,13 +386,13 @@ fun HelpScreen() {
             val q = questions[i]
             GlassCard(Modifier.fillMaxWidth().livePress(RoundedCornerShape(24.dp), { open = if (open == i) -1 else i }, rim = false, growDp = 2f)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text(lang.tr(q.ru, q.uk), color = c.textPrimary, fontSize = 16.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+                    Text(lang.tr(q.ru, q.uk), color = c.textPrimary, fontSize = 17.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
                     Spacer(Modifier.width(8.dp))
                     UnfoldArrow(open == i, Modifier.size(18.dp))
                 }
                 Unfold(open == i) {
                     Spacer(Modifier.height(8.dp))
-                    Text(lang.tr(q.answerRu, q.answerUk), color = c.textSecondary, fontSize = 14.sp, lineHeight = 20.sp)
+                    Text(lang.tr(q.answerRu, q.answerUk), color = c.textSecondary, fontSize = 15.sp, lineHeight = 20.sp)
                 }
             }
         }

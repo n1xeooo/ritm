@@ -74,7 +74,7 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(lang.tr("Уведомления в Telegram", "Сповіщення в Telegram", "Telegram notifications"), color = c.textPrimary, fontSize = 22.sp,
+            Text(lang.tr("Уведомления в Telegram", "Сповіщення в Telegram", "Telegram notifications"), color = c.textPrimary, fontSize = 20.sp,
                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             CircleCloseButton(onClick = onClose)
         }
@@ -175,7 +175,7 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
                     "Токен хранится только на этом телефоне. Сообщения отправляет телефон, поэтому если он выключен — в Telegram ничего не придёт.",
                     "Токен зберігається лише на цьому телефоні. Повідомлення надсилає телефон, тож якщо він вимкнений — у Telegram нічого не прийде.", "The token is stored only on this phone. The phone sends the messages, so if it's off, nothing will reach Telegram."
                 ),
-                color = c.textSecondary, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(horizontal = 4.dp)
+                color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp, modifier = Modifier.padding(horizontal = 4.dp)
             )
         }
     }
@@ -190,7 +190,7 @@ private fun Step(n: Int, title: String, text: String) {
         }
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
-            Text(title, color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+            Text(title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             Text(text, color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp)
         }
     }
@@ -216,12 +216,12 @@ private fun ActionButton(text: String, enabled: Boolean, secondary: Boolean = fa
     }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 44.dp)
-            .then(if (enabled) Modifier.livePress(RoundedCornerShape(12.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(12.dp)))
+            .then(if (enabled) Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(14.dp)))
             .background(bg).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {
         Text(
-            text, fontSize = 14.sp, fontWeight = FontWeight.Bold,
+            text, fontSize = 15.sp, fontWeight = FontWeight.Bold,
             color = when {
                 !enabled -> c.textSecondary
                 secondary -> c.accent

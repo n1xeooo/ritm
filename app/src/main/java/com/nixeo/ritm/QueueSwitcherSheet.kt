@@ -80,7 +80,7 @@ fun QueueSwitcherSheet(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(strings.chooseQueueTitle, color = c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(strings.chooseQueueTitle, color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             LiveButton(
                 onClick = onFindByAddress,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
@@ -92,13 +92,13 @@ fun QueueSwitcherSheet(
                 Text(
                     strings.tr("Найти очередь по адресу", "Знайти чергу за адресою", "Find group by address",
                         "Gruppe nach Adresse suchen", "住所でグループを探す", "ابحث عن المجموعة بالعنوان", "חיפוש קבוצה לפי כתובת"),
-                    fontSize = 16.sp,
+                    fontSize = 17.sp,
                     fontWeight = FontWeight.Bold
                 )
             }
 
             if (favorites.isNotEmpty()) {
-                SectionHeader(RitmIcon.STAR, strings.myPlacesTitle)
+                SectionHeader(strings.myPlacesTitle)
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     favorites.forEach { place ->
                         val v = latestFor(versions, place.queue, today)
@@ -114,7 +114,7 @@ fun QueueSwitcherSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .livePress(RoundedCornerShape(16.dp), { onSelectQueue(place.queue)
+                                .livePress(RoundedCornerShape(14.dp), { onSelectQueue(place.queue)
                                     onDismiss() }, rim = false)
                                 .background(if (active) c.accent.copy(alpha = 0.16f) else ritmTint(0.05f))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -132,13 +132,13 @@ fun QueueSwitcherSheet(
                                 Text(
                                     text = state?.let { strings.stateLabel(it) } ?: strings.scheduleMissingToday,
                                     color = c.textSecondary,
-                                    fontSize = 12.sp
+                                    fontSize = 13.sp
                                 )
                             }
                             Text(
                                 text = "✕",
                                 color = c.textSecondary,
-                                fontSize = 14.sp,
+                                fontSize = 15.sp,
                                 modifier = Modifier
                                     .livePress(RoundedCornerShape(8.dp), { onRemoveFavorite(place.queue) }, rim = false)
                                     .padding(8.dp)
@@ -148,7 +148,7 @@ fun QueueSwitcherSheet(
                 }
             }
 
-            SectionHeader(RitmIcon.HOUSE, strings.settingsQueueSection)
+            SectionHeader(strings.settingsQueueSection)
             ALL_QUEUES.chunked(4).forEach { rowQueues ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowQueues.forEach { q ->
@@ -177,7 +177,7 @@ fun QueueSwitcherSheet(
             ) {
                 RitmIconView(RitmIcon.STAR, c.accent, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(strings.addPlace, color = c.accent, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(strings.addPlace, color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
             }
 
             Spacer(Modifier.height(8.dp))
@@ -225,11 +225,11 @@ fun AddPlaceSheet(
                 .padding(horizontal = 16.dp, vertical = 8.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
-            Text(t("Новое место", "Нове місце", "New place", "Neuer Ort", "新しい場所", "مكان جديد", "מקום חדש"), color = c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+            Text(t("Новое место", "Нове місце", "New place", "Neuer Ort", "新しい場所", "مكان جديد", "מקום חדש"), color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
             Text(
                 t("Например, работа или родители. Основная очередь не изменится.", "Наприклад, робота чи батьки. Основна черга не зміниться.", "For example, work or parents. Your main group won't change.", "Zum Beispiel Arbeit oder Eltern. Deine Hauptgruppe bleibt gleich.", "例：職場や実家。メイングループは変わりません。", "مثل العمل أو الأهل. لن تتغير مجموعتك الرئيسية.", "למשל עבודה או הורים. הקבוצה הראשית לא תשתנה."),
                 color = c.textSecondary,
-                fontSize = 14.sp
+                fontSize = 15.sp
             )
 
             OutlinedTextField(
@@ -256,10 +256,10 @@ fun AddPlaceSheet(
             ) {
                 RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
                 Spacer(Modifier.width(8.dp))
-                Text(t("Найти очередь места по адресу", "Знайти чергу місця за адресою", "Find this place's group by address", "Gruppe des Orts über Adresse finden", "住所でこの場所のグループを探す", "ابحث عن مجموعة المكان بالعنوان", "מצאו את קבוצת המקום לפי כתובת"), fontSize = 16.sp, fontWeight = FontWeight.Bold)
+                Text(t("Найти очередь места по адресу", "Знайти чергу місця за адресою", "Find this place's group by address", "Gruppe des Orts über Adresse finden", "住所でこの場所のグループを探す", "ابحث عن مجموعة المكان بالعنوان", "מצאו את קבוצת המקום לפי כתובת"), fontSize = 17.sp, fontWeight = FontWeight.Bold)
             }
 
-            SectionHeader(RitmIcon.STAR, t("Или выберите очередь места", "Або оберіть чергу місця", "Or choose the place's group", "Oder wähle die Gruppe des Orts", "またはグループを選択", "أو اختر مجموعة المكان", "או בחרו את קבוצת המקום"))
+            SectionHeader(t("Или выберите очередь места", "Або оберіть чергу місця", "Or choose the place's group", "Oder wähle die Gruppe des Orts", "またはグループを選択", "أو اختر مجموعة المكان", "או בחרו את קבוצת המקום"))
             ALL_QUEUES.chunked(4).forEach { rowQueues ->
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     rowQueues.forEach { q ->
@@ -276,7 +276,7 @@ fun AddPlaceSheet(
                 Text(
                     t("Очередь ${existing.queue} уже сохранена как «${existing.label.ifBlank { existing.queue }}» — название обновится.", "Черга ${existing.queue} уже збережена як «${existing.label.ifBlank { existing.queue }}» — назва оновиться.", "Group ${existing.queue} is already saved as «${existing.label.ifBlank { existing.queue }}» — the name will be updated.", "Gruppe ${existing.queue} ist schon als «${existing.label.ifBlank { existing.queue }}» gespeichert — der Name wird aktualisiert.", "グループ ${existing.queue} は「${existing.label.ifBlank { existing.queue }}」として保存済みです。名前が更新されます。", "المجموعة ${existing.queue} محفوظة باسم «${existing.label.ifBlank { existing.queue }}» — سيُحدّث الاسم.", "הקבוצה ${existing.queue} כבר שמורה בשם «${existing.label.ifBlank { existing.queue }}» — השם יעודכן."),
                     color = c.warning,
-                    fontSize = 14.sp
+                    fontSize = 15.sp
                 )
             }
 

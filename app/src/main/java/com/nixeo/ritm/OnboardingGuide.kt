@@ -154,33 +154,26 @@ fun GuidePageView(page: GuidePage, index: Int, total: Int) {
     Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
         GlassCard(Modifier.fillMaxWidth(), raised = true) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier.size(56.dp).clip(RoundedCornerShape(18.dp)).background(page.color.copy(alpha = 0.16f)),
-                    contentAlignment = Alignment.Center
-                ) { RitmIconView(page.icon, page.color, Modifier.size(30.dp)) }
+                RitmIconView(page.icon, page.color, Modifier.size(40.dp))
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         lang.tr("Возможность $index из $total", "Можливість $index з $total", "Feature $index of $total"),
-                        color = c.textSecondary, fontSize = 12.sp
+                        color = c.textSecondary, fontSize = 13.sp
                     )
-                    Text(page.title, color = c.textPrimary, fontSize = 21.sp, fontWeight = FontWeight.Bold, lineHeight = 25.sp)
+                    Text(page.title, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold, lineHeight = 25.sp)
                 }
             }
             Spacer(Modifier.height(8.dp))
-            Text(page.lead, color = c.textSecondary, fontSize = 14.sp, lineHeight = 19.sp)
+            Text(page.lead, color = c.textSecondary, fontSize = 15.sp, lineHeight = 19.sp)
             Spacer(Modifier.height(10.dp))
             // «Где найти» — чтобы после знакомства сразу знать, куда нажимать.
             Row(
-                Modifier.clip(RoundedCornerShape(50)).background(page.color.copy(alpha = 0.12f))
-                    .padding(horizontal = 12.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                RitmIconView(RitmIcon.PIN, page.color, Modifier.size(14.dp))
-                Spacer(Modifier.width(6.dp))
                 Text(
                     lang.tr("Где: ", "Де: ", "Where: ") + page.where,
-                    color = page.color, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
+                    color = page.color, fontSize = 13.sp, fontWeight = FontWeight.SemiBold
                 )
             }
         }
@@ -188,10 +181,7 @@ fun GuidePageView(page: GuidePage, index: Int, total: Int) {
             page.items.forEachIndexed { i, item ->
                 if (i > 0) Spacer(Modifier.height(14.dp))
                 Row(verticalAlignment = Alignment.Top) {
-                    Box(
-                        Modifier.size(34.dp).clip(CircleShape).background(page.color.copy(alpha = 0.12f)),
-                        contentAlignment = Alignment.Center
-                    ) { RitmIconView(item.icon, page.color, Modifier.size(18.dp)) }
+                    RitmIconView(item.icon, page.color, Modifier.size(24.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(item.title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
@@ -213,7 +203,7 @@ fun GuideWelcome(pages: List<GuidePage>) {
         // Полтава в нынешнюю пору года, как на главной.
         val season = Season.entries[seasonIndex(java.time.LocalDate.now(KYIV_ZONE).monthValue)]
         val shadow = TextStyle(fontFamily = FixelFamily, shadow = Shadow(Color.Black.copy(alpha = 0.55f), Offset(0f, 2f), 10f))
-        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(28.dp))) {
+        Box(Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp))) {
             Image(painterResource(season.photo), lang.tr(season.ru, season.uk), Modifier.matchParentSize(), contentScale = ContentScale.Crop)
             Box(Modifier.matchParentSize().background(Brush.verticalGradient(0f to Color(0x80071422), 0.4f to Color(0x59071422), 1f to Color(0xD9071422))))
             Column(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 30.dp, bottom = 14.dp)) {
@@ -224,7 +214,7 @@ fun GuideWelcome(pages: List<GuidePage>) {
                 Spacer(Modifier.height(6.dp))
                 Text(
                     lang.tr("Свет, цены, погода, новости и всё о Полтаве — в одном приложении.", "Світло, ціни, погода, новини й усе про Полтаву — в одному застосунку.", "Power, prices, weather, news and everything about Poltava in one app."),
-                    color = Color.White.copy(alpha = 0.95f), fontSize = 16.sp, lineHeight = 21.sp, style = shadow
+                    color = Color.White.copy(alpha = 0.95f), fontSize = 17.sp, lineHeight = 21.sp, style = shadow
                 )
                 Spacer(Modifier.height(10.dp))
                 Text(
@@ -240,14 +230,11 @@ fun GuideWelcome(pages: List<GuidePage>) {
             pages.forEachIndexed { i, page ->
                 if (i > 0) Spacer(Modifier.height(12.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        Modifier.size(38.dp).clip(RoundedCornerShape(12.dp)).background(page.color.copy(alpha = 0.14f)),
-                        contentAlignment = Alignment.Center
-                    ) { RitmIconView(page.icon, page.color, Modifier.size(18.dp)) }
+                    RitmIconView(page.icon, page.color, Modifier.size(26.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
                         Text(page.title, color = c.textPrimary, fontSize = 15.sp, lineHeight = 19.sp, fontWeight = FontWeight.SemiBold)
-                        Text(page.lead, color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
+                        Text(page.lead, color = c.textSecondary, fontSize = 13.sp, lineHeight = 16.sp)
                     }
                 }
             }
