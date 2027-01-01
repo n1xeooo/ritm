@@ -202,7 +202,7 @@ fun VenuesScreen() {
         }
         items(list.take(shown)) { v -> VenueCard(v, need.isNotEmpty(), me, now) }
         if (list.size > shown) item(key = "more") {
-            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})", "Show more (${list.size - shown})"), true, { shown += 24 }, Modifier.fillMaxWidth())
+            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})", "Show more (${list.size - shown})"), false, { shown += 24 }, Modifier.fillMaxWidth())
         }
         item(key = "note") {
             ServiceNote(lang.tr(
@@ -242,7 +242,7 @@ private fun VenueCard(v: Venue, mixed: Boolean, me: Pair<Double, Double>?, now: 
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Ищем название именно возле точки: откроется карточка заведения с фото и отзывами, а не просто координаты.
-            Chip(lang.tr("Google Карты", "Google Карти", "Google Maps"), true, {
+            Chip(lang.tr("Google Карты", "Google Карти", "Google Maps"), false, {
                 val name = v.name.replace(Regex("""["«»/]"""), " ").replace(Regex("""\s+"""), " ").trim()
                 openLink(context, "https://www.google.com/maps/search/${Uri.encode(name)}/@${v.lat},${v.lon},18z?hl=uk")
             })

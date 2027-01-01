@@ -118,7 +118,7 @@ fun CompareCard(
             )
             if (loadingQueue != target) {
                 Spacer(Modifier.height(8.dp))
-                Chip(strings.refreshAction, selected = true, onClick = { onLoad(target, date) })
+                MainButton(strings.refreshAction, onClick = { onLoad(target, date) })
             }
             return@GlassCard
         }

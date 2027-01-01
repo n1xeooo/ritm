@@ -157,11 +157,11 @@ fun LiveButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    @Suppress("UNUSED_PARAMETER") shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+    @Suppress("UNUSED_PARAMETER") shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
     colors: androidx.compose.material3.ButtonColors = androidx.compose.material3.ButtonDefaults.buttonColors(),
     content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit
 ) {
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
     val bg = if (enabled) colors.containerColor else colors.disabledContainerColor
     val fg = if (enabled) colors.contentColor else colors.disabledContentColor
     androidx.compose.foundation.layout.Row(
@@ -186,11 +186,11 @@ fun LiveOutlinedButton(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
     enabled: Boolean = true,
-    @Suppress("UNUSED_PARAMETER") shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(50),
+    @Suppress("UNUSED_PARAMETER") shape: Shape = androidx.compose.foundation.shape.RoundedCornerShape(14.dp),
     content: @androidx.compose.runtime.Composable androidx.compose.foundation.layout.RowScope.() -> Unit
 ) {
     val c = LocalRitmColors.current
-    val pill = androidx.compose.foundation.shape.RoundedCornerShape(50)
+    val pill = androidx.compose.foundation.shape.RoundedCornerShape(14.dp)
     androidx.compose.foundation.layout.Row(
         modifier
             .heightIn(min = 48.dp)

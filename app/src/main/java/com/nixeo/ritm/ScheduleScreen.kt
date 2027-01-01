@@ -138,9 +138,8 @@ fun ScheduleScreen(
                                 )
                             }
                             Spacer(Modifier.height(12.dp))
-                            Chip(
+                            MainButton(
                                 text = if (syncing) strings.refreshing else strings.refreshAction,
-                                selected = true,
                                 onClick = onRefresh
                             )
                         }
@@ -355,37 +354,8 @@ private fun WeeklyStatsCard(stats: WeeklyStats) {
 
 @Composable
 private fun DaySwitch(labels: List<String>, selected: Int, onSelect: (Int) -> Unit) {
-    val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
-    Row(
-        Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
-            .background(ritmTint(0.05f))
-            .padding(4.dp),
-        horizontalArrangement = Arrangement.spacedBy(4.dp)
-    ) {
-        labels.forEachIndexed { i, label ->
-            val active = i == selected
-            Box(
-                Modifier
-                    .weight(1f)
-                    .livePress(RoundedCornerShape(14.dp), { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onSelect(i) }, rim = false)
-                    .background(if (active) c.accent.copy(alpha = 0.2f) else Color.Transparent)
-                    
-                    .padding(vertical = 10.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Text(
-                    label,
-                    color = if (active) c.accent else c.textSecondary,
-                    fontSize = 13.sp,
-                    fontWeight = if (active) FontWeight.SemiBold else FontWeight.Normal
-                )
-            }
-        }
-    }
+    Segmented(labels, selected, { haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove); onSelect(it) })
 }
 
 @Composable

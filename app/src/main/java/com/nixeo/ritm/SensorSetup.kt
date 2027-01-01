@@ -125,7 +125,7 @@ fun SensorSetupOverlay(vm: RitmViewModel, onClose: () -> Unit) {
                             focusedTextColor = c.textPrimary, unfocusedTextColor = c.textPrimary)
                     )
                     Spacer(Modifier.height(8.dp))
-                    Chip(lang.tr("Подключить", "Підключити", "Connect"), true, {
+                    MainButton(lang.tr("Подключить", "Підключити", "Connect"), {
                         if (!vm.connectSensor(codeInput)) error = lang.tr("Это не код датчика: он начинается с «ritm-»", "Це не код датчика: він починається з «ritm-»", "That's not a sensor code: it starts with “ritm-”")
                     }, Modifier.fillMaxWidth())
                     error?.let { Spacer(Modifier.height(6.dp)); Text(it, color = c.danger, fontSize = 13.sp) }

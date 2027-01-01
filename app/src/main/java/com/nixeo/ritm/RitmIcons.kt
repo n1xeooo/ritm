@@ -160,13 +160,13 @@ fun IconChip(
     Box(
         modifier = modifier
             .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
-            .background(if (selected || spinning) c.accent.copy(alpha = 0.22f) else ritmTint(0.06f))
+            .background(if (selected) c.accent else ritmTint(0.07f))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
     ) {
         RitmIconView(
             icon = icon,
-            color = if (selected || spinning) c.accent else c.textPrimary,
+            color = if (selected) c.onAccent else if (spinning) c.accent else c.textPrimary,
             modifier = Modifier
                 .size(22.dp)
                 .graphicsLayer { rotationZ = rotation },

@@ -684,7 +684,7 @@ private fun Header(
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
                     }, glow = c.accent, rim = false)
-                    .background(c.accent.copy(alpha = 0.14f))
+                    .background(ritmTint(0.07f))
                     .padding(horizontal = 10.dp, vertical = 6.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(6.dp)
@@ -692,15 +692,15 @@ private fun Header(
                 Box(Modifier.size(8.dp).clip(CircleShape).background(stateColor(currentState, c)))
                 Text(
                     text = queueText,
-                    color = c.accent,
+                    color = c.textPrimary,
                     fontSize = 13.sp,
                     fontWeight = FontWeight.SemiBold,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f, fill = false)
                 )
-                if (placeLabel != null) Text(queue, color = c.accent.copy(alpha = 0.6f), fontSize = 13.sp, maxLines = 1)
-                RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(14.dp))
+                if (placeLabel != null) Text(queue, color = c.textSecondary, fontSize = 13.sp, maxLines = 1)
+                RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp))
             }
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
@@ -830,7 +830,7 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                 .width(tabWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(17.dp))
-                .background(c.accent.copy(alpha = 0.2f))
+                .background(if (c.light) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.14f))
         )
 
         Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
@@ -893,15 +893,14 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
                 Row(
                     Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp)
                         .onSizeChanged { backWidth = it.width }
-                        .livePress(CircleShape, onBack, glow = c.accent, glowAlpha = 0.2f)
-                        .background(ritmTint(0.12f))
-                        .border(1.dp, ritmTint(0.2f), CircleShape)
+                        .livePress(RoundedCornerShape(14.dp), onBack, glow = c.accent, glowAlpha = 0.2f)
+                        .background(ritmTint(0.07f))
                         .padding(start = 8.dp, end = 14.dp),
                     verticalAlignment = Alignment.CenterVertically
                 ) {
-                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(20.dp).rotate(90f))
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textPrimary, Modifier.size(20.dp).rotate(90f))
                     Spacer(Modifier.width(2.dp))
-                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад", "Back"), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад", "Back"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 // Одна строка: длинное название слегка уменьшается, а не переносится.
                 androidx.compose.foundation.text.BasicText(

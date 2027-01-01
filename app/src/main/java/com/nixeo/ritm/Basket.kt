@@ -230,7 +230,7 @@ internal fun BasketView(rates: String?) {
                                     focus.clearFocus()
                                 }
                             }
-                            if (offers.size > shown) Chip(lang.tr("Показать ещё (${offers.size - shown})", "Показати ще (${offers.size - shown})", "Show more (${offers.size - shown})"), true, { shown += 12 }, Modifier.fillMaxWidth())
+                            if (offers.size > shown) Chip(lang.tr("Показать ещё (${offers.size - shown})", "Показати ще (${offers.size - shown})", "Show more (${offers.size - shown})"), false, { shown += 12 }, Modifier.fillMaxWidth())
                         }
                     }
                 }
@@ -351,7 +351,7 @@ private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> 
                 Spacer(Modifier.height(12.dp))
                 Text(shop.title + lang.tr(": на что заменить", ": на що замінити", ": replacements"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 options.take(shown).forEach { p -> PickRow(p, withShop = false, chosen = p.url == now?.url, icon = null) { onPick(shop, p) } }
-                if (options.size > shown) Chip(lang.tr("Показать ещё (${options.size - shown})", "Показати ще (${options.size - shown})", "Show more (${options.size - shown})"), true, { shown += 12 }, Modifier.fillMaxWidth())
+                if (options.size > shown) Chip(lang.tr("Показать ещё (${options.size - shown})", "Показати ще (${options.size - shown})", "Show more (${options.size - shown})"), false, { shown += 12 }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -416,7 +416,7 @@ private fun PickRow(p: Product, withShop: Boolean, chosen: Boolean, icon: RitmIc
     val c = LocalRitmColors.current
     Row(
         Modifier.fillMaxWidth().padding(top = 6.dp).livePress(RoundedCornerShape(14.dp), onClick, rim = false, growDp = 2f)
-            .then(if (chosen) Modifier.background(c.accent.copy(alpha = 0.16f)) else Modifier).padding(6.dp),
+            .then(if (chosen) Modifier.background(ritmTint(0.1f)) else Modifier).padding(6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         NetImage(p.image, Modifier.size(44.dp), RitmIcon.CART, 44.dp, ContentScale.Fit)

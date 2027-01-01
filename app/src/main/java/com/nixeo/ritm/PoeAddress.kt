@@ -435,7 +435,7 @@ private fun ChoiceRow(text: String, selected: Boolean = false, hint: String? = n
             .fillMaxWidth()
             .heightIn(min = 52.dp)
             .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
-            .background(if (selected) c.accent.copy(alpha = 0.16f) else ritmTint(0.06f))
+            .background(ritmTint(if (selected) 0.14f else 0.06f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

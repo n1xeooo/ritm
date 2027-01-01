@@ -49,10 +49,7 @@ fun PricesScreen(rates: String?) {
     val lang = LocalRitmStrings.current.lang
     var basket by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(lang.tr("По товару", "За товаром", "By product"), !basket, { basket = false }, Modifier.weight(1f))
-            Chip(lang.tr("Мой набор", "Мій набір", "My basket"), basket, { basket = true }, Modifier.weight(1f))
-        }
+        Segmented(listOf(lang.tr("По товару", "За товаром", "By product"), lang.tr("Мой набор", "Мій набір", "My basket")), if (basket) 1 else 0, { basket = it == 1 })
         if (basket) BasketView(rates) else ProductView(rates)
     }
 }

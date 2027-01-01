@@ -153,7 +153,7 @@ fun SettingsScreen(
                                     .fillMaxWidth()
                                     .heightIn(min = 52.dp)
                                     .livePress(RoundedCornerShape(14.dp), { vm.selectQueue(place.queue) }, rim = false)
-                                    .background(if (active) c.accent.copy(alpha = 0.12f) else ritmTint(0.05f))
+                                    .background(ritmTint(if (active) 0.12f else 0.05f))
                                     .padding(start = 14.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
@@ -231,15 +231,12 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = 34.dp, top = 2.dp)
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 34.dp)) {
-                        listOf(
+                    val sounds = listOf(
                             AlertSound.TRIPLE to lang.tr("3 вибрации", "3 вібрації", "3 vibrations"),
                             AlertSound.SINGLE to lang.tr("1 вибрация", "1 вібрація", "1 vibration"),
                             AlertSound.SILENT to lang.tr("Беззвучно", "Беззвучно", "Silent")
-                        ).forEach { (mode, label) ->
-                            Chip(label, vm.alertSound == mode, { vm.updateAlertSound(mode) }, Modifier.weight(1f))
-                        }
-                    }
+                    )
+                    Segmented(sounds.map { it.second }, sounds.indexOfFirst { it.first == vm.alertSound }, { vm.updateAlertSound(sounds[it].first) }, Modifier.padding(start = 34.dp))
                     Text(
                         when (vm.alertSound) {
                             AlertSound.TRIPLE -> lang.tr("Звук и три длинные вибрации. Отбой — одной.", "Звук і три довгі вібрації. Відбій — однією.", "Sound and three long vibrations. One for the all clear.")
@@ -336,14 +333,7 @@ fun SettingsScreen(
                         modifier = Modifier.padding(start = 34.dp)
                     )
                     Spacer(Modifier.height(6.dp))
-                    Row(
-                        horizontalArrangement = Arrangement.spacedBy(6.dp),
-                        modifier = Modifier.padding(start = 34.dp)
-                    ) {
-                        LEAD_OPTIONS.forEach { m ->
-                            Chip("$m", vm.leadMinutes == m, { vm.setLeadTime(m) }, Modifier.weight(1f))
-                        }
-                    }
+                    Segmented(LEAD_OPTIONS.map { "$it" }, LEAD_OPTIONS.indexOf(vm.leadMinutes), { vm.setLeadTime(LEAD_OPTIONS[it]) }, Modifier.padding(start = 34.dp))
                     Spacer(Modifier.height(4.dp))
                 }
 
@@ -408,13 +398,11 @@ fun SettingsScreen(
                 if (vm.quietHoursEnabled) {
                     Column(Modifier.padding(start = 34.dp)) {
                         Spacer(Modifier.height(4.dp))
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            QUIET_PRESETS.forEach { (start, end) ->
-                                val label = "%02d–%02d".format(start, end)
-                                val selected = vm.quietStartHour == start && vm.quietEndHour == end
-                                Chip(label, selected, { vm.setQuietRange(start, end) }, Modifier.weight(1f))
-                            }
-                        }
+                        Segmented(
+                            QUIET_PRESETS.map { (start, end) -> "%02d–%02d".format(start, end) },
+                            QUIET_PRESETS.indexOfFirst { (start, end) -> vm.quietStartHour == start && vm.quietEndHour == end },
+                            { vm.setQuietRange(QUIET_PRESETS[it].first, QUIET_PRESETS[it].second) }
+                        )
                         Spacer(Modifier.height(8.dp))
                         // Свои часы: начало и конец тишины, шаг — час, по кругу через полночь.
                         HourStepper(
@@ -495,30 +483,18 @@ fun SettingsScreen(
             GlassCard(Modifier.fillMaxWidth()) {
                 SectionHeader(t("Язык", "Мова", "Language", "Sprache", "言語", "اللغة", "שפה"))
                 Spacer(Modifier.height(8.dp))
-                // По 4 в ряд: если включить больше языков, названия всё равно поместятся.
-                val perRow = minOf(4, AppLanguage.available.size)
-                AppLanguage.available.chunked(perRow).forEach { row ->
-                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        row.forEach { lang ->
-                            Chip(lang.displayName, vm.language == lang, { vm.setAppLanguage(lang) }, Modifier.weight(1f))
-                        }
-                        repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                    }
-                    Spacer(Modifier.height(8.dp))
-                }
+                val languages = AppLanguage.available
+                Segmented(languages.map { it.displayName }, languages.indexOf(vm.language), { vm.setAppLanguage(languages[it]) })
 
                 Spacer(Modifier.height(14.dp))
                 SectionHeader(t("Тема", "Тема", "Theme", "Design", "テーマ", "السمة", "ערכת נושא"))
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    listOf(
+                val themes = listOf(
                         ThemeMode.SYSTEM to t("Системная", "Системна", "System", "System", "システム", "حسب النظام", "לפי המערכת"),
                         ThemeMode.LIGHT to t("Светлая", "Світла", "Light", "Hell", "ライト", "فاتح", "בהיר"),
                         ThemeMode.DARK to t("Тёмная", "Темна", "Dark", "Dunkel", "ダーク", "داكن", "כהה")
-                    ).forEach { (mode, title) ->
-                        Chip(title, vm.themeMode == mode, { vm.updateThemeMode(mode) }, Modifier.weight(1f))
-                    }
-                }
+                )
+                Segmented(themes.map { it.second }, themes.indexOfFirst { it.first == vm.themeMode }, { vm.updateThemeMode(themes[it].first) })
 
                 Spacer(Modifier.height(14.dp))
                 SectionHeader(strings.settingsAccentSection)
@@ -561,9 +537,7 @@ fun SettingsScreen(
                 CardDivider()
                 SectionHeader(lang.tr("Снег и дождь на фоне главной", "Сніг і дощ на тлі головної", "Snow and rain behind Home"))
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SkyMode.entries.forEach { m -> Chip(m.title(lang), vm.skyMode == m, { vm.updateSkyMode(m) }, Modifier.weight(if (m == SkyMode.AUTO) 1.5f else 1f)) }
-                }
+                Segmented(SkyMode.entries.map { it.title(lang) }, SkyMode.entries.indexOf(vm.skyMode), { vm.updateSkyMode(SkyMode.entries[it]) })
                 SettingHint(lang.tr(
                     "«По погоде» — как на улице; зимой в сухую погоду идёт снег. В режиме экономии заряда анимации нет.",
                     "«За погодою» — як надворі; узимку в суху погоду йде сніг. У режимі економії заряду анімації немає.", "“By weather” shows what's outside; in winter it snows in dry weather too. No animation in battery saver mode."
@@ -572,11 +546,7 @@ fun SettingsScreen(
                 CardDivider()
                 SectionHeader(lang.tr("Интервалы в полном графике", "Інтервали в повному графіку", "Intervals in the full schedule"))
                 Spacer(Modifier.height(8.dp))
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    strings.displayModes.forEachIndexed { i, title ->
-                        Chip(title, vm.displayMode == i, { vm.setDisplayFilter(i) }, Modifier.weight(1f))
-                    }
-                }
+                Segmented(strings.displayModes, vm.displayMode, vm::setDisplayFilter)
                 Spacer(Modifier.height(8.dp))
                 SettingSwitch(
                     RitmIcon.CHECK,
@@ -867,8 +837,7 @@ private fun SettingAction(icon: RitmIcon, text: String, external: Boolean = fals
             .padding(vertical = 4.dp)
             .heightIn(min = 48.dp)
             .livePress(shape, onClick, rim = false)
-            .background(c.accent.copy(alpha = 0.14f))
-            .border(1.dp, c.accent.copy(alpha = 0.4f), shape)
+            .background(ritmTint(0.07f))
             .padding(horizontal = 14.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.Center
@@ -1157,8 +1126,7 @@ private fun UpdateCheckRow(title: String, subtitle: String, checking: Boolean, b
             Modifier
                 .heightIn(min = 36.dp)
                 .then(if (checking) Modifier.clip(RoundedCornerShape(50)) else Modifier.livePress(RoundedCornerShape(50), onCheck, glow = c.accent, glowAlpha = 0.2f, rim = false))
-                .background(c.accent.copy(alpha = 0.14f))
-                .border(1.dp, c.accent.copy(alpha = 0.35f), RoundedCornerShape(50))
+                .background(ritmTint(0.07f))
                 .padding(horizontal = 14.dp, vertical = 8.dp),
             contentAlignment = Alignment.Center
         ) {

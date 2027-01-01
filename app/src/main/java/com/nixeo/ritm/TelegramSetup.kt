@@ -211,7 +211,7 @@ private fun ActionButton(text: String, enabled: Boolean, secondary: Boolean = fa
     val c = LocalRitmColors.current
     val bg = when {
         !enabled -> ritmTint(0.06f)
-        secondary -> c.accent.copy(alpha = 0.16f)
+        secondary -> ritmTint(0.07f)
         else -> c.accent
     }
     Box(
@@ -224,7 +224,7 @@ private fun ActionButton(text: String, enabled: Boolean, secondary: Boolean = fa
             text, fontSize = 15.sp, fontWeight = FontWeight.Bold,
             color = when {
                 !enabled -> c.textSecondary
-                secondary -> c.accent
+                secondary -> c.textPrimary
                 else -> c.onAccent
             }
         )

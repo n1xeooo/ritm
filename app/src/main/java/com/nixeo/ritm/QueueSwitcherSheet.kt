@@ -116,7 +116,7 @@ fun QueueSwitcherSheet(
                                 .fillMaxWidth()
                                 .livePress(RoundedCornerShape(14.dp), { onSelectQueue(place.queue)
                                     onDismiss() }, rim = false)
-                                .background(if (active) c.accent.copy(alpha = 0.16f) else ritmTint(0.05f))
+                                .background(ritmTint(if (active) 0.12f else 0.05f))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically
                         ) {
@@ -170,7 +170,7 @@ fun QueueSwitcherSheet(
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
                     .livePress(RoundedCornerShape(14.dp), onAddPlace, rim = false)
-                    .background(c.accent.copy(alpha = 0.12f))
+                    .background(ritmTint(0.07f))
                     .padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.Center

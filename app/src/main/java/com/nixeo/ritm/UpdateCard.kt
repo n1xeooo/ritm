@@ -61,8 +61,7 @@ fun UpdateCard(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(c.accent.copy(alpha = 0.12f))
-            .border(1.dp, c.accent.copy(alpha = 0.4f), shape)
+            .background(if (c.light) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.85f) else ritmTint(0.1f))
             .padding(start = 14.dp, top = 12.dp, bottom = 12.dp, end = 4.dp)
     ) {
         Row(verticalAlignment = Alignment.Top) {

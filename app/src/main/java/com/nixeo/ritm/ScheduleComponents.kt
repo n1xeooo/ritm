@@ -31,6 +31,8 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -64,6 +66,7 @@ fun shareScheduleText(context: Context, subject: String, text: String) {
     context.startActivity(Intent.createChooser(intent, subject))
 }
 
+/** Кнопка или фильтр: выбранное залито тёмным, остальное — нейтральная подложка. Одно из нескольких — [Segmented]. */
 @Composable
 fun Chip(
     text: String,
@@ -72,25 +75,47 @@ fun Chip(
     modifier: Modifier = Modifier
 ) {
     val c = LocalRitmColors.current
+    PlainButton(text, if (selected) c.textPrimary else ritmTint(0.07f), if (!selected) c.textPrimary else if (c.light) Color.White else Color.Black, selected, onClick, modifier)
+}
+
+/** Главное действие на карточке: сплошной цвет акцента. Второстепенные — [Chip] без выбора. */
+@Composable
+fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val c = LocalRitmColors.current
+    PlainButton(text, c.accent, c.onAccent, true, onClick, modifier)
+}
+
+@Composable
+private fun PlainButton(text: String, fill: Color, ink: Color, strong: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Box(
         modifier = modifier
-            .livePress(RoundedCornerShape(50), onClick, glow = if (selected) Color.White else c.accent, rim = selected)
-            .background(if (selected) c.accent.copy(alpha = 0.22f) else ritmTint(0.06f))
-            .border(
-                width = if (selected) 1.dp else 0.dp,
-                color = if (selected) c.accent.copy(alpha = 0.5f) else Color.Transparent,
-                shape = RoundedCornerShape(50)
-            )
-            .padding(horizontal = 10.dp, vertical = 9.dp),
+            .livePress(RoundedCornerShape(10.dp), onClick, rim = false)
+            .background(fill)
+            .padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
     ) {
-        Text(
-            text = text,
-            color = if (selected) c.accent else c.textPrimary,
-            fontSize = 13.sp,
-            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
-            maxLines = 1
-        )
+        Text(text, color = ink, fontSize = 13.sp, fontWeight = if (strong) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+    }
+}
+
+/** Одно из нескольких: общий ряд, выбранное лежит на светлой подложке. [fill] — на всю ширину поровну. */
+@Composable
+fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, fill: Boolean = true) {
+    val c = LocalRitmColors.current
+    Row(modifier.then(if (fill) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(12.dp)).background(ritmTint(0.08f)).padding(3.dp)) {
+        options.forEachIndexed { i, label ->
+            val on = i == selected
+            Box(
+                (if (fill) Modifier.weight(1f) else Modifier)
+                    .livePress(RoundedCornerShape(9.dp), { if (!on) onSelect(i) }, rim = false, role = Role.Tab)
+                    .background(if (!on) Color.Transparent else if (c.light) Color.White else Color.White.copy(alpha = 0.2f))
+                    .semantics { this.selected = on }
+                    .padding(horizontal = if (fill) 4.dp else 12.dp, vertical = 9.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Text(label, color = if (on) c.textPrimary else c.textSecondary, fontSize = 13.sp, fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium, maxLines = 1)
+            }
+        }
     }
 }
 

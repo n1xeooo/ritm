@@ -285,7 +285,7 @@ fun DirectoryScreen() {
                 if (about.isNotEmpty()) Text(about, color = c.textSecondary, fontSize = 13.sp, lineHeight = 16.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(lang.tr("На карте", "На мапі", "On the map"), true, {
+                    Chip(lang.tr("На карте", "На мапі", "On the map"), false, {
                         val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(${Uri.encode(p.name)})"))
                         // Нет приложения карт — откроем OpenStreetMap в браузере.
                         runCatching { context.startActivity(geo) }.onFailure { openLink(context, "https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}") }
@@ -296,7 +296,7 @@ fun DirectoryScreen() {
             }
         }
         if (list.size > shown) item(key = "more") {
-            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})", "Show more (${list.size - shown})"), true, { shown += 40 }, Modifier.fillMaxWidth())
+            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})", "Show more (${list.size - shown})"), false, { shown += 40 }, Modifier.fillMaxWidth())
         }
         item(key = "note") {
             ServiceNote(lang.tr(
@@ -373,9 +373,8 @@ fun LightStatsScreen(queue: String, placeLabel: String?) {
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         item(key = "period") {
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(7, 14, 30).forEach { n -> Chip(lang.tr("$n дней", "$n днів", "$n days"), period == n, { period = n }, Modifier.weight(1f)) }
-            }
+            val all = listOf(7, 14, 30)
+            Segmented(all.map { n -> lang.tr("$n дней", "$n днів", "$n days") }, all.indexOf(period), { period = all[it] })
         }
         if (loading) item(key = "loading") { ServiceNote(lang.tr("Загружаю архив: ${dates.count { it in days }} из $period", "Завантажую архів: ${dates.count { it in days }} із $period", "Loading the archive: ${dates.count { it in days }} of $period")) }
         else if (failed) item(key = "failed") { ServiceState(lang.tr("Часть дней не загрузилась.", "Частина днів не завантажилася.", "Some days didn't load."), onRetry = { attempt++ }) }

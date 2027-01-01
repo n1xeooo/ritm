@@ -346,7 +346,7 @@ fun AreaBoard(vm: RitmViewModel, area: OrderArea, scrollBy: (Float) -> Float, ti
         if (hidden.isNotEmpty()) {
             Spacer(Modifier.height(8.dp))
             ChipScroll {
-                hidden.forEach { (a, id) -> Chip("+ " + a.label(id, lang), true, { vm.toggleCard(a, id) }) }
+                hidden.forEach { (a, id) -> Chip("+ " + a.label(id, lang), false, { vm.toggleCard(a, id) }) }
             }
         }
         Spacer(Modifier.height(14.dp))

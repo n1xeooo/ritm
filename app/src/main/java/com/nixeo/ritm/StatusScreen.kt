@@ -220,9 +220,8 @@ fun StatusScreen(
                         }
                         Spacer(Modifier.height(14.dp))
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                            Chip(
+                            MainButton(
                                 text = if (syncing) strings.refreshing else strings.refreshAction,
-                                selected = true,
                                 onClick = onRefresh,
                                 modifier = Modifier.weight(1f)
                             )

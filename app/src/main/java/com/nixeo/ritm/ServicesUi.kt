@@ -196,7 +196,7 @@ fun ServiceState(text: String, onRetry: (() -> Unit)? = null) {
         Text(text, color = c.textSecondary, fontSize = 15.sp)
         if (onRetry != null) {
             Spacer(Modifier.height(10.dp))
-            Chip(lang.tr("Повторить", "Повторити", "Retry"), true, onRetry)
+            MainButton(lang.tr("Повторить", "Повторити", "Retry"), onRetry)
         }
     }
 }

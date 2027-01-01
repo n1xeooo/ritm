@@ -319,7 +319,7 @@ private fun CinemaCard(
                                     Modifier
                                         .graphicsLayer { alpha = if (past) 0.4f else 1f }
                                         .livePress(RoundedCornerShape(8.dp), { openUrl(context, session.bookingUrl) }, rim = false)
-                                        .background(c.accent.copy(alpha = 0.14f))
+                                        .background(ritmTint(0.07f))
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally
                                 ) {
@@ -335,7 +335,7 @@ private fun CinemaCard(
             }
             if (movies.size > FEW_FILMS) {
                 Spacer(Modifier.height(12.dp))
-                Chip(if (all) lang.tr("Свернуть", "Згорнути", "Collapse") else lang.tr("Показать все фильмы (${movies.size})", "Показати всі фільми (${movies.size})", "Show all films (${movies.size})"), true, { all = !all }, Modifier.fillMaxWidth())
+                Chip(if (all) lang.tr("Свернуть", "Згорнути", "Collapse") else lang.tr("Показать все фильмы (${movies.size})", "Показати всі фільми (${movies.size})", "Show all films (${movies.size})"), false, { all = !all }, Modifier.fillMaxWidth())
             }
         }
 
@@ -410,5 +410,6 @@ private fun ShelterStrip(
     }
     Spacer(Modifier.height(8.dp))
     // Одна кнопка: на карте есть «Де я? Найближчі укриття».
-    Chip(lang.tr("Укрытия на карте", "Укриття на мапі", "Shelters on the map"), !alertActive, onMap, Modifier.fillMaxWidth())
+    if (alertActive) Chip(lang.tr("Укрытия на карте", "Укриття на мапі", "Shelters on the map"), false, onMap, Modifier.fillMaxWidth())
+    else MainButton(lang.tr("Укрытия на карте", "Укриття на мапі", "Shelters on the map"), onMap, Modifier.fillMaxWidth())
 }

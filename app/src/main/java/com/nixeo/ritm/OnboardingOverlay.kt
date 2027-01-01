@@ -128,15 +128,8 @@ fun OnboardingOverlay(
                 Spacer(Modifier.weight(1f))
                 if (AppLanguage.available.size <= 3) {
                     // До трёх языков — короткими кнопками прямо в шапке.
-                    Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        AppLanguage.available.forEach { option ->
-                            Chip(
-                                text = if (option == AppLanguage.UK) "UA" else option.code.uppercase(),
-                                selected = option == initialLanguage,
-                                onClick = { onLanguageChange(option) }
-                            )
-                        }
-                    }
+                    val all = AppLanguage.available
+                    Segmented(all.map { if (it == AppLanguage.UK) "UA" else it.code.uppercase() }, all.indexOf(initialLanguage), { onLanguageChange(all[it]) }, fill = false)
                 } else {
                 // Много языков — выпадающим списком: кнопками они не помещаются в шапку.
                 var langMenu by remember { mutableStateOf(false) }
