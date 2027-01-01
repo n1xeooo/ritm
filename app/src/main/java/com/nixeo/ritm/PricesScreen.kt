@@ -1,5 +1,7 @@
 package com.nixeo.ritm
 
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -237,15 +239,29 @@ private fun PriceTable(
 @Composable
 private fun TwinRow(same: List<Product>) {
     val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
     Row(Modifier.fillMaxWidth().padding(top = 12.dp), verticalAlignment = Alignment.Top) {
         NetImage(same.firstNotNullOfOrNull { it.image }, Modifier.size(46.dp), RitmIcon.CART, 46.dp, ContentScale.Fit)
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(same[0].title, color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Spacer(Modifier.height(6.dp))
-            ChipScroll {
-                same.forEachIndexed { i, p -> Chip("${p.shop.title} ${LocalRitmStrings.current.lang.units(money(p.price))}", i == 0 && same[1].price > p.price, { openLink(context, p.url) }) }
+            Spacer(Modifier.height(2.dp))
+            // Как в таблице «Де дешевше»: дешевле всего — зелёным с галочкой. Строка открывает товар в магазине.
+            same.forEachIndexed { i, p ->
+                val low = i == 0 && same[1].price > p.price
+                Row(
+                    Modifier.fillMaxWidth().heightIn(min = 36.dp).livePress(RoundedCornerShape(8.dp), { openLink(context, p.url) }, rim = false),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(p.shop.title, color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f))
+                    Text(
+                        (if (low) "✓ " else "") + lang.units("${money(p.price)} грн"), color = if (low) c.ok else c.textPrimary,
+                        fontSize = 15.sp, fontWeight = if (low) FontWeight.Bold else FontWeight.Medium
+                    )
+                    Spacer(Modifier.width(6.dp))
+                    RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(16.dp).rotate(-90f))
+                }
             }
         }
     }
