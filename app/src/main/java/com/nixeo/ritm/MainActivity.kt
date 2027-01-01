@@ -268,6 +268,7 @@ class AppActivity : ComponentActivity() {
                         vm.selectTab(Tabs.LIGHT)
                         vm.selectDayOffset(1)
                     }
+                    AppShortcuts.UTILITIES -> service = CityService.UTILITIES
                     AppShortcuts.BASKET -> {
                         service = null
                         vm.basketOpen = true
@@ -352,6 +353,7 @@ class AppActivity : ComponentActivity() {
                                     onOpenCity = { vm.selectTab(Tabs.MORE) },
                                     onOpenTransport = { showTransport = true },
                                     onOpenWeather = { service = CityService.WEATHER },
+                                    onOpenUtilities = { service = CityService.UTILITIES },
                                     order = vm.visibleCards(OrderArea.NOW),
                                     board = board
                                 )
@@ -501,6 +503,7 @@ class AppActivity : ComponentActivity() {
                                 CityService.EVENTS -> EventsScreen { CinemaBlock(vm) }
                                 CityService.VENUES -> VenuesScreen()
                                 CityService.HELP -> HelpScreen()
+                                CityService.UTILITIES -> UtilitiesScreen()
                                 CityService.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
                                 CityService.DIRECTORY -> DirectoryScreen()
                                 CityService.STATS -> LightStatsScreen(vm.queue, currentPlaceLabel)

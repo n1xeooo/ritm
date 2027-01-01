@@ -163,6 +163,7 @@ fun CityNowCard(
     onOpenCity: () -> Unit,
     onOpenTransport: () -> Unit,
     onOpenWeather: () -> Unit,
+    onOpenUtilities: () -> Unit,
     order: List<String> = OrderArea.NOW.defaults,
     /** Правка: раскладывает плитки сама; null — обычный вид. */
     board: (@Composable (tile: @Composable (String) -> Unit) -> Unit)? = null
@@ -256,6 +257,7 @@ fun CityNowCard(
                 if (pair.size == 1) Spacer(Modifier.weight(1f))
             }
         }
+        if (board == null) UtilitiesLine(onOpenUtilities)
     }
 }
 

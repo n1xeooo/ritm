@@ -531,6 +531,7 @@ class SensorWatchService : Service() {
             updateJob = scope.launch {
                 while (true) {
                     runCatching { UpdateChecker.checkInBackground(this@SensorWatchService, storage) }
+                    runCatching { Utilities.check(this@SensorWatchService) } // сам ждёт 15 минут между запросами
                     kotlinx.coroutines.delay(UpdateChecker.POLL_MS)
                 }
             }

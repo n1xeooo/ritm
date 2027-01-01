@@ -57,7 +57,7 @@ import androidx.compose.ui.unit.sp
 /** Разделы города, которые открываются отдельным экраном. */
 enum class CityService(val icon: RitmIcon) {
     PRICES(RitmIcon.CART), EVENTS(RitmIcon.TICKET), NEWS(RitmIcon.NEWS), DIRECTORY(RitmIcon.PHONE), STATS(RitmIcon.CHART),
-    WEATHER(RitmIcon.MOON), VENUES(RitmIcon.CUP), HELP(RitmIcon.HELP);
+    WEATHER(RitmIcon.MOON), VENUES(RitmIcon.CUP), HELP(RitmIcon.HELP), UTILITIES(RitmIcon.DROP);
 
     fun title(lang: AppLanguage): String = when (this) {
         PRICES -> lang.tr("Цены", "Ціни", "Prices")
@@ -68,6 +68,7 @@ enum class CityService(val icon: RitmIcon) {
         WEATHER -> lang.tr("Погода в Полтаве", "Погода в Полтаві", "Weather in Poltava")
         VENUES -> lang.tr("Куда пойти", "Куди піти", "Where to go")
         HELP -> lang.tr("Помощь", "Допомога", "Help")
+        UTILITIES -> lang.tr("Вода, тепло, газ", "Вода, тепло, газ", "Water, heating, gas")
     }
 
     fun about(lang: AppLanguage): String = when (this) {
@@ -79,6 +80,7 @@ enum class CityService(val icon: RitmIcon) {
         WEATHER -> lang.tr("По часам и на 10 дней", "Погодинно й на 10 днів", "By hour and for 10 days")
         VENUES -> lang.tr("Кафе, рестораны, досуг", "Кафе, ресторани, дозвілля", "Cafés, restaurants, leisure")
         HELP -> lang.tr("Вопросы и ответы", "Питання та відповіді", "Questions and answers")
+        UTILITIES -> lang.tr("Отключения по вашему адресу", "Вимкнення за вашою адресою", "Outages at your address")
     }
 }
 
@@ -87,7 +89,7 @@ enum class CityService(val icon: RitmIcon) {
 fun ServicesCard(onOpen: (CityService) -> Unit, onGames: () -> Unit, onSettings: () -> Unit, onAbout: () -> Unit) {
     val lang = LocalRitmStrings.current.lang
     GlassCard(Modifier.fillMaxWidth()) {
-        listOf(CityService.EVENTS, CityService.VENUES, CityService.DIRECTORY).forEach { s -> ServiceRow(s) { onOpen(s) } }
+        listOf(CityService.UTILITIES, CityService.EVENTS, CityService.VENUES, CityService.DIRECTORY).forEach { s -> ServiceRow(s) { onOpen(s) } }
         ServiceLine(RitmIcon.GAMEPAD, lang.tr("Игры", "Ігри", "Games"), lang.tr("Скоротать время без света", "Скоротати час без світла", "Pass the time without power"), onGames)
         ServiceRow(CityService.HELP) { onOpen(CityService.HELP) }
         ServiceLine(RitmIcon.SLIDERS, lang.tr("Настройки", "Налаштування", "Settings"), lang.tr("Очередь, уведомления, вид", "Черга, сповіщення, вигляд", "Group, notifications, look"), onSettings)

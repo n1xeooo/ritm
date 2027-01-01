@@ -19,6 +19,8 @@ object AppShortcuts {
     const val REFRESH = "refresh"
     /** Не ярлык, а переход из уведомления «Подешевело». */
     const val BASKET = "basket"
+    /** То же — из уведомления об отключении воды, тепла или газа. */
+    const val UTILITIES = "utilities"
 
     fun update(context: Context) {
         val app = context.applicationContext

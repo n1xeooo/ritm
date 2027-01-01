@@ -100,6 +100,19 @@ object RitmNotifications {
         notify(context, nm, CHANNEL_PRICES, PRICES_NOTIFICATION_ID, title, text, open = AppShortcuts.BASKET)
     }
 
+    /** Объявили отключение воды, тепла или газа по адресу пользователя. */
+    fun showUtility(context: Context, id: Int, title: String, text: String) {
+        val strings = stringsFor(RitmStorage(context).language)
+        val nm = ensureChannels(context, strings)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_UTILITIES, strings.lang.tr("Вода, тепло, газ", "Вода, тепло, газ", "Water, heating, gas"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = strings.lang.tr("Объявленные отключения по вашему адресу", "Оголошені вимкнення за вашою адресою", "Announced outages at your address")
+            }
+        )
+        notify(context, nm, CHANNEL_UTILITIES, id, title, text, open = AppShortcuts.UTILITIES)
+    }
+
+    private const val CHANNEL_UTILITIES = "ritm_utilities"
     private const val CHANNEL_PRICES = "ritm_prices"
     private const val PRICES_NOTIFICATION_ID = 4302
 
