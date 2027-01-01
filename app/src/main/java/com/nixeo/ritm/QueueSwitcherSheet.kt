@@ -84,7 +84,7 @@ fun QueueSwitcherSheet(
             LiveButton(
                 onClick = onFindByAddress,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
                 RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
@@ -114,7 +114,7 @@ fun QueueSwitcherSheet(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .livePress(RoundedCornerShape(14.dp), { onSelectQueue(place.queue)
+                                .livePress(RoundedCornerShape(18.dp), { onSelectQueue(place.queue)
                                     onDismiss() }, rim = false)
                                 .background(ritmTint(if (active) 0.12f else 0.05f))
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -169,7 +169,7 @@ fun QueueSwitcherSheet(
                 modifier = Modifier
                     .fillMaxWidth()
                     .heightIn(min = 48.dp)
-                    .livePress(RoundedCornerShape(14.dp), onAddPlace, rim = false)
+                    .livePress(RoundedCornerShape(50), onAddPlace, rim = false)
                     .background(ritmTint(0.07f))
                     .padding(horizontal = 12.dp, vertical = 11.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -251,7 +251,7 @@ fun AddPlaceSheet(
             LiveButton(
                 onClick = onFindByAddress,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 50.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
                 RitmIconView(RitmIcon.SEARCH, c.onAccent, Modifier.size(18.dp))
@@ -284,7 +284,7 @@ fun AddPlaceSheet(
                 LiveOutlinedButton(
                     onClick = onDismiss,
                     modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(18.dp)
                 ) {
                     Text(strings.cancel, color = c.textPrimary, fontSize = 15.sp)
                 }
@@ -295,7 +295,7 @@ fun AddPlaceSheet(
                     },
                     enabled = queue != null,
                     modifier = Modifier.weight(1f).heightIn(min = 50.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(18.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
                 ) {
                     Text(strings.save, fontSize = 15.sp, fontWeight = FontWeight.Bold)

@@ -106,7 +106,7 @@ private fun EventCard(e: CityEvent, lang: AppLanguage) {
     val at = Instant.ofEpochMilli(e.atMs).atZone(KYIV_ZONE)
     val time = at.format(DateTimeFormatter.ofPattern(if (at.year == LocalDate.now(KYIV_ZONE).year) "EE, d MMMM, HH:mm" else "EE, d MMMM yyyy, HH:mm", locale))
     Row(
-        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { openLink(context, e.links[0].second) }, rim = false).background(rowFill()).padding(10.dp)
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(18.dp), { openLink(context, e.links[0].second) }, rim = false).background(rowFill()).padding(10.dp)
     ) {
         NetImage(e.image, Modifier.size(width = 92.dp, height = 104.dp), RitmIcon.TICKET, 104.dp)
         Spacer(Modifier.width(12.dp))
@@ -176,7 +176,7 @@ fun NewsFeedScreen(onOpen: (NewsItem) -> Unit) {
 private fun FeedRow(n: NewsItem, now: Long, lang: AppLanguage, onOpen: (NewsItem) -> Unit) {
     val c = LocalRitmColors.current
     Row(
-        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { onOpen(n) }, rim = false).background(rowFill()).padding(10.dp),
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(18.dp), { onOpen(n) }, rim = false).background(rowFill()).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         Column(Modifier.weight(1f)) {
@@ -277,7 +277,7 @@ fun DirectoryScreen() {
         item(key = "kinds") { ChipScroll { PlaceKind.entries.forEach { k -> Chip(lang.tr(k.ru, k.uk), need.isEmpty() && k == kind, { kind = k; query = "" }) } } }
         if (places != null && list.isEmpty()) item(key = "none") { ServiceState(lang.tr("Ничего не нашлось. Попробуйте другое название или улицу.", "Нічого не знайдено. Спробуйте іншу назву чи вулицю.", "Nothing found. Try another name or street.")) }
         items(list.take(shown)) { p ->
-            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(rowFill()).padding(12.dp)) {
+            Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(rowFill()).padding(12.dp)) {
                 Text(p.name, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
                 val about = listOfNotNull(
                     lang.tr(p.kind.ru, p.kind.uk).takeIf { need.isNotEmpty() }, p.address.ifEmpty { null }, p.hours.ifEmpty { null }?.let { openingHours(it, lang) }
@@ -328,7 +328,7 @@ private fun PhoneCard(title: String, phones: List<Phone>, color: Color, head: (@
         Spacer(Modifier.height(4.dp))
         phones.forEach { p ->
             Row(
-                Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { dial(context, p.number) }, rim = false).padding(vertical = 9.dp),
+                Modifier.fillMaxWidth().livePress(RoundedCornerShape(18.dp), { dial(context, p.number) }, rim = false).padding(vertical = 9.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 Column(Modifier.weight(1f)) {

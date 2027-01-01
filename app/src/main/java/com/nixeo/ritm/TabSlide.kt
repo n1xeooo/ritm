@@ -32,8 +32,9 @@ import kotlin.math.sign
  * читают одно и то же положение, поэтому едут вместе — и за пальцем, и после нажатия.
  */
 @Stable
-class TabSlide(start: Int) {
-    val pos = Animatable(start.toFloat())
+class TabSlide(start: Int, private val last: Int = Tabs.order.lastIndex) {
+    /** Границы обязательны: после резкого рывка пружина по инерции проскакивает за крайнюю вкладку. */
+    val pos = Animatable(start.toFloat()).apply { updateBounds(0f, last.toFloat()) }
     var dragging by mutableStateOf(false)
 
     /** Нажали на дальнюю вкладку: едем с экрана на экран напрямую, а не через все промежуточные. */
@@ -55,9 +56,15 @@ class TabSlide(start: Int) {
     /** Экраны, которые сейчас видны: один в покое, два в движении. */
     internal fun visible(): List<Int> {
         jump?.let { return listOf(it.first, it.second) }
-        val left = floor(pos.value).toInt()
-        val right = ceil(pos.value).toInt()
-        return if (left == right) listOf(left) else listOf(left, right)
+        return pagesAt(pos.value, last)
+    }
+
+    companion object {
+        internal fun pagesAt(pos: Float, last: Int): List<Int> {
+            val left = floor(pos).toInt().coerceIn(0, last)
+            val right = ceil(pos).toInt().coerceIn(0, last)
+            return if (left == right) listOf(left) else listOf(left, right)
+        }
     }
 
     /** Сдвиг экрана [index] в его ширинах: 0 — на месте, 1 — целиком справа. */

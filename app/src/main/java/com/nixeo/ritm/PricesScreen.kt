@@ -158,7 +158,7 @@ private fun BestRows(g: PriceGroup) {
         val p = best[shop]
         val per = p?.per
         Row(
-            Modifier.fillMaxWidth().then(if (p != null) Modifier.livePress(RoundedCornerShape(14.dp), { openLink(context, p.url) }, rim = false) else Modifier).padding(vertical = 8.dp),
+            Modifier.fillMaxWidth().then(if (p != null) Modifier.livePress(RoundedCornerShape(18.dp), { openLink(context, p.url) }, rim = false) else Modifier).padding(vertical = 8.dp),
             verticalAlignment = Alignment.CenterVertically
         ) {
             NetImage(p?.image, Modifier.size(46.dp), RitmIcon.CART, 46.dp, ContentScale.Fit)
@@ -270,7 +270,7 @@ private fun OfferRow(p: Product) {
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
     Row(
-        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), { openLink(context, p.url) }, rim = false)
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(18.dp), { openLink(context, p.url) }, rim = false)
             .background(if (c.light) androidx.compose.ui.graphics.Color.White.copy(alpha = 0.7f) else ritmTint(0.06f)).padding(10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

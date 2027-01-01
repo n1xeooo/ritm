@@ -65,7 +65,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
                 // Одна кнопка на всю карточку: свёрнуто — последнее сообщение кратко, развёрнуто — все целиком.
                 val rotation by animateFloatAsState(if (expanded) 180f else 0f, label = "gridChevron")
                 Row(
-                    Modifier.livePress(RoundedCornerShape(8.dp), { expanded = !expanded }, rim = false)
+                    Modifier.livePress(RoundedCornerShape(50), { expanded = !expanded }, rim = false)
                         .background(ritmTint(0.06f))
                         .padding(start = 10.dp, end = 6.dp, top = 4.dp, bottom = 4.dp),
                     verticalAlignment = Alignment.CenterVertically
@@ -133,7 +133,7 @@ private fun GridPostRow(post: GridPost, full: Boolean, lang: AppLanguage, onOpen
     Column(
         Modifier
             .fillMaxWidth()
-            .livePress(RoundedCornerShape(14.dp), onOpen, rim = false)
+            .livePress(RoundedCornerShape(18.dp), onOpen, rim = false)
             .background(ritmTint(0.05f))
             .padding(horizontal = 12.dp, vertical = 10.dp)
     ) {

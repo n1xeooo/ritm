@@ -677,7 +677,7 @@ private fun Header(
         if (showQueue) Box(Modifier.weight(1f)) {
             Row(
                 modifier = Modifier
-                    .livePress(RoundedCornerShape(14.dp), {
+                    .livePress(RoundedCornerShape(50), {
                         menuOpen = true
                         if (entries.any { it.state == null }) onNeedSchedules()
                     }, glow = c.accent, rim = false)
@@ -702,7 +702,7 @@ private fun Header(
             androidx.compose.material3.DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 containerColor = if (c.light) Color(0xFFF7F9FC) else if (c.amoled) Color(0xFF0B0F17) else Color(0xFF172231),
                 modifier = Modifier.widthIn(min = 230.dp)
             ) {
@@ -808,9 +808,9 @@ private fun BottomTabs(current: Int, slide: TabSlide, onSelect: (Int) -> Unit) {
         Modifier
             .fillMaxWidth()
             .height(62.dp)
-            .clip(RoundedCornerShape(22.dp))
+            .clip(CircleShape)
             .liquidGlass(
-                cornerRadius = 22.dp,
+                cornerRadius = 31.dp,
                 tint = if (c.light) Color(0x8CFFFFFF) else if (c.amoled) Color(0x99050810) else Color(0x6612223B),
                 fallback = androidx.compose.ui.graphics.SolidColor(c.textPrimary.copy(alpha = 0.05f))
             )
@@ -829,7 +829,7 @@ private fun BottomTabs(current: Int, slide: TabSlide, onSelect: (Int) -> Unit) {
                 .offset { IntOffset((slide.pos.value * step).roundToInt(), 0) }
                 .width(tabWidth)
                 .fillMaxHeight()
-                .clip(RoundedCornerShape(17.dp))
+                .clip(CircleShape)
                 .background(if (c.light) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.14f))
         )
 
@@ -868,7 +868,7 @@ private fun BottomTabs(current: Int, slide: TabSlide, onSelect: (Int) -> Unit) {
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
-                        .livePress(RoundedCornerShape(17.dp), {
+                        .livePress(CircleShape, {
                             if (Tabs.order[i] != current) onSelect(Tabs.order[i])
                         }, glow = c.accent, glowAlpha = 0.2f, rim = false, growDp = 3f, role = Role.Tab)
                         .semantics(mergeDescendants = true) {
@@ -916,7 +916,7 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
                 Row(
                     Modifier.align(Alignment.CenterStart).heightIn(min = 40.dp)
                         .onSizeChanged { backWidth = it.width }
-                        .livePress(RoundedCornerShape(14.dp), onBack, glow = c.accent, glowAlpha = 0.2f)
+                        .livePress(RoundedCornerShape(50), onBack, glow = c.accent, glowAlpha = 0.2f)
                         .background(ritmTint(0.07f))
                         .padding(start = 8.dp, end = 14.dp),
                     verticalAlignment = Alignment.CenterVertically

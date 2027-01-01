@@ -262,7 +262,7 @@ private fun RuleRow(n: Int, title: String, text: String) {
 @Composable
 private fun ContactButton(title: String, subtitle: String, color: Color, letter: String, onClick: () -> Unit) {
     val c = LocalRitmColors.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
     Row(
         Modifier
             .fillMaxWidth()

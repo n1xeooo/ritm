@@ -316,7 +316,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                     when {
                         streetsFailed -> {
                             BigHint(notResponding)
-                            LiveOutlinedButton(onClick = { loadStreets() }, shape = RoundedCornerShape(14.dp)) {
+                            LiveOutlinedButton(onClick = { loadStreets() }, shape = RoundedCornerShape(50)) {
                                 Text(t("Повторить", "Повторити", "Retry", "Erneut versuchen", "再試行", "إعادة المحاولة", "ניסיון חוזר"), color = c.textPrimary, fontSize = 15.sp)
                             }
                         }
@@ -381,7 +381,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                                         onFound(r.queue, label)
                                     },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp),
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = RoundedCornerShape(18.dp),
                                     colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
                                 ) {
                                     Text(t("Выбрать очередь ", "Обрати чергу ", "Choose group ", "Gruppe wählen ", "グループを選択 ", "اختيار المجموعة ", "בחירת קבוצה ") + r.queue, fontSize = 17.sp, fontWeight = FontWeight.Bold)
@@ -394,7 +394,7 @@ fun AddressQueueFinder(onFound: (queue: String, label: String) -> Unit, onClose:
                                 LiveOutlinedButton(
                                     onClick = { runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(PoeAddressRepository.SITE_URL))) } },
                                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                                    shape = RoundedCornerShape(14.dp)
+                                    shape = RoundedCornerShape(18.dp)
                                 ) {
                                     Text(t("Открыть поиск по лицевому счёту", "Відкрити пошук за особовим рахунком", "Open lookup by account number", "Suche nach Kundennummer öffnen", "契約番号で検索を開く", "فتح البحث برقم الحساب", "פתיחת חיפוש לפי מספר חשבון"), color = c.textPrimary, fontSize = 15.sp)
                                 }
@@ -434,7 +434,7 @@ private fun ChoiceRow(text: String, selected: Boolean = false, hint: String? = n
         Modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
-            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(50), onClick, rim = false)
             .background(ritmTint(if (selected) 0.14f else 0.06f))
             .padding(horizontal = 14.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically

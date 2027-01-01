@@ -105,7 +105,7 @@ fun AlertTicker(state: AlertState, modifier: Modifier = Modifier, onClick: (() -
     Row(
         modifier
             .fillMaxWidth()
-            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(14.dp)))
+            .then(if (onClick != null) Modifier.livePress(RoundedCornerShape(18.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(18.dp)))
             .background(background.copy(alpha = 0.95f))
             .semantics(mergeDescendants = true) { contentDescription = spoken }
             .padding(horizontal = 12.dp, vertical = 9.dp),
@@ -318,7 +318,7 @@ private fun CinemaCard(
                                 Column(
                                     Modifier
                                         .graphicsLayer { alpha = if (past) 0.4f else 1f }
-                                        .livePress(RoundedCornerShape(8.dp), { openUrl(context, session.bookingUrl) }, rim = false)
+                                        .livePress(RoundedCornerShape(14.dp), { openUrl(context, session.bookingUrl) }, rim = false)
                                         .background(ritmTint(0.07f))
                                         .padding(horizontal = 10.dp, vertical = 6.dp),
                                     horizontalAlignment = Alignment.CenterHorizontally

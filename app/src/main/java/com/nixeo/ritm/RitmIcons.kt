@@ -159,9 +159,9 @@ fun IconChip(
 
     Box(
         modifier = modifier
-            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(50), onClick, rim = false)
             .background(if (selected) c.accent else ritmTint(0.07f))
-            .padding(horizontal = 10.dp, vertical = 8.dp),
+            .padding(9.dp),
         contentAlignment = Alignment.Center
     ) {
         RitmIconView(

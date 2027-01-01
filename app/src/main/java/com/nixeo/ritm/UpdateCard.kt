@@ -56,7 +56,7 @@ fun UpdateCard(
 ) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(18.dp)
     Column(
         Modifier
             .fillMaxWidth()
@@ -145,7 +145,7 @@ fun UpdateCard(
                 Row(
                     Modifier
                         .heightIn(min = 40.dp)
-                        .livePress(RoundedCornerShape(14.dp), onUpdate, rim = false)
+                        .livePress(RoundedCornerShape(50), onUpdate, rim = false)
                         .background(c.accent)
                         .padding(horizontal = 16.dp),
                     verticalAlignment = Alignment.CenterVertically,

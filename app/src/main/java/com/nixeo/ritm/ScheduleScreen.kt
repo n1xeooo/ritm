@@ -389,7 +389,7 @@ private fun IntervalRow(
         Modifier
             .fillMaxWidth()
             .graphicsLayer { alpha = if (isPast) (if (c.light) 0.7f else 0.5f) else 1f }
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(
                 when {
                     isPast -> ritmTint(0.04f)
@@ -400,7 +400,7 @@ private fun IntervalRow(
             .border(
                 width = if (isCurrent) 1.dp else 0.dp,
                 color = if (isCurrent) color.copy(alpha = 0.6f) else Color.Transparent,
-                shape = RoundedCornerShape(14.dp)
+                shape = RoundedCornerShape(18.dp)
             )
             .heightIn(min = 44.dp)
             .padding(horizontal = 12.dp, vertical = 8.dp),
@@ -492,7 +492,7 @@ private fun PastToggleRow(count: Int, expanded: Boolean, onToggle: () -> Unit) {
         Modifier
             .fillMaxWidth()
             .heightIn(min = 40.dp)
-            .livePress(RoundedCornerShape(14.dp), onToggle, rim = false)
+            .livePress(RoundedCornerShape(18.dp), onToggle, rim = false)
             .background(ritmTint(0.04f))
             
             .padding(horizontal = 12.dp),

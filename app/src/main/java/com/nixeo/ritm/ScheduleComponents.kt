@@ -89,7 +89,7 @@ fun MainButton(text: String, onClick: () -> Unit, modifier: Modifier = Modifier)
 private fun PlainButton(text: String, fill: Color, ink: Color, strong: Boolean, onClick: () -> Unit, modifier: Modifier) {
     Box(
         modifier = modifier
-            .livePress(RoundedCornerShape(10.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(50), onClick, rim = false)
             .background(fill)
             .padding(horizontal = 12.dp, vertical = 9.dp),
         contentAlignment = Alignment.Center
@@ -102,12 +102,12 @@ private fun PlainButton(text: String, fill: Color, ink: Color, strong: Boolean, 
 @Composable
 fun Segmented(options: List<String>, selected: Int, onSelect: (Int) -> Unit, modifier: Modifier = Modifier, fill: Boolean = true) {
     val c = LocalRitmColors.current
-    Row(modifier.then(if (fill) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(12.dp)).background(ritmTint(0.08f)).padding(3.dp)) {
+    Row(modifier.then(if (fill) Modifier.fillMaxWidth() else Modifier).clip(RoundedCornerShape(50)).background(ritmTint(0.08f)).padding(3.dp)) {
         options.forEachIndexed { i, label ->
             val on = i == selected
             Box(
                 (if (fill) Modifier.weight(1f) else Modifier)
-                    .livePress(RoundedCornerShape(9.dp), { if (!on) onSelect(i) }, rim = false, role = Role.Tab)
+                    .livePress(RoundedCornerShape(50), { if (!on) onSelect(i) }, rim = false, role = Role.Tab)
                     .background(if (!on) Color.Transparent else if (c.light) Color.White else Color.White.copy(alpha = 0.2f))
                     .semantics { this.selected = on }
                     .padding(horizontal = if (fill) 4.dp else 12.dp, vertical = 9.dp),

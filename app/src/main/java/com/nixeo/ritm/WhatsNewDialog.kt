@@ -83,7 +83,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
             LiveButton(
                 onClick = onClose,
                 modifier = Modifier.fillMaxWidth().height(48.dp),
-                shape = RoundedCornerShape(14.dp),
+                shape = RoundedCornerShape(18.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
                 Text(lang.tr("Понятно", "Зрозуміло", "Got it"), fontSize = 15.sp, fontWeight = FontWeight.Bold)

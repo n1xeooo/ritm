@@ -216,7 +216,7 @@ private fun ActionButton(text: String, enabled: Boolean, secondary: Boolean = fa
     }
     Box(
         Modifier.fillMaxWidth().heightIn(min = 44.dp)
-            .then(if (enabled) Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false) else Modifier.clip(RoundedCornerShape(14.dp)))
+            .then(if (enabled) Modifier.livePress(RoundedCornerShape(50), onClick, rim = false) else Modifier.clip(RoundedCornerShape(50)))
             .background(bg).padding(horizontal = 12.dp),
         contentAlignment = Alignment.Center
     ) {

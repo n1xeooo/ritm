@@ -106,7 +106,7 @@ fun ServiceRow(s: CityService, onOpen: () -> Unit) {
 fun ServiceLine(icon: RitmIcon, title: String, about: String, onOpen: () -> Unit) {
     val c = LocalRitmColors.current
     Row(
-        Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), onOpen, rim = false).padding(vertical = 9.dp),
+        Modifier.fillMaxWidth().livePress(RoundedCornerShape(18.dp), onOpen, rim = false).padding(vertical = 9.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
         RitmIconView(icon, c.textPrimary, Modifier.size(24.dp))
@@ -126,7 +126,7 @@ fun NetImage(url: String?, modifier: Modifier, icon: RitmIcon, maxSide: Dp, fit:
     val px = with(LocalDensity.current) { maxSide.roundToPx() }
     var bitmap by remember(url) { mutableStateOf(url?.let { NetImages.cached(it, px) }) }
     LaunchedEffect(url) { if (url != null && bitmap == null) bitmap = NetImages.load(url, px) }
-    Box(modifier.clip(RoundedCornerShape(14.dp)).background(ritmTint(0.06f)), contentAlignment = Alignment.Center) {
+    Box(modifier.clip(RoundedCornerShape(18.dp)).background(ritmTint(0.06f)), contentAlignment = Alignment.Center) {
         val b = bitmap
         if (b != null) Image(b.asImageBitmap(), contentDescription = null, modifier = Modifier.fillMaxSize(), contentScale = fit)
         else RitmIconView(icon, c.textSecondary.copy(alpha = 0.5f), Modifier.size(22.dp))
@@ -141,7 +141,7 @@ fun ServiceSearch(value: String, onChange: (String) -> Unit, label: String, plac
     OutlinedTextField(
         value = value, onValueChange = { onChange(it.take(60)) },
         label = { Text(label, fontSize = 15.sp) }, placeholder = { Text(placeholder, fontSize = 15.sp) },
-        singleLine = true, shape = RoundedCornerShape(14.dp), modifier = Modifier.fillMaxWidth(),
+        singleLine = true, shape = RoundedCornerShape(24.dp), modifier = Modifier.fillMaxWidth(),
         trailingIcon = if (value.isEmpty()) null else {
             {
                 Box(Modifier.livePress(RoundedCornerShape(50), { onChange("") }, rim = false).padding(horizontal = 12.dp, vertical = 8.dp)) {

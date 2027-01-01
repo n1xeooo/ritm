@@ -456,8 +456,8 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
                     .weight(1f)
                     .fillMaxWidth()
                     .padding(horizontal = 10.dp)
-                    .clip(RoundedCornerShape(14.dp))
-                    .border(1.dp, ritmTint(0.18f), RoundedCornerShape(14.dp))
+                    .clip(RoundedCornerShape(18.dp))
+                    .border(1.dp, ritmTint(0.18f), RoundedCornerShape(18.dp))
             ) {
                 AndroidView(
                     modifier = Modifier.fillMaxSize(),
@@ -491,7 +491,7 @@ fun ShelterMapOverlay(shelters: List<Shelter>, autoLocate: Boolean, onClose: () 
                     onClick = { locate() },
                     enabled = !locating,
                     modifier = Modifier.fillMaxWidth().height(48.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = RoundedCornerShape(50),
                     colors = ButtonDefaults.buttonColors(containerColor = Color(0xFF16A34A), contentColor = Color.White)
                 ) {
                     Text(

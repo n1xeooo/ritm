@@ -341,7 +341,7 @@ fun StatusScreen(
                             Row(
                                 Modifier
                                     .fillMaxWidth()
-                                    .livePress(RoundedCornerShape(14.dp), onRefresh, rim = false)
+                                    .livePress(RoundedCornerShape(18.dp), onRefresh, rim = false)
                                     .background(c.warning.copy(alpha = 0.14f))
                                     .padding(horizontal = 10.dp, vertical = 7.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -488,9 +488,9 @@ private fun BatteryHintCard(onFix: () -> Unit, onDismiss: () -> Unit) {
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(c.warning.copy(alpha = 0.14f))
-            .border(1.dp, c.warning.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .border(1.dp, c.warning.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
             .padding(start = 12.dp, top = 10.dp, bottom = 10.dp, end = 4.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -534,9 +534,9 @@ private fun BannerCard(icon: RitmIcon, color: Color, title: String, text: String
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(color.copy(alpha = 0.14f))
-            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(14.dp))
+            .border(1.dp, color.copy(alpha = 0.35f), RoundedCornerShape(18.dp))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -652,7 +652,7 @@ private fun HomeSensorRow(state: SensorState?) {
         }
     }
     Row(
-        Modifier.fillMaxWidth().clip(RoundedCornerShape(14.dp)).background(color.copy(alpha = 0.10f))
+        Modifier.fillMaxWidth().clip(RoundedCornerShape(18.dp)).background(color.copy(alpha = 0.10f))
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {

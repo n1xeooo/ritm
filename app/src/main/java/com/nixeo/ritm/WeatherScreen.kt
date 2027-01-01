@@ -255,7 +255,7 @@ private fun FactGrid(facts: List<Pair<String, String>>) {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 pair.forEach { (name, value) ->
                     Column(
-                        Modifier.weight(1f).clip(RoundedCornerShape(14.dp)).background(ritmTint(0.06f))
+                        Modifier.weight(1f).clip(RoundedCornerShape(18.dp)).background(ritmTint(0.06f))
                             .semantics(mergeDescendants = true) {}.padding(horizontal = 12.dp, vertical = 8.dp)
                     ) {
                         Text(name, color = c.textSecondary, fontSize = 13.sp)
@@ -303,7 +303,7 @@ private fun DayCard(
     }
     GlassCard(Modifier.fillMaxWidth()) {
         Row(
-            Modifier.fillMaxWidth().livePress(RoundedCornerShape(14.dp), onToggle, rim = false),
+            Modifier.fillMaxWidth().livePress(RoundedCornerShape(18.dp), onToggle, rim = false),
             verticalAlignment = Alignment.CenterVertically
         ) {
             Column(Modifier.weight(1f)) {

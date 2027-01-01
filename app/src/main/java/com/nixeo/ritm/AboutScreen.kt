@@ -217,7 +217,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                 Row(
                     Modifier
                         .fillMaxWidth()
-                        .livePress(RoundedCornerShape(14.dp), {
+                        .livePress(RoundedCornerShape(18.dp), {
                             runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(DONATE_URL))) }
                         }, rim = false)
                         .background(ritmTint(0.05f))
@@ -245,7 +245,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     Row(
                         Modifier
                             .fillMaxWidth()
-                            .livePress(RoundedCornerShape(14.dp), {
+                            .livePress(RoundedCornerShape(18.dp), {
                                 runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(source.url))) }
                             }, rim = false)
                             .background(ritmTint(0.05f))

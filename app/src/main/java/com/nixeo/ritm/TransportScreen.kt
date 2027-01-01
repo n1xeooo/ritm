@@ -220,7 +220,7 @@ private fun RouteRow(line: TransportLine, lang: AppLanguage, onClick: () -> Unit
     Row(
         Modifier
             .fillMaxWidth()
-            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(18.dp), onClick, rim = false)
             .background(ritmTint(0.05f))
             .padding(horizontal = 12.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically

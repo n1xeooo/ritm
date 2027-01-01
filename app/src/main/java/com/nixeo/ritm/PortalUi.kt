@@ -117,7 +117,7 @@ fun WeatherPill(weather: CityWeather?, alert: AlertState, onClick: () -> Unit) {
     val spoken = WeatherRepository.describe(weather.code, lang) + ", " + formatTemp(weather.tempC) + ". " +
         if (alert.active) lang.tr("Тревога", "Тривога", "Alert") else lang.tr("Тревоги нет", "Тривоги немає", "No alert")
     Row(
-        Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false).background(ritmTint(0.06f))
+        Modifier.livePress(RoundedCornerShape(50), onClick, rim = false).background(ritmTint(0.06f))
             .semantics(mergeDescendants = true) { contentDescription = spoken }.padding(horizontal = 11.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
@@ -278,7 +278,7 @@ private fun Outs(day: String, runs: List<OutageInterval>, hours: Float, nowSlot:
             val past = o.endSlot <= nowSlot
             Text(
                 "${time(o.startSlot)}–${time(o.endSlot)}", color = c.danger.copy(alpha = if (past) 0.45f else 1f), fontSize = 15.sp, fontWeight = FontWeight.Bold,
-                modifier = Modifier.clip(RoundedCornerShape(8.dp)).background(c.danger.copy(alpha = if (past) 0.06f else 0.15f)).padding(horizontal = 10.dp, vertical = 6.dp)
+                modifier = Modifier.clip(RoundedCornerShape(50)).background(c.danger.copy(alpha = if (past) 0.06f else 0.15f)).padding(horizontal = 10.dp, vertical = 6.dp)
             )
         }
     }

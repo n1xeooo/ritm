@@ -111,7 +111,7 @@ fun SettingsScreen(
                 LiveOutlinedButton(
                     onClick = onFindByAddress,
                     modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
-                    shape = RoundedCornerShape(14.dp)
+                    shape = RoundedCornerShape(18.dp)
                 ) {
                     RitmIconView(RitmIcon.SEARCH, c.accent, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -152,7 +152,7 @@ fun SettingsScreen(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .heightIn(min = 52.dp)
-                                    .livePress(RoundedCornerShape(14.dp), { vm.selectQueue(place.queue) }, rim = false)
+                                    .livePress(RoundedCornerShape(18.dp), { vm.selectQueue(place.queue) }, rim = false)
                                     .background(ritmTint(if (active) 0.12f else 0.05f))
                                     .padding(start = 14.dp, end = 4.dp),
                                 verticalAlignment = Alignment.CenterVertically
@@ -830,7 +830,7 @@ private fun ColumnScope.CardDivider() {
 @Composable
 private fun SettingAction(icon: RitmIcon, text: String, external: Boolean = false, onClick: () -> Unit) {
     val c = LocalRitmColors.current
-    val shape = RoundedCornerShape(14.dp)
+    val shape = RoundedCornerShape(50)
     Row(
         modifier = Modifier
             .fillMaxWidth()
@@ -867,7 +867,7 @@ private fun SettingNavRow(icon: RitmIcon, title: String, subtitle: String, onCli
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(18.dp), onClick, rim = false)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
@@ -888,7 +888,7 @@ private fun DebugTile(text: String, modifier: Modifier = Modifier, onClick: () -
     Box(
         modifier = modifier
             .heightIn(min = 52.dp)
-            .livePress(RoundedCornerShape(14.dp), onClick, rim = false)
+            .livePress(RoundedCornerShape(18.dp), onClick, rim = false)
             .background(ritmTint(0.06f))
             .padding(horizontal = 10.dp, vertical = 8.dp),
         contentAlignment = Alignment.Center
@@ -908,7 +908,7 @@ private fun WarningActionRow(
     Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .background(color.copy(alpha = 0.14f))
             .padding(10.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp)
@@ -964,7 +964,7 @@ private fun SettingSwitch(
         modifier = Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .clip(RoundedCornerShape(18.dp))
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
             .padding(vertical = 6.dp),
         verticalAlignment = Alignment.CenterVertically
@@ -1084,7 +1084,7 @@ private fun MenuRow(icon: RitmIcon, title: String, subtitle: String, onClick: ()
     val c = LocalRitmColors.current
     Row(
         Modifier.fillMaxWidth()
-            .livePress(RoundedCornerShape(14.dp), onClick, glow = c.accent, glowAlpha = 0.16f, rim = false, growDp = 3f)
+            .livePress(RoundedCornerShape(18.dp), onClick, glow = c.accent, glowAlpha = 0.16f, rim = false, growDp = 3f)
             .padding(horizontal = 6.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically
     ) {
