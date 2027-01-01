@@ -242,6 +242,11 @@ class AppActivity : ComponentActivity() {
 
             BackHandler(enabled = editingOrder) { editingOrder = false }
             // На «Світлі» и в настройках переставлять нечего — режим выключается.
+            val place = Tabs.order.indexOf(if (vm.tab == Tabs.SETTINGS) Tabs.MORE else vm.tab)
+            val slide = remember { TabSlide(place) }
+            LaunchedEffect(place) { slide.settle(place) }
+            // Пока тянут панель, заголовок — у того экрана, который уже занял больше половины.
+            val headTab by remember { androidx.compose.runtime.derivedStateOf { if (slide.dragging) Tabs.order[slide.pos.value.roundToInt().coerceIn(Tabs.order.indices)] else vm.tab } }
             LaunchedEffect(vm.tab) { if (vm.tab != Tabs.HOME && vm.tab != Tabs.MORE) editingOrder = false }
             // «Назад»: настройки → «Ще» → главная, и только с главной — выход.
             BackHandler(enabled = !editingOrder && vm.tab != Tabs.HOME) { vm.selectTab(if (vm.tab == Tabs.SETTINGS) Tabs.MORE else Tabs.HOME) }
@@ -320,30 +325,19 @@ class AppActivity : ComponentActivity() {
                             onOtherQueue = { showQueueSheet = true },
                             onAddPlace = { showAddPlace = true },
                             editing = editingOrder,
-                            canEdit = vm.tab == 0 || vm.tab == 1,
+                            canEdit = headTab == Tabs.HOME || headTab == Tabs.MORE,
                             onEditClick = { editingOrder = !editingOrder },
-                            onOpenLink = if (vm.tab == Tabs.HOME) ({ url -> SiteLink.open(context, url, strings.lang) }) else null,
+                            onOpenLink = if (headTab == Tabs.HOME) ({ url -> SiteLink.open(context, url, strings.lang) }) else null,
                             onNeedSchedules = vm::syncAllPlaces,
-                            title = Tabs.title(vm.tab, strings.lang),
+                            title = Tabs.title(headTab, strings.lang),
                             // Менять очередь — на «Світлі»: на главной кнопка не помещалась и отвлекала.
-                            showQueue = vm.tab == Tabs.LIGHT,
-                            pill = if (vm.tab == Tabs.HOME) null else ({
+                            showQueue = headTab == Tabs.LIGHT,
+                            pill = if (headTab == Tabs.HOME) null else ({
                                 WeatherPill(vm.weather, vm.shownAlert) { service = CityService.WEATHER }
                             })
                         )
 
-                        AnimatedContent(
-                            targetState = vm.tab,
-                            modifier = Modifier.weight(1f).fillMaxWidth(),
-                            transitionSpec = {
-                                val dir = if (Tabs.place(targetState) > Tabs.place(initialState)) 1 else -1
-                                (slideInHorizontally(animationSpec = tween(280)) { full -> dir * full / 4 } +
-                                    fadeIn(animationSpec = tween(260))) togetherWith
-                                    (slideOutHorizontally(animationSpec = tween(240)) { full -> -dir * full / 4 } +
-                                        fadeOut(animationSpec = tween(180)))
-                            },
-                            label = "tabs"
-                        ) { t ->
+                        TabPages(slide, vm.tab, Modifier.weight(1f).fillMaxWidth()) { t ->
                             // Правка — на самих карточках вкладки: они уменьшаются и дрожат.
                             val cityNow: @Composable ((@Composable (@Composable (String) -> Unit) -> Unit)?) -> Unit = { board ->
                                 CityNowCard(
@@ -463,7 +457,7 @@ class AppActivity : ComponentActivity() {
                             }
                         }
 
-                        BottomTabs(current = vm.tab, onSelect = vm::selectTab)
+                        BottomTabs(current = vm.tab, slide = slide, onSelect = vm::selectTab)
                     }
 
                     if (showTransport) {
@@ -791,7 +785,7 @@ private fun Header(
 }
 
 @Composable
-private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
+private fun BottomTabs(current: Int, slide: TabSlide, onSelect: (Int) -> Unit) {
     val c = LocalRitmColors.current
     val haptic = LocalHapticFeedback.current
     val lang = LocalRitmStrings.current.lang
@@ -807,8 +801,8 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     // Настройки живут внутри «Ще» — подсвечиваем её кнопку.
     val active = Tabs.order.indexOf(if (current == Tabs.SETTINGS) Tabs.MORE else current)
     val gap = 4.dp
-    // Подложку можно тянуть вдоль панели: она идёт за пальцем, а экран открывается там, где отпустили.
-    var finger by remember { mutableStateOf<Float?>(null) }
+    // Подложку можно тянуть вдоль панели: она и сами экраны идут за пальцем ([TabSlide]), где отпустили — там и остаёмся.
+    val scope = androidx.compose.runtime.rememberCoroutineScope()
     val drop by androidx.compose.runtime.rememberUpdatedState { tab: Int -> if (Tabs.order[tab] != current) onSelect(Tabs.order[tab]) }
     BoxWithConstraints(
         Modifier
@@ -827,17 +821,12 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
         val density = androidx.compose.ui.platform.LocalDensity.current
         val step = with(density) { (tabWidth + gap).toPx() }
         val half = with(density) { tabWidth.toPx() / 2f }
-        fun tabAt(x: Float) = ((x - half) / step).roundToInt().coerceIn(0, count - 1)
-        val shown = finger?.let(::tabAt) ?: active
-        val indicatorX by animateDpAsState(
-            targetValue = finger?.let { with(density) { (it - half).coerceIn(0f, step * (count - 1)).toDp() } } ?: ((tabWidth + gap) * active.toFloat()),
-            animationSpec = if (finger != null) spring(stiffness = Spring.StiffnessHigh) else spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
-            label = "tabIndicator"
-        )
+        fun place(x: Float) = ((x - half) / step).coerceIn(0f, (count - 1).toFloat())
+        val shown by remember(slide) { androidx.compose.runtime.derivedStateOf { slide.pos.targetValue.roundToInt() } }
 
         Box(
             Modifier
-                .offset { IntOffset(indicatorX.roundToPx(), 0) }
+                .offset { IntOffset((slide.pos.value * step).roundToInt(), 0) }
                 .width(tabWidth)
                 .fillMaxHeight()
                 .clip(RoundedCornerShape(17.dp))
@@ -847,14 +836,22 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
         Row(
             Modifier.fillMaxSize().pointerInput(step) {
                 var over = -1
+                var last = 0f
+                fun end(x: Float) {
+                    slide.dragging = false
+                    val to = place(x).roundToInt()
+                    scope.launch { slide.settle(to) }
+                    drop(to)
+                }
                 detectHorizontalDragGestures(
-                    onDragStart = { finger = it.x; over = tabAt(it.x) },
-                    onDragEnd = { finger?.let { drop(tabAt(it)) }; finger = null },
-                    onDragCancel = { finger = null }
+                    onDragStart = { slide.dragging = true; last = it.x; over = place(it.x).roundToInt(); scope.launch { slide.follow(place(it.x)) } },
+                    onDragEnd = { end(last) },
+                    onDragCancel = { end(last) }
                 ) { change, _ ->
                     change.consume()
-                    finger = change.position.x
-                    val now = tabAt(change.position.x)
+                    last = change.position.x
+                    scope.launch { slide.follow(place(last)) }
+                    val now = place(last).roundToInt()
                     if (now != over) { over = now; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
                 }
             },

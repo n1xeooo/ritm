@@ -78,6 +78,7 @@ Kotlin + Jetpack Compose, один модуль `app`. Репозиторий п
 - `SeasonIcon.kt` — иконка по времени года: четыре `activity-alias` в манифесте, включён один. Экран — `AppActivity` (в `MainActivity.kt`), а `.MainActivity` — псевдоним с зимней иконкой:
   имя не менять, на него ссылаются ярлыки из старых версий. Знаки сезонов — `ic_season_*.xml`. Запускать через `monkey -c android.intent.category.LAUNCHER`: имя псевдонима зависит от сезона.
 - `MainActivity.kt` — корень UI, вкладки, полноэкранные страницы, циклы обновления на экране.
+- `TabSlide.kt` — одно положение для подложки нижней панели и экранов: тянут панель — экраны едут следом (`TabPages`), нажали — едут сразу к нужному.
 - `StatusScreen.kt` (главная), `ScheduleScreen.kt` (график), `CityScreen.kt` (Полтава), `SettingsScreen.kt`.
 - Городские разделы (перенесены с портала `n1xeooo/ritm-portal`): вход — `ServicesCard` на вкладке «Полтава» (`ServicesUi.kt`), открываются через `service` в `MainActivity`; статистика света — с экрана «Світло» (`ScheduleScreen.kt`).
   `Prices.kt` (магазины, фасовка, сравнение, поиск) + `PricesScreen.kt`; `GoodsTables.kt` — разделы АТБ и слова для подсказок;
