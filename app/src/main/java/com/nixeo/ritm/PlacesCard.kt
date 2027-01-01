@@ -42,8 +42,8 @@ fun placeStatuses(places: List<FavoritePlace>, versions: List<ScheduleVersion>):
 
 private fun statusLine(s: PlaceStatus, strings: RitmStrings): String {
     val l = strings.lang
-    val state = s.state?.let { strings.stateLabel(it) } ?: l.tr("нет графика", "немає графіка")
-    return state + (s.nextChangeTime?.let { l.tr(" до $it", " до $it") } ?: "")
+    val state = s.state?.let { strings.stateLabel(it) } ?: l.tr("нет графика", "немає графіка", "no schedule")
+    return state + (s.nextChangeTime?.let { l.tr(" до $it", " до $it", " until $it") } ?: "")
 }
 
 /** Карточка на вкладке «Місто»: свет во всех ваших местах сразу, просто текстом. */
@@ -58,12 +58,12 @@ fun PlacesCard(vm: RitmViewModel) {
         if (statuses.any { it.state == null }) vm.syncAllPlaces()
     }
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.PIN, lang.tr("Свет в моих местах", "Світло в моїх місцях"))
+        SectionHeader(RitmIcon.PIN, lang.tr("Свет в моих местах", "Світло в моїх місцях", "Power at my places"))
         Spacer(Modifier.height(8.dp))
         if (statuses.isEmpty()) {
             Text(
                 lang.tr("Добавьте места (Дом, Работа, Родители): нажмите на очередь вверху этой вкладки → «Добавить место». Здесь будет видно, где сейчас есть свет.",
-                    "Додайте місця (Дім, Робота, Батьки): натисніть на чергу вгорі цієї вкладки → «Додати місце». Тут буде видно, де зараз є світло."),
+                    "Додайте місця (Дім, Робота, Батьки): натисніть на чергу вгорі цієї вкладки → «Додати місце». Тут буде видно, де зараз є світло.", "Add places (Home, Work, Parents): tap the group at the top of this tab → “Add place”. You'll see here where the power is on right now."),
                 color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp
             )
             return@GlassCard

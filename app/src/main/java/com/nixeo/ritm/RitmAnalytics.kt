@@ -290,7 +290,7 @@ fun describeQueueChangesLocalized(
  */
 internal fun ContinuityAnalytics.noOutageText(lang: AppLanguage, short: Boolean = false): String? = when {
     nextState != null || currentState != SlotState.ON -> null
-    short -> lang.tr("отключений больше нет", "вимкнень більше немає")
-    crossesMidnight -> lang.tr("отключений нет до конца завтра", "вимкнень немає до кінця завтра")
-    else -> lang.tr("отключений сегодня больше нет", "вимкнень сьогодні більше немає")
+    short -> lang.tr("отключений больше нет", "вимкнень більше немає", "no more outages")
+    crossesMidnight -> lang.tr("отключений нет до конца завтра", "вимкнень немає до кінця завтра", "no outages until the end of tomorrow")
+    else -> lang.tr("отключений сегодня больше нет", "вимкнень сьогодні більше немає", "no more outages today")
 }

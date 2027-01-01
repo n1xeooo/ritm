@@ -229,7 +229,7 @@ fun CityNowCard(
                         AlertTexts.kind(alert.kindCode, lang) + (alert.since?.let { t(" · с ", " · з ", " · since ", " · seit ", " · 開始 ", " · منذ ", " · מאז ") + it } ?: "")
                     } else if (!alert.configured) {
                         // Ответа ещё не было: «спокойно» говорить нельзя.
-                        alert.text.ifEmpty { lang.tr("проверяем…", "перевіряємо…") }
+                        alert.text.ifEmpty { lang.tr("проверяем…", "перевіряємо…", "checking…") }
                     } else {
                         t("в Полтаве спокойно", "у Полтаві спокійно", "all quiet in Poltava", "ruhig in Poltawa", "ポルタヴァは平穏", "الهدوء يعمّ بولتافا", "שקט בפולטבה")
                     },

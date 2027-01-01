@@ -255,7 +255,9 @@ class RitmStorage(context: Context) {
     }
 
     private fun systemLanguageCode(): String =
-        AppLanguage.fromSystem(java.util.Locale.getDefault().language).code // ru → RU, любой другой → UK
+        AppLanguage.fromSystem(java.util.Locale.getDefault().language)
+            // Кто пользовался «Ритмом» до появления английского и язык не выбирал, видел украинский — его и оставляем.
+            .let { if (it == AppLanguage.EN && onboardingDone) AppLanguage.UK else it }.code
 
     /** Сеансы, которые уже видели (ссылки на покупку): по ним определяются новые сеансы. */
     var lastCinemaKeys: Set<String>

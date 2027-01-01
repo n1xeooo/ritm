@@ -49,11 +49,11 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
-                        lang.tr("Что нового", "Що нового"),
+                        lang.tr("Что нового", "Що нового", "What's new"),
                         color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold
                     )
                     Text(
-                        lang.tr("«Ритм» обновлён до ${UpdateChecker.installedDisplay}", "«Ритм» оновлено до ${UpdateChecker.installedDisplay}"),
+                        lang.tr("«Ритм» обновлён до ${UpdateChecker.installedDisplay}", "«Ритм» оновлено до ${UpdateChecker.installedDisplay}", "Rytm updated to ${UpdateChecker.installedDisplay}"),
                         color = c.textSecondary, fontSize = 12.sp
                     )
                 }
@@ -66,7 +66,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                 releases.forEachIndexed { i, r ->
                     if (releases.size > 1) {
                         Text(
-                            lang.tr("Версия ${r.version}", "Версія ${r.version}"),
+                            lang.tr("Версия ${r.version}", "Версія ${r.version}", "Version ${r.version}"),
                             color = c.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold,
                             modifier = Modifier.padding(top = if (i > 0) 6.dp else 0.dp)
                         )
@@ -89,7 +89,7 @@ fun WhatsNewDialog(releases: List<WhatsNew.Release>, onClose: () -> Unit) {
                 shape = RoundedCornerShape(14.dp),
                 colors = ButtonDefaults.buttonColors(containerColor = c.accent, contentColor = c.onAccent)
             ) {
-                Text(lang.tr("Понятно", "Зрозуміло"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
+                Text(lang.tr("Понятно", "Зрозуміло", "Got it"), fontSize = 15.sp, fontWeight = FontWeight.Bold)
             }
         }
     }

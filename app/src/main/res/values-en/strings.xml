@@ -1,0 +1,15 @@
+<resources>
+    <string name="app_name">Ритм</string>
+    <string name="widget_description">Current power status, time to the next switch and the day\'s scale</string>
+    <string name="widget_refresh">Refresh schedule</string>
+    <string name="widget_timeline">24-hour schedule scale</string>
+    <string name="widget_next_title">Next</string>
+    <string name="widget_preview_status">● Power on</string>
+    <string name="widget_preview_place">Home · 3.1</string>
+    <string name="widget_preview_subtitle">Power off at 19:00</string>
+    <string name="widget_preview_next1">● 19:00 · 3 h</string>
+    <string name="widget_preview_next2">● 22:00 · 2 h</string>
+    <string name="tile_label">Rytm · power</string>
+    <string name="widget_mini_description">Is the power on and how long until it switches, in a 1×1 square</string>
+    <string name="widget_strip_description">Power status and countdown to the next switch, a narrow strip</string>
+</resources>

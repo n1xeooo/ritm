@@ -126,8 +126,8 @@ fun OnboardingOverlay(
                 Spacer(Modifier.width(12.dp))
                 Text(strings.appName, color = c.textPrimary, fontSize = 24.sp, fontWeight = FontWeight.Bold)
                 Spacer(Modifier.weight(1f))
-                if (AppLanguage.available.size <= 2) {
-                    // Два языка — короткими кнопками прямо в шапке.
+                if (AppLanguage.available.size <= 3) {
+                    // До трёх языков — короткими кнопками прямо в шапке.
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         AppLanguage.available.forEach { option ->
                             Chip(
@@ -260,18 +260,18 @@ fun OnboardingOverlay(
                             }
                             // Необязательная функция: предлагаем, но по умолчанию выключена.
                             GlassCard(Modifier.fillMaxWidth()) {
-                                SectionHeader(RitmIcon.CHECK, lang.tr("Дополнительно", "Додатково"))
+                                SectionHeader(RitmIcon.CHECK, lang.tr("Дополнительно", "Додатково", "Extras"))
                                 Spacer(Modifier.height(10.dp))
                                 OnbSwitchRow(
                                     RitmIcon.CHECK,
-                                    lang.tr("Сверка графика с реальностью", "Звірка графіка з реальністю"),
+                                    lang.tr("Сверка графика с реальностью", "Звірка графіка з реальністю", "Schedule check against reality"),
                                     powerReports
                                 ) { powerReports = it }
                                 Spacer(Modifier.height(4.dp))
                                 Text(
                                     lang.tr(
                                         "На главной появятся кнопки «Свет есть / Нет». По вашим отметкам приложение покажет, насколько точно соблюдают график и на сколько обычно опаздывают. Отметки хранятся только на телефоне.",
-                                        "На головній з'являться кнопки «Є світло / Немає». За вашими відмітками застосунок покаже, наскільки точно дотримуються графіка і на скільки зазвичай запізнюються. Відмітки зберігаються лише на телефоні."
+                                        "На головній з'являться кнопки «Є світло / Немає». За вашими відмітками застосунок покаже, наскільки точно дотримуються графіка і на скільки зазвичай запізнюються. Відмітки зберігаються лише на телефоні.", "“Power is on / off” buttons will appear on Home. From your marks the app will show how closely the schedule is followed and how late switches usually are. Marks are stored only on your phone."
                                     ),
                                     color = c.textSecondary,
                                     fontSize = 12.sp,
@@ -310,7 +310,7 @@ fun OnboardingOverlay(
                 if (step in 0..GUIDE_PAGES) {
                     Spacer(Modifier.weight(1f))
                     Text(
-                        lang.tr("Пропустить", "Пропустити"),
+                        lang.tr("Пропустить", "Пропустити", "Skip"),
                         color = c.textSecondary, fontSize = 14.sp, maxLines = 1,
                         modifier = Modifier.livePress(RoundedCornerShape(50), { step = QUEUE_STEP }, rim = false).padding(horizontal = 10.dp, vertical = 5.dp)
                     )
@@ -327,7 +327,7 @@ fun OnboardingOverlay(
                         onClick = { step -= 1 },
                         modifier = Modifier.height(52.dp)
                     ) {
-                        Text(lang.tr("Назад", "Назад"), fontSize = 15.sp)
+                        Text(lang.tr("Назад", "Назад", "Back"), fontSize = 15.sp)
                     }
                 }
                 LiveButton(
@@ -348,9 +348,9 @@ fun OnboardingOverlay(
                 ) {
                     Text(
                         text = when (step) {
-                            0 -> lang.tr("Посмотреть, что умеет", "Подивитися, що вміє")
-                            GUIDE_PAGES -> lang.tr("К настройке", "До налаштування")
-                            in 1 until ONBOARDING_STEPS - 1 -> lang.tr("Далее", "Далі")
+                            0 -> lang.tr("Посмотреть, что умеет", "Подивитися, що вміє", "See what it can do")
+                            GUIDE_PAGES -> lang.tr("К настройке", "До налаштування", "Set up")
+                            in 1 until ONBOARDING_STEPS - 1 -> lang.tr("Далее", "Далі", "Next")
                             else -> t("Готово", "Готово", "Done", "Fertig", "完了", "تم", "סיום")
                         },
                         fontSize = 16.sp,

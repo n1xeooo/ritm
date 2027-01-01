@@ -205,9 +205,9 @@ object HomeSensor {
         withContext(Dispatchers.IO) {
             runCatching {
                 val time = java.time.Instant.ofEpochMilli(atMs).atZone(KYIV_ZONE).let { "%02d:%02d".format(it.hour, it.minute) }
-                val title = if (powerOn) lang.tr("💡 Дома есть свет", "💡 Вдома є світло") else lang.tr("🕯 Дома нет света", "🕯 Вдома немає світла")
-                val body = (if (changed) lang.tr("С $time", "З $time") else lang.tr("Датчик на связи · $time", "Датчик на зв'язку · $time")) +
-                    if (battery >= 0) lang.tr(" · заряд датчика $battery%", " · заряд датчика $battery%") else ""
+                val title = if (powerOn) lang.tr("💡 Дома есть свет", "💡 Вдома є світло", "💡 The power is on at home") else lang.tr("🕯 Дома нет света", "🕯 Вдома немає світла", "🕯 There's no power at home")
+                val body = (if (changed) lang.tr("С $time", "З $time", "Since $time") else lang.tr("Датчик на связи · $time", "Датчик на зв'язку · $time", "Sensor online · $time")) +
+                    if (battery >= 0) lang.tr(" · заряд датчика $battery%", " · заряд датчика $battery%", " · sensor charge $battery%") else ""
                 val conn = (URL("$SERVER/$topic").openConnection() as HttpURLConnection).apply {
                     connectTimeout = 10_000; readTimeout = 15_000; requestMethod = "POST"; doOutput = true
                     setRequestProperty("Title", java.util.Base64.getEncoder().encodeToString(title.toByteArray()).let { "=?UTF-8?B?$it?=" })
@@ -302,8 +302,8 @@ object HomeSensor {
             val time = java.time.Instant.ofEpochMilli(state.sinceMs).atZone(KYIV_ZONE).let { "%02d:%02d".format(it.hour, it.minute) }
             RitmNotifications.showChange(
                 context, 4501,
-                if (state.powerOn) l.tr("💡 Дома дали свет", "💡 Вдома дали світло") else l.tr("🕯 Дома пропал свет", "🕯 Вдома зникло світло"),
-                l.tr("По датчику, с $time", "За датчиком, з $time"),
+                if (state.powerOn) l.tr("💡 Дома дали свет", "💡 Вдома дали світло", "💡 The power is back at home") else l.tr("🕯 Дома пропал свет", "🕯 Вдома зникло світло", "🕯 The power went out at home"),
+                l.tr("По датчику, с $time", "За датчиком, з $time", "By the sensor, since $time"),
                 stringsFor(l)
             )
         }
@@ -396,8 +396,8 @@ class PowerSensorService : Service() {
         val lang = RitmStorage(this).language
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, lang.tr("Датчик света", "Датчик світла"), NotificationManager.IMPORTANCE_LOW).apply {
-                description = lang.tr("Этот телефон следит за светом дома", "Цей телефон стежить за світлом удома")
+            NotificationChannel(CHANNEL, lang.tr("Датчик света", "Датчик світла", "Power sensor"), NotificationManager.IMPORTANCE_LOW).apply {
+                description = lang.tr("Этот телефон следит за светом дома", "Цей телефон стежить за світлом удома", "This phone watches the power at home")
                 setShowBadge(false)
             }
         )
@@ -406,14 +406,14 @@ class PowerSensorService : Service() {
             PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         val state = when (lastOn) {
-            true -> lang.tr("свет есть", "світло є")
-            false -> lang.tr("света нет", "світла немає")
+            true -> lang.tr("свет есть", "світло є", "power on")
+            false -> lang.tr("света нет", "світла немає", "power off")
             null -> "…"
         } + (HomeSensor.batteryPercent(this)?.let { b -> if (lastOn == true) " · ⚡ $b%" else " · 🔋 $b%" } ?: "")
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ritm)
-            .setContentTitle(lang.tr("Датчик света работает", "Датчик світла працює"))
-            .setContentText(lang.tr("Сейчас: $state. Не отключайте телефон от зарядки.", "Зараз: $state. Не від'єднуйте телефон від зарядки."))
+            .setContentTitle(lang.tr("Датчик света работает", "Датчик світла працює", "Power sensor is running"))
+            .setContentText(lang.tr("Сейчас: $state. Не отключайте телефон от зарядки.", "Зараз: $state. Не від'єднуйте телефон від зарядки.", "Now: $state. Keep the phone on the charger."))
             .setContentIntent(open)
             .setOngoing(true)
             .build()
@@ -552,9 +552,9 @@ class SensorWatchService : Service() {
         val lang = RitmStorage(this).language
         val nm = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, lang.tr("Связь в фоне", "Зв'язок у фоні"), NotificationManager.IMPORTANCE_MIN).apply {
+            NotificationChannel(CHANNEL, lang.tr("Связь в фоне", "Зв'язок у фоні", "Background connection"), NotificationManager.IMPORTANCE_MIN).apply {
                 description = lang.tr("Тревоги и свет дома — сразу, даже когда «Ритм» закрыт",
-                    "Тривоги й світло вдома — одразу, навіть коли «Ритм» закритий")
+                    "Тривоги й світло вдома — одразу, навіть коли «Ритм» закритий", "Alerts and home power at once, even when Rytm is closed")
                 setShowBadge(false)
             }
         )
@@ -570,28 +570,28 @@ class SensorWatchService : Service() {
         alertsJob?.let {
             val a = alert
             parts += when {
-                a == null -> lang.tr("Тревоги: проверяю…", "Тривоги: перевіряю…")
-                a.active -> lang.tr("Тревога", "Тривога") + (a.since?.let { s -> lang.tr(" с $s", " з $s") } ?: "")
-                !a.configured -> lang.tr("О тревоге нет данных", "Про тривогу немає даних")
-                else -> lang.tr("Тревоги нет", "Тривоги немає")
+                a == null -> lang.tr("Тревоги: проверяю…", "Тривоги: перевіряю…", "Alerts: checking…")
+                a.active -> lang.tr("Тревога", "Тривога", "Alert") + (a.since?.let { s -> lang.tr(" с $s", " з $s", " since $s") } ?: "")
+                !a.configured -> lang.tr("О тревоге нет данных", "Про тривогу немає даних", "No data about alerts")
+                else -> lang.tr("Тревоги нет", "Тривоги немає", "No alert")
             }
         }
         if (jobTopic != null) {
             val s = last
             parts += when {
-                s == null -> lang.tr("датчик: подключаюсь…", "датчик: підключаюся…")
-                s.powerOn -> lang.tr("дома есть свет", "удома є світло")
-                else -> lang.tr("дома нет света", "удома немає світла")
+                s == null -> lang.tr("датчик: подключаюсь…", "датчик: підключаюся…", "sensor: connecting…")
+                s.powerOn -> lang.tr("дома есть свет", "удома є світло", "power is on at home")
+                else -> lang.tr("дома нет света", "удома немає світла", "no power at home")
             } + (s?.battery?.let { b -> if (s.powerOn) " ⚡$b%" else " 🔋$b%" } ?: "")
         }
-        if (parts.isEmpty()) parts += lang.tr("графики и объявления — сразу", "графіки й оголошення — одразу")
+        if (parts.isEmpty()) parts += lang.tr("графики и объявления — сразу", "графіки й оголошення — одразу", "schedules and announcements at once")
         return Notification.Builder(this, CHANNEL)
             .setSmallIcon(R.drawable.ic_stat_ritm)
-            .setContentTitle(lang.tr("«Ритм» на связи", "«Ритм» на зв'язку"))
+            .setContentTitle(lang.tr("«Ритм» на связи", "«Ритм» на зв'язку", "Rytm is connected"))
             .setContentText(parts.joinToString(" · ").replaceFirstChar { it.uppercase() })
             .setContentIntent(open)
             // Само приложение убрать его не может (так устроен Android) — ведём к нужному переключателю.
-            .addAction(Notification.Action.Builder(null, lang.tr("Скрыть это уведомление", "Сховати це сповіщення"), hide).build())
+            .addAction(Notification.Action.Builder(null, lang.tr("Скрыть это уведомление", "Сховати це сповіщення", "Hide this notification"), hide).build())
             .setOngoing(true)
             .build()
     }

@@ -94,27 +94,27 @@ fun CrashReportDialog(crash: String, onDone: () -> Unit) {
                 ) { RitmIconView(RitmIcon.WARNING, c.danger, Modifier.size(20.dp)) }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    lang.tr("«Ритм» неожиданно закрылся", "«Ритм» неочікувано закрився"),
+                    lang.tr("«Ритм» неожиданно закрылся", "«Ритм» неочікувано закрився", "Rytm closed unexpectedly"),
                     color = c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold
                 )
             }
             Text(
                 lang.tr(
                     "Отправьте отчёт — так ошибку быстрее исправят. В нём только техническое описание сбоя и модель телефона, без личных данных. Вы увидите текст перед отправкой.",
-                    "Надішліть звіт — так помилку швидше виправлять. У ньому лише технічний опис збою та модель телефона, без особистих даних. Ви побачите текст перед надсиланням."
+                    "Надішліть звіт — так помилку швидше виправлять. У ньому лише технічний опис збою та модель телефона, без особистих даних. Ви побачите текст перед надсиланням.", "Send a report and the bug will be fixed sooner. It contains only a technical description of the crash and the phone model, no personal data. You'll see the text before sending."
                 ),
                 color = c.textPrimary, fontSize = 14.sp, lineHeight = 20.sp
             )
             Spacer(Modifier.height(4.dp))
-            CrashButton(lang.tr("Отправить на почту", "Надіслати на пошту"), Color(0xFFEA4335), filled = true) {
+            CrashButton(lang.tr("Отправить на почту", "Надіслати на пошту", "Send by email"), Color(0xFFEA4335), filled = true) {
                 BugReport.openEmail(context, lang, crash)
                 CrashReport.clear(context); onDone()
             }
-            CrashButton(lang.tr("Отправить в Telegram", "Надіслати в Telegram"), Color(0xFF229ED9), filled = true) {
+            CrashButton(lang.tr("Отправить в Telegram", "Надіслати в Telegram", "Send via Telegram"), Color(0xFF229ED9), filled = true) {
                 BugReport.openTelegram(context, lang, crash)
                 CrashReport.clear(context); onDone()
             }
-            CrashButton(lang.tr("Не отправлять", "Не надсилати"), c.textSecondary, filled = false) {
+            CrashButton(lang.tr("Не отправлять", "Не надсилати", "Don't send"), c.textSecondary, filled = false) {
                 CrashReport.clear(context); onDone()
             }
         }

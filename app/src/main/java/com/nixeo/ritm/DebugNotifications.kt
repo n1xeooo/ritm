@@ -25,7 +25,7 @@ enum class DebugNotificationType {
         ALERT -> lang.tr("Воздушная тревога", "Повітряна тривога", "Air raid alert", "Luftalarm", "空襲警報", "إنذار غارة جوية", "אזעקת התקפה אווירית")
         NEWS -> lang.tr("Новость", "Новина", "News", "Nachricht", "ニュース", "خبر", "חדשה")
         CINEMA -> lang.tr("Новые сеансы в кино", "Нові сеанси в кіно", "New cinema showtimes", "Neue Kinovorstellungen", "映画の新しい上映回", "عروض سينما جديدة", "הקרנות חדשות בקולנוע")
-        APP_UPDATE -> lang.tr("Новая версия приложения", "Нова версія застосунку")
+        APP_UPDATE -> lang.tr("Новая версия приложения", "Нова версія застосунку", "New app version")
     }
 }
 
@@ -111,7 +111,7 @@ object DebugNotifications {
                     versionName = "9.9.0",
                     apkUrl = "https://github.com/${BuildConfig.UPDATE_REPO}/releases",
                     apkSize = 0,
-                    notes = "• " + lang.tr("Пример: что нового в этой версии", "Приклад: що нового в цій версії"),
+                    notes = "• " + lang.tr("Пример: что нового в этой версии", "Приклад: що нового в цій версії", "Example: what's new in this version"),
                     pageUrl = UpdateChecker.releasesPage
                 ),
                 strings

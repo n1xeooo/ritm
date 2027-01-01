@@ -71,16 +71,16 @@ object BugReport {
 
     /** Заготовка сообщения: что описать + данные о телефоне. */
     fun template(context: Context, lang: AppLanguage, crash: String? = null): String = buildString {
-        appendLine(lang.tr("Что случилось:", "Що сталося:"))
+        appendLine(lang.tr("Что случилось:", "Що сталося:", "What happened:"))
         appendLine()
-        appendLine(lang.tr("Что я делал(а) перед этим:", "Що я робив(ла) перед цим:"))
+        appendLine(lang.tr("Что я делал(а) перед этим:", "Що я робив(ла) перед цим:", "What I was doing before that:"))
         appendLine()
-        appendLine(lang.tr("Что должно было быть:", "Що мало бути:"))
+        appendLine(lang.tr("Что должно было быть:", "Що мало бути:", "What should have happened:"))
         appendLine()
         appendLine("—")
         append(deviceInfo(context))
         if (crash != null) {
-            appendLine(); appendLine(); appendLine(lang.tr("Отчёт о сбое:", "Звіт про збій:")); append(crash)
+            appendLine(); appendLine(); appendLine(lang.tr("Отчёт о сбое:", "Звіт про збій:", "Crash report:")); append(crash)
         }
     }
 
@@ -97,7 +97,7 @@ object BugReport {
         val opened = tryStart(context, Intent(intent).setPackage("com.google.android.gm")) || tryStart(context, intent)
         if (!opened) {
             copy(context, EMAIL)
-            toast(context, lang.tr("Почтовое приложение не найдено — адрес $EMAIL скопирован", "Поштовий застосунок не знайдено — адресу $EMAIL скопійовано"))
+            toast(context, lang.tr("Почтовое приложение не найдено — адрес $EMAIL скопирован", "Поштовий застосунок не знайдено — адресу $EMAIL скопійовано", "No email app found, the address $EMAIL is copied"))
         }
     }
 
@@ -113,8 +113,8 @@ object BugReport {
             tryStart(context, Intent(Intent.ACTION_VIEW, Uri.parse("https://t.me/$TELEGRAM")).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         toast(
             context,
-            if (opened) lang.tr("Заготовка скопирована — вставьте её в чат и приложите скриншот", "Заготовку скопійовано — вставте її в чат і додайте скриншот")
-            else lang.tr("Telegram не найден — заготовка скопирована", "Telegram не знайдено — заготовку скопійовано")
+            if (opened) lang.tr("Заготовка скопирована — вставьте её в чат и приложите скриншот", "Заготовку скопійовано — вставте її в чат і додайте скриншот", "Draft copied: paste it into the chat and add a screenshot")
+            else lang.tr("Telegram не найден — заготовка скопирована", "Telegram не знайдено — заготовку скопійовано", "Telegram not found, the draft is copied")
         )
     }
 
@@ -150,7 +150,7 @@ fun BugReportOverlay(onClose: () -> Unit) {
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
+                lang.tr("Сообщить об ошибке", "Повідомити про помилку", "Report a bug"),
                 color = c.textPrimary, fontSize = 22.sp, fontWeight = FontWeight.Bold,
                 modifier = Modifier.weight(1f)
             )
@@ -163,34 +163,34 @@ fun BugReportOverlay(onClose: () -> Unit) {
         ) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Text(
-                    lang.tr("Что прислать, чтобы ошибку быстро исправили", "Що надіслати, щоб помилку швидко виправили"),
+                    lang.tr("Что прислать, чтобы ошибку быстро исправили", "Що надіслати, щоб помилку швидко виправили", "What to send so the bug gets fixed quickly"),
                     color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold
                 )
                 Spacer(Modifier.height(12.dp))
                 RuleRow(
                     1,
-                    lang.tr("Скриншот или запись экрана", "Скриншот або запис екрана"),
+                    lang.tr("Скриншот или запись экрана", "Скриншот або запис екрана", "Screenshot or screen recording"),
                     lang.tr(
                         "Скриншот — кнопки питания и «громкость вниз» одновременно. Запись экрана — в шторке, плитка «Запись экрана». Покажите, где ошибка.",
-                        "Скриншот — кнопки живлення і «гучність вниз» одночасно. Запис екрана — у шторці, плитка «Запис екрана». Покажіть, де помилка."
+                        "Скриншот — кнопки живлення і «гучність вниз» одночасно. Запис екрана — у шторці, плитка «Запис екрана». Покажіть, де помилка.", "Screenshot: press power and volume down together. Screen recording: the “Screen record” tile in the quick settings. Show where the bug is."
                     )
                 )
                 Spacer(Modifier.height(10.dp))
                 RuleRow(
                     2,
-                    lang.tr("Описание словами", "Опис словами"),
+                    lang.tr("Описание словами", "Опис словами", "Description"),
                     lang.tr(
                         "Что вы делали, что случилось и что должно было быть.",
-                        "Що ви робили, що сталося і що мало бути."
+                        "Що ви робили, що сталося і що мало бути.", "What you did, what happened and what should have happened."
                     )
                 )
                 Spacer(Modifier.height(10.dp))
                 RuleRow(
                     3,
-                    lang.tr("Модель телефона", "Модель телефона"),
+                    lang.tr("Модель телефона", "Модель телефона", "Phone model"),
                     lang.tr(
                         "Уже подставлена в письмо вместе с версией Android и «Ритма» — ничего искать не нужно.",
-                        "Вже підставлена в лист разом із версією Android і «Ритму» — нічого шукати не треба."
+                        "Вже підставлена в лист разом із версією Android і «Ритму» — нічого шукати не треба.", "Already added to the email along with the Android and Rytm versions, nothing to look up."
                     )
                 )
             }
@@ -198,16 +198,16 @@ fun BugReportOverlay(onClose: () -> Unit) {
             GlassCard(Modifier.fillMaxWidth()) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        lang.tr("Ваш телефон", "Ваш телефон"),
+                        lang.tr("Ваш телефон", "Ваш телефон", "Your phone"),
                         color = c.textSecondary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.weight(1f)
                     )
                     Text(
-                        lang.tr("Копировать", "Копіювати"),
+                        lang.tr("Копировать", "Копіювати", "Copy"),
                         color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier
                             .livePress(RoundedCornerShape(8.dp), { BugReport.copy(context, info)
-                                Toast.makeText(context, lang.tr("Скопировано", "Скопійовано"), Toast.LENGTH_SHORT).show() }, rim = false)
+                                Toast.makeText(context, lang.tr("Скопировано", "Скопійовано", "Copied"), Toast.LENGTH_SHORT).show() }, rim = false)
                             .padding(horizontal = 6.dp, vertical = 4.dp)
                     )
                 }
@@ -216,15 +216,15 @@ fun BugReportOverlay(onClose: () -> Unit) {
             }
 
             ContactButton(
-                title = lang.tr("Написать на почту", "Написати на пошту"),
+                title = lang.tr("Написать на почту", "Написати на пошту", "Send an email"),
                 subtitle = BugReport.EMAIL,
                 color = Color(0xFFEA4335),
                 letter = "@"
             ) { BugReport.openEmail(context, lang) }
 
             ContactButton(
-                title = lang.tr("Написать в Telegram", "Написати в Telegram"),
-                subtitle = "@${BugReport.TELEGRAM} · " + lang.tr("заготовка скопируется", "заготовку буде скопійовано"),
+                title = lang.tr("Написать в Telegram", "Написати в Telegram", "Message on Telegram"),
+                subtitle = "@${BugReport.TELEGRAM} · " + lang.tr("заготовка скопируется", "заготовку буде скопійовано", "a draft will be copied"),
                 color = Color(0xFF229ED9),
                 letter = "tg"
             ) { BugReport.openTelegram(context, lang) }
@@ -232,7 +232,7 @@ fun BugReportOverlay(onClose: () -> Unit) {
             Text(
                 lang.tr(
                     "Скриншоты и запись экрана прикрепите уже в письме или чате. Спасибо — так «Ритм» становится лучше!",
-                    "Скриншоти й запис екрана прикріпіть уже в листі чи чаті. Дякуємо — так «Ритм» стає кращим!"
+                    "Скриншоти й запис екрана прикріпіть уже в листі чи чаті. Дякуємо — так «Ритм» стає кращим!", "Attach screenshots and recordings in the email or chat. Thank you, this makes Rytm better!"
                 ),
                 color = c.textSecondary, fontSize = 12.sp, lineHeight = 17.sp,
                 modifier = Modifier.padding(horizontal = 4.dp)

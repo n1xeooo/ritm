@@ -144,8 +144,9 @@ object ForecastRepository {
     fun windSide(deg: Int, lang: AppLanguage): String {
         val ru = listOf("С", "СВ", "В", "ЮВ", "Ю", "ЮЗ", "З", "СЗ")
         val uk = listOf("Пн", "ПнСх", "Сх", "ПдСх", "Пд", "ПдЗх", "Зх", "ПнЗх")
+        val en = listOf("N", "NE", "E", "SE", "S", "SW", "W", "NW")
         val i = Math.floorMod((deg / 45.0).roundToInt(), 8)
-        return lang.tr(ru[i], uk[i])
+        return lang.tr(ru[i], uk[i], en[i])
     }
 }
 
@@ -176,8 +177,8 @@ fun WeatherScreen(aqi: Int?) {
             val f = data?.let { d -> d.copy(days = d.days.filter { it.date >= now.toLocalDate() }) }?.takeIf { it.days.isNotEmpty() }
             if (f == null) {
                 item(key = "state") {
-                    if (loading) ServiceState(lang.tr("Загружаю прогноз…", "Завантажую прогноз…"))
-                    else ServiceState(lang.tr("Прогноз не загрузился.", "Прогноз не завантажився."), onRetry = { attempt++ })
+                    if (loading) ServiceState(lang.tr("Загружаю прогноз…", "Завантажую прогноз…", "Loading the forecast…"))
+                    else ServiceState(lang.tr("Прогноз не загрузился.", "Прогноз не завантажився.", "Couldn't load the forecast."), onRetry = { attempt++ })
                 }
                 return@LazyColumn
             }
@@ -185,7 +186,7 @@ fun WeatherScreen(aqi: Int?) {
             item(key = "now") {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     if (failed && !loading) {
-                        ServiceState(lang.tr("Нет связи — показан сохранённый прогноз.", "Немає зв'язку — показано збережений прогноз."), onRetry = { attempt++ })
+                        ServiceState(lang.tr("Нет связи — показан сохранённый прогноз.", "Немає зв'язку — показано збережений прогноз.", "No connection, showing the saved forecast."), onRetry = { attempt++ })
                     }
                     NowCard(f.now, f.days.first(), aqi, lang)
                 }
@@ -193,13 +194,13 @@ fun WeatherScreen(aqi: Int?) {
             item(key = "hours") {
                 val from = now.withMinute(0).withSecond(0).withNano(0)
                 GlassCard(Modifier.fillMaxWidth()) {
-                    SectionHeader(RitmIcon.CLOCK, lang.tr("Ближайшие 24 часа", "Найближчі 24 години"))
+                    SectionHeader(RitmIcon.CLOCK, lang.tr("Ближайшие 24 часа", "Найближчі 24 години", "Next 24 hours"))
                     Spacer(Modifier.height(10.dp))
                     // «Зараз» — по текущему замеру, как в карточке выше: почасовой прогноз может с ним расходиться.
                     HourStrip(f.hours.filter { it.time >= from }.take(24).map { if (it.time == from) it.copy(code = f.now.code) else it }, from, lang)
                 }
             }
-            item(key = "days_title") { SectionHeader(RitmIcon.CALENDAR, lang.tr("По дням", "За днями")) }
+            item(key = "days_title") { SectionHeader(RitmIcon.CALENDAR, lang.tr("По дням", "За днями", "By day")) }
             val low = f.days.minOf { it.min }
             val high = f.days.maxOf { it.max }
             items(f.days, key = { it.date.toString() }) { d ->
@@ -211,7 +212,7 @@ fun WeatherScreen(aqi: Int?) {
             item(key = "source") {
                 val at = Instant.ofEpochMilli(f.fetchedAtMs).atZone(KYIV_ZONE)
                     .format(DateTimeFormatter.ofPattern(if (System.currentTimeMillis() - f.fetchedAtMs < 12 * 3600_000L) "HH:mm" else "dd.MM HH:mm"))
-                ServiceNote(lang.tr("Обновлено $at · данные Open-Meteo", "Оновлено $at · дані Open-Meteo"))
+                ServiceNote(lang.tr("Обновлено $at · данные Open-Meteo", "Оновлено $at · дані Open-Meteo", "Updated $at · data from Open-Meteo"))
             }
         }
     }
@@ -225,21 +226,21 @@ private fun NowCard(n: ForecastNow, today: ForecastDay, aqi: Int?, lang: AppLang
             Column(Modifier.weight(1f)) {
                 Text(formatTemp(n.temp), color = c.textPrimary, fontSize = 52.sp, lineHeight = 56.sp, fontWeight = FontWeight.Bold)
                 Text(WeatherRepository.describe(n.code, lang), color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.SemiBold)
-                n.feels?.let { Text(lang.tr("Ощущается как ", "Відчувається як ") + formatTemp(it), color = c.textSecondary, fontSize = 14.sp) }
+                n.feels?.let { Text(lang.tr("Ощущается как ", "Відчувається як ", "Feels like ") + formatTemp(it), color = c.textSecondary, fontSize = 14.sp) }
             }
             WeatherGlyph(n.code, n.day, Modifier.size(92.dp))
         }
         Spacer(Modifier.height(14.dp))
-        val ms = lang.tr("м/с", "м/с")
+        val ms = lang.tr("м/с", "м/с", "m/s")
         val facts = listOfNotNull(
-            n.wind?.let { w -> lang.tr("Ветер", "Вітер") to "${w.roundToInt()} $ms" + (n.windFrom?.let { ", " + ForecastRepository.windSide(it, lang) } ?: "") },
-            n.gusts?.let { lang.tr("Порывы", "Пориви") to "${it.roundToInt()} $ms" },
-            n.humidity?.let { lang.tr("Влажность", "Вологість") to "$it%" },
-            n.pressureMm?.let { lang.tr("Давление", "Тиск") to "$it " + lang.tr("мм", "мм") },
-            today.sunrise?.let { lang.tr("Восход", "Схід сонця") to it.format(HOUR_MINUTE) },
-            today.sunset?.let { lang.tr("Закат", "Захід сонця") to it.format(HOUR_MINUTE) },
-            today.uv?.let { lang.tr("УФ-индекс", "УФ-індекс") to "${it.roundToInt()}" },
-            aqi?.let { lang.tr("Воздух", "Повітря") to WeatherRepository.airLabel(it, lang).first }
+            n.wind?.let { w -> lang.tr("Ветер", "Вітер", "Wind") to "${w.roundToInt()} $ms" + (n.windFrom?.let { ", " + ForecastRepository.windSide(it, lang) } ?: "") },
+            n.gusts?.let { lang.tr("Порывы", "Пориви", "Gusts") to "${it.roundToInt()} $ms" },
+            n.humidity?.let { lang.tr("Влажность", "Вологість", "Humidity") to "$it%" },
+            n.pressureMm?.let { lang.tr("Давление", "Тиск", "Pressure") to "$it " + lang.tr("мм", "мм", "mm") },
+            today.sunrise?.let { lang.tr("Восход", "Схід сонця", "Sunrise") to it.format(HOUR_MINUTE) },
+            today.sunset?.let { lang.tr("Закат", "Захід сонця", "Sunset") to it.format(HOUR_MINUTE) },
+            today.uv?.let { lang.tr("УФ-индекс", "УФ-індекс", "UV index") to "${it.roundToInt()}" },
+            aqi?.let { lang.tr("Воздух", "Повітря", "Air") to WeatherRepository.airLabel(it, lang).first }
         )
         FactGrid(facts)
     }
@@ -272,7 +273,7 @@ private fun HourStrip(hours: List<ForecastHour>, from: LocalDateTime?, lang: App
     val c = LocalRitmColors.current
     Row(Modifier.fillMaxWidth().horizontalScroll(rememberScrollState())) {
         hours.forEach { h ->
-            val label = if (h.time == from) lang.tr("Сейчас", "Зараз") else h.time.format(HOUR_MINUTE)
+            val label = if (h.time == from) lang.tr("Сейчас", "Зараз", "Now") else h.time.format(HOUR_MINUTE)
             Column(
                 Modifier.widthIn(min = 58.dp).semantics(mergeDescendants = true) {}.padding(horizontal = 4.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
@@ -294,10 +295,10 @@ private fun DayCard(
     d: ForecastDay, hours: List<ForecastHour>, low: Double, high: Double, today: LocalDate, open: Boolean, lang: AppLanguage, onToggle: () -> Unit
 ) {
     val c = LocalRitmColors.current
-    val locale = Locale.forLanguageTag(if (lang == AppLanguage.RU) "ru" else "uk")
+    val locale = lang.locale
     val name = when (d.date) {
-        today -> lang.tr("Сегодня", "Сьогодні")
-        today.plusDays(1) -> lang.tr("Завтра", "Завтра")
+        today -> lang.tr("Сегодня", "Сьогодні", "Today")
+        today.plusDays(1) -> lang.tr("Завтра", "Завтра", "Tomorrow")
         else -> d.date.dayOfWeek.getDisplayName(TextStyle.FULL_STANDALONE, locale).replaceFirstChar { it.titlecase(locale) }
     }
     GlassCard(Modifier.fillMaxWidth()) {
@@ -324,17 +325,17 @@ private fun DayCard(
             Spacer(Modifier.height(10.dp))
             HourStrip(hours, null, lang)
             Spacer(Modifier.height(10.dp))
-            val ms = lang.tr("м/с", "м/с")
+            val ms = lang.tr("м/с", "м/с", "m/s")
             FactGrid(
                 listOfNotNull(
-                    d.rainMm?.let { lang.tr("Осадки", "Опади") to String.format(locale, "%.1f", it) + lang.tr(" мм", " мм") },
+                    d.rainMm?.let { lang.tr("Осадки", "Опади", "Precipitation") to String.format(locale, "%.1f", it) + lang.tr(" мм", " мм", " mm") },
                     d.wind?.let { w ->
-                        lang.tr("Ветер (порывы)", "Вітер (пориви)") to "${w.roundToInt()}" + (d.gusts?.let { " (${it.roundToInt()})" } ?: "") + " $ms"
+                        lang.tr("Ветер (порывы)", "Вітер (пориви)", "Wind (gusts)") to "${w.roundToInt()}" + (d.gusts?.let { " (${it.roundToInt()})" } ?: "") + " $ms"
                     },
                     if (d.sunrise != null && d.sunset != null) {
-                        lang.tr("Солнце", "Сонце") to d.sunrise.format(HOUR_MINUTE) + " – " + d.sunset.format(HOUR_MINUTE)
+                        lang.tr("Солнце", "Сонце", "Sun") to d.sunrise.format(HOUR_MINUTE) + " – " + d.sunset.format(HOUR_MINUTE)
                     } else null,
-                    d.uv?.let { lang.tr("УФ-индекс", "УФ-індекс") to "${it.roundToInt()}" }
+                    d.uv?.let { lang.tr("УФ-индекс", "УФ-індекс", "UV index") to "${it.roundToInt()}" }
                 )
             )
         }

@@ -38,19 +38,19 @@ fun DisclaimerDialog(onAccept: () -> Unit) {
     val paragraphs = listOf(
         lang.tr(
             "«Ритм» — неофициальное приложение. Его разрабатывает один человек в частном порядке; оно не связано с Полтаваоблэнерго, Укрэнерго или государственными органами.",
-            "«Ритм» — неофіційний застосунок. Його розробляє одна людина в приватному порядку; він не пов'язаний із Полтаваобленерго, Укренерго чи державними органами."
+            "«Ритм» — неофіційний застосунок. Його розробляє одна людина в приватному порядку; він не пов'язаний із Полтаваобленерго, Укренерго чи державними органами.", "Rytm is an unofficial app. It is developed privately by one person and is not affiliated with Poltavaoblenergo, Ukrenergo or any government body."
         ),
         lang.tr(
             "Графики, тревоги и другие сведения берутся из открытых источников и могут быть неточными, неполными или запаздывать.",
-            "Графіки, тривоги та інші відомості беруться з відкритих джерел і можуть бути неточними, неповними або запізнюватися."
+            "Графіки, тривоги та інші відомості беруться з відкритих джерел і можуть бути неточними, неповними або запізнюватися.", "Schedules, alerts and other information come from open sources and may be inaccurate, incomplete or late."
         ),
         lang.tr(
             "Не используйте «Ритм» как единственный источник информации. Для важных решений сверяйтесь с официальными источниками: сайтом и каналами облэнерго, приложением «Повітряна тривога».",
-            "Не використовуйте «Ритм» як єдине джерело інформації. Для важливих рішень звіряйтеся з офіційними джерелами: сайтом і каналами обленерго, застосунком «Повітряна тривога»."
+            "Не використовуйте «Ритм» як єдине джерело інформації. Для важливих рішень звіряйтеся з офіційними джерелами: сайтом і каналами обленерго, застосунком «Повітряна тривога».", "Don't rely on Rytm as your only source of information. For important decisions check official sources: the power company's site and channels and the official “Povitriana Tryvoha” app."
         ),
         lang.tr(
             "Разработчик не несёт ответственности за последствия решений, принятых на основе данных приложения.",
-            "Розробник не несе відповідальності за наслідки рішень, ухвалених на підставі даних застосунку."
+            "Розробник не несе відповідальності за наслідки рішень, ухвалених на підставі даних застосунку.", "The developer is not liable for the consequences of decisions made on the basis of the app's data."
         )
     )
     Dialog(
@@ -71,7 +71,7 @@ fun DisclaimerDialog(onAccept: () -> Unit) {
                 ) { RitmIconView(RitmIcon.WARNING, c.warning, Modifier.size(20.dp)) }
                 Spacer(Modifier.width(12.dp))
                 Text(
-                    lang.tr("Важно знать", "Важливо знати"),
+                    lang.tr("Важно знать", "Важливо знати", "Please note"),
                     color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold
                 )
             }
@@ -94,7 +94,7 @@ fun DisclaimerDialog(onAccept: () -> Unit) {
                 contentAlignment = Alignment.Center
             ) {
                 Text(
-                    lang.tr("Понятно", "Зрозуміло"),
+                    lang.tr("Понятно", "Зрозуміло", "Got it"),
                     color = c.onAccent, fontSize = 15.sp, fontWeight = FontWeight.Bold
                 )
             }

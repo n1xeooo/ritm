@@ -88,10 +88,10 @@ object SmallWidgets {
         )
         val counting = snap.hasSchedule && snap.msToChange > 0
         val base = SystemClock.elapsedRealtime() + snap.msToChange
-        val until = snap.nextChangeTime?.let { l.tr("до $it", "до $it") } ?: l.tr("нет графика", "немає графіка")
+        val until = snap.nextChangeTime?.let { l.tr("до $it", "до $it", "until $it") } ?: l.tr("нет графика", "немає графіка", "no schedule")
         val shortState = when (snap.state) {
-            SlotState.ON -> l.tr("● Есть", "● Є")
-            SlotState.OUT -> l.tr("● Нет", "● Нема")
+            SlotState.ON -> l.tr("● Есть", "● Є", "● On")
+            SlotState.OUT -> l.tr("● Нет", "● Нема", "● Off")
             SlotState.MAYBE -> "● ?"
             null -> "—"
         }

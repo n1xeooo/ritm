@@ -27,15 +27,15 @@ object AppShortcuts {
             val snap = PowerSnapshot.load(storage, strings)
             // «Світла немає · до 04:00» — статус видно, даже не открывая приложение (до 25 символов).
             val statusLong = snap.state?.let { st ->
-                strings.stateLabel(st) + (snap.nextChangeTime?.let { " · " + l.tr("до", "до") + " $it" } ?: "")
-            } ?: l.tr("График света", "Графік світла")
+                strings.stateLabel(st) + (snap.nextChangeTime?.let { " · " + l.tr("до", "до", "until") + " $it" } ?: "")
+            } ?: l.tr("График света", "Графік світла", "Power schedule")
 
             val items = listOf(
-                Triple(STATUS, l.tr("График", "Графік") to statusLong, R.drawable.shortcut_bulb),
-                Triple(TOMORROW, l.tr("Завтра", "Завтра") to l.tr("График на завтра", "Графік на завтра"), R.drawable.shortcut_tomorrow),
-                Triple(SHELTER, l.tr("Укрытие", "Укриття") to l.tr("Ближайшее укрытие", "Найближче укриття"), R.drawable.shortcut_shelter),
-                Triple(TRANSPORT, l.tr("Транспорт", "Транспорт") to l.tr("Транспорт онлайн", "Транспорт онлайн"), R.drawable.shortcut_bus),
-                Triple(REFRESH, l.tr("Обновить", "Оновити") to l.tr("Обновить график", "Оновити графік"), R.drawable.shortcut_refresh)
+                Triple(STATUS, l.tr("График", "Графік", "Schedule") to statusLong, R.drawable.shortcut_bulb),
+                Triple(TOMORROW, l.tr("Завтра", "Завтра", "Tomorrow") to l.tr("График на завтра", "Графік на завтра", "Tomorrow's schedule"), R.drawable.shortcut_tomorrow),
+                Triple(SHELTER, l.tr("Укрытие", "Укриття", "Shelters") to l.tr("Ближайшее укрытие", "Найближче укриття", "Nearest shelter"), R.drawable.shortcut_shelter),
+                Triple(TRANSPORT, l.tr("Транспорт", "Транспорт", "Transport") to l.tr("Транспорт онлайн", "Транспорт онлайн", "Live transport"), R.drawable.shortcut_bus),
+                Triple(REFRESH, l.tr("Обновить", "Оновити", "Update") to l.tr("Обновить график", "Оновити графік", "Refresh schedule"), R.drawable.shortcut_refresh)
             )
             val max = ShortcutManagerCompat.getMaxShortcutCountPerActivity(app).coerceAtLeast(1)
             val shortcuts = items.take(max).mapIndexed { rank, (id, labels, icon) ->

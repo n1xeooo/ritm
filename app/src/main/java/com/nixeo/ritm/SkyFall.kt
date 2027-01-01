@@ -29,10 +29,10 @@ enum class SkyMode(val key: String) {
     AUTO("auto"), SNOW("snow"), RAIN("rain"), OFF("off");
 
     fun title(lang: AppLanguage): String = when (this) {
-        AUTO -> lang.tr("По погоде", "За погодою")
-        SNOW -> lang.tr("Снег", "Сніг")
-        RAIN -> lang.tr("Дождь", "Дощ")
-        OFF -> lang.tr("Выкл.", "Вимк.")
+        AUTO -> lang.tr("По погоде", "За погодою", "By weather")
+        SNOW -> lang.tr("Снег", "Сніг", "Snow")
+        RAIN -> lang.tr("Дождь", "Дощ", "Rain")
+        OFF -> lang.tr("Выкл.", "Вимк.", "Off")
     }
 
     companion object {

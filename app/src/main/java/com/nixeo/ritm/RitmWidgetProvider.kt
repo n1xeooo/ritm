@@ -159,7 +159,7 @@ class RitmWidgetProvider : AppWidgetProvider() {
                         setViewVisibility(R.id.widget_next, View.GONE)
                     } else {
                         setViewVisibility(R.id.widget_next, View.VISIBLE)
-                        setTextViewText(R.id.widget_next_title, lang.tr("Дальше", "Далі"))
+                        setTextViewText(R.id.widget_next_title, lang.tr("Дальше", "Далі", "Next"))
                         theme.textColor(this, R.id.widget_next_title) { it.textSecondary }
                         setTextViewText(R.id.widget_next1, nextLine(upcoming[0]))
                         theme.textColor(this, R.id.widget_next1) { it.textPrimary }

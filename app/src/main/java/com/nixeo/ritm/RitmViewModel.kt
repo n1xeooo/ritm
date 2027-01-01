@@ -389,8 +389,8 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         val lang = language
         RitmNotifications.showAlert(
             getApplication(), ALERT_NOTIFICATION_ID,
-            lang.tr("ТЕСТ · ", "ТЕСТ · ") + AlertTexts.startTitle(testAlert(), lang),
-            lang.tr("Так будет приходить тревога. ", "Так надходитиме тривога. ") + AlertTexts.startText(testAlert(), lang),
+            lang.tr("ТЕСТ · ", "ТЕСТ · ", "TEST · ") + AlertTexts.startTitle(testAlert(), lang),
+            lang.tr("Так будет приходить тревога. ", "Так надходитиме тривога. ", "This is how an alert will arrive. ") + AlertTexts.startText(testAlert(), lang),
             relay = false // пример — только на этот телефон, не в Telegram
         )
     }
@@ -513,6 +513,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         storage.lastSeenVersion = BuildConfig.VERSION_NAME
         demoMode = useDemo
         storage.demoMode = useDemo
+        storage.language = language // дальше язык не зависит от языка телефона
         onboardingDone = true
         storage.onboardingDone = true
         runSync()
@@ -661,8 +662,8 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
                 if (manual) {
                     updateCheckMessage = when {
                         result is UpdateChecker.Result.Failed ->
-                            language.tr("Не удалось проверить — нет связи с GitHub", "Не вдалося перевірити — немає зв'язку з GitHub")
-                        availableUpdate == null -> language.tr("У вас последняя версия", "У вас остання версія")
+                            language.tr("Не удалось проверить — нет связи с GitHub", "Не вдалося перевірити — немає зв'язку з GitHub", "Couldn't check: no connection to GitHub")
+                        availableUpdate == null -> language.tr("У вас последняя версия", "У вас остання версія", "You have the latest version")
                         else -> null
                     }
                 }
@@ -695,8 +696,8 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             } catch (e: CancellationException) {
                 throw e
             } catch (e: Exception) {
-                updateError = language.tr("Не удалось скачать: ", "Не вдалося завантажити: ") +
-                    (e.message ?: language.tr("нет связи", "немає зв'язку"))
+                updateError = language.tr("Не удалось скачать: ", "Не вдалося завантажити: ", "Couldn't load: ") +
+                    (e.message ?: language.tr("нет связи", "немає зв'язку", "no connection"))
             } finally {
                 updateProgress = null
             }
@@ -717,7 +718,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         }
         installAfterPermission = false
         if (!UpdateInstaller.install(app, file)) {
-            updateError = language.tr("Не удалось открыть установщик", "Не вдалося відкрити інсталятор")
+            updateError = language.tr("Не удалось открыть установщик", "Не вдалося відкрити інсталятор", "Couldn't open the installer")
         }
     }
 
@@ -1024,7 +1025,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             RitmNotifications.showAlert(
                 getApplication(),
                 ALERT_NOTIFICATION_ID,
-                lang.tr("ТЕСТ · ", "ТЕСТ · ") + AlertTexts.startTitle(testAlert(), lang),
+                lang.tr("ТЕСТ · ", "ТЕСТ · ", "TEST · ") + AlertTexts.startTitle(testAlert(), lang),
                 AlertTexts.startText(testAlert(), lang),
                 relay = false
             )

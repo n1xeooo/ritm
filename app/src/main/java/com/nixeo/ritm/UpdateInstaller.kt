@@ -108,11 +108,12 @@ object UpdateInstaller {
     /** Проверка скачанного APK до запуска установщика; null — всё в порядке, иначе причина. */
     @Suppress("DEPRECATION")
     fun verify(context: Context, file: File, update: AppUpdate): String? {
+        val lang = RitmStorage(context).language
         val info = context.packageManager.getPackageArchiveInfo(file.path, 0)
-            ?: return "Файл повреждён — это не APK"
-        if (info.packageName != context.packageName) return "В релизе APK другого приложения"
+            ?: return lang.tr("Файл повреждён — это не APK", "Файл пошкоджено — це не APK", "The file is damaged, it isn't an APK")
+        if (info.packageName != context.packageName) return lang.tr("В релизе APK другого приложения", "У релізі APK іншого застосунку", "The release contains another app's APK")
         if (!UpdateChecker.isNewer(info.versionName ?: "", BuildConfig.VERSION_NAME)) {
-            return "В релизе ${update.versionName} лежит старая версия приложения"
+            return lang.tr("В релизе ${update.versionName} лежит старая версия приложения", "У релізі ${update.versionName} лежить стара версія застосунку", "Release ${update.versionName} contains an old version of the app")
         }
         return null
     }

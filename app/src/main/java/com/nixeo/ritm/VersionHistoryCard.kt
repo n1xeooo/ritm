@@ -46,7 +46,7 @@ fun VersionHistoryCard(dayVersions: List<ScheduleVersion>, queue: String, dayKey
         if (all.size == 1) {
             Spacer(Modifier.height(8.dp))
             Text(
-                lang.tr("График на этот день не менялся.", "Графік на цей день не змінювався."),
+                lang.tr("График на этот день не менялся.", "Графік на цей день не змінювався.", "This day's schedule hasn't changed."),
                 color = c.textSecondary,
                 fontSize = 13.sp
             )
@@ -71,12 +71,12 @@ fun VersionHistoryCard(dayVersions: List<ScheduleVersion>, queue: String, dayKey
                 )
                 if (idx == 0 && all.size > 1) {
                     Spacer(Modifier.width(8.dp))
-                    StatusPillBadge(lang.tr("актуальный", "актуальний"), c.accent)
+                    StatusPillBadge(lang.tr("актуальный", "актуальний", "up to date"), c.accent)
                 }
                 Spacer(Modifier.weight(1f))
                 val outMinutes = slots.count { it == SlotState.OUT } * 30
                 Text(
-                    lang.tr("без света ", "без світла ") + strings.formatDuration(outMinutes),
+                    lang.tr("без света ", "без світла ", "without power: ") + strings.formatDuration(outMinutes),
                     color = c.textSecondary,
                     fontSize = 12.sp
                 )
@@ -86,12 +86,12 @@ fun VersionHistoryCard(dayVersions: List<ScheduleVersion>, queue: String, dayKey
             Column(Modifier.padding(start = 16.dp, top = 4.dp)) {
                 when {
                     older == null -> if (all.size > 1) ChangeText(
-                        lang.tr("Первый график на этот день", "Перший графік на цей день"), null
+                        lang.tr("Первый график на этот день", "Перший графік на цей день", "The first schedule for this day"), null
                     )
                     else -> {
                         val changes = describeScheduleChanges(older, slots, strings)
                         if (changes.isEmpty()) {
-                            ChangeText(lang.tr("Без изменений по вашей очереди", "Без змін для вашої черги"), null)
+                            ChangeText(lang.tr("Без изменений по вашей очереди", "Без змін для вашої черги", "No changes for your group"), null)
                         } else {
                             changes.forEach { ch ->
                                 ChangeText(
@@ -112,8 +112,8 @@ fun VersionHistoryCard(dayVersions: List<ScheduleVersion>, queue: String, dayKey
         if (all.size > VERSIONS_COLLAPSED) {
             Spacer(Modifier.height(10.dp))
             Text(
-                if (expanded) lang.tr("Свернуть", "Згорнути")
-                else lang.tr("Показать ещё ${all.size - VERSIONS_COLLAPSED}", "Показати ще ${all.size - VERSIONS_COLLAPSED}"),
+                if (expanded) lang.tr("Свернуть", "Згорнути", "Collapse")
+                else lang.tr("Показать ещё ${all.size - VERSIONS_COLLAPSED}", "Показати ще ${all.size - VERSIONS_COLLAPSED}", "Show ${all.size - VERSIONS_COLLAPSED} more"),
                 color = c.accent,
                 fontSize = 13.sp,
                 fontWeight = FontWeight.SemiBold,

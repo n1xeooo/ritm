@@ -76,11 +76,11 @@ object Tabs {
     fun place(tab: Int): Int = order.indexOf(tab).let { if (it < 0) order.size else it }
 
     fun title(tab: Int, lang: AppLanguage): String? = when (tab) {
-        MORE -> lang.tr("Все разделы", "Усі розділи")
-        SETTINGS -> lang.tr("Настройки", "Налаштування")
-        NEWS -> lang.tr("Новости Полтавы", "Новини Полтави")
-        PRICES -> lang.tr("Цены на продукты", "Ціни на продукти")
-        LIGHT -> lang.tr("Свет", "Світло")
+        MORE -> lang.tr("Все разделы", "Усі розділи", "All sections")
+        SETTINGS -> lang.tr("Настройки", "Налаштування", "Settings")
+        NEWS -> lang.tr("Новости Полтавы", "Новини Полтави", "Poltava news")
+        PRICES -> lang.tr("Цены на продукты", "Ціни на продукти", "Grocery prices")
+        LIGHT -> lang.tr("Свет", "Світло", "Power")
         else -> null
     }
 }
@@ -116,7 +116,7 @@ fun WeatherPill(weather: CityWeather?, alert: AlertState, onClick: () -> Unit) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val spoken = WeatherRepository.describe(weather.code, lang) + ", " + formatTemp(weather.tempC) + ". " +
-        if (alert.active) lang.tr("Тревога", "Тривога") else lang.tr("Тревоги нет", "Тривоги немає")
+        if (alert.active) lang.tr("Тревога", "Тривога", "Alert") else lang.tr("Тревоги нет", "Тривоги немає", "No alert")
     Row(
         Modifier.livePress(RoundedCornerShape(14.dp), onClick, rim = false).background(ritmTint(0.06f))
             .semantics(mergeDescendants = true) { contentDescription = spoken }.padding(horizontal = 11.dp, vertical = 8.dp),
@@ -150,12 +150,12 @@ fun WelcomeCard() {
     var step by rememberSaveable { mutableStateOf(0) }
     val season = Season.entries[(seasonIndex(now.monthValue) + step) % 4]
     val hello = when (now.hour) {
-        in 0..4 -> lang.tr("Доброй ночи,", "Доброї ночі,")
-        in 5..10 -> lang.tr("Доброе утро,", "Доброго ранку,")
-        in 11..17 -> lang.tr("Добрый день,", "Добрий день,")
-        else -> lang.tr("Добрый вечер,", "Добрий вечір,")
+        in 0..4 -> lang.tr("Доброй ночи,", "Доброї ночі,", "Good night,")
+        in 5..10 -> lang.tr("Доброе утро,", "Доброго ранку,", "Good morning,")
+        in 11..17 -> lang.tr("Добрый день,", "Добрий день,", "Good afternoon,")
+        else -> lang.tr("Добрый вечер,", "Добрий вечір,", "Good evening,")
     }
-    val locale = Locale.forLanguageTag(if (lang == AppLanguage.RU) "ru" else "uk")
+    val locale = lang.locale
     val date = now.format(DateTimeFormatter.ofPattern("EEEE, d MMMM", locale)).replaceFirstChar { it.titlecase(locale) }
     val shadow = TextStyle(fontFamily = FixelFamily, shadow = Shadow(Color.Black.copy(alpha = 0.5f), Offset(0f, 2f), 10f))
     Box(
@@ -169,11 +169,11 @@ fun WelcomeCard() {
             Text(date, color = Color.White.copy(alpha = 0.9f), fontSize = 12.sp, style = shadow)
             Text(buildAnnotatedString {
                 append("$hello ")
-                withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append(lang.tr("Полтава!", "Полтаво!")) }
+                withStyle(SpanStyle(color = Color(0xFF7DD3FC))) { append(lang.tr("Полтава!", "Полтаво!", "Poltava!")) }
             }, color = Color.White, fontSize = 24.sp, lineHeight = 28.sp, fontWeight = FontWeight.Bold, style = shadow)
         }
         Text(
-            "Фото: ${season.author}, ${season.license}", color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp, lineHeight = 11.sp, style = shadow,
+            lang.tr("Фото", "Фото", "Photo") + ": ${season.author}, ${season.license}", color = Color.White.copy(alpha = 0.85f), fontSize = 9.sp, lineHeight = 11.sp, style = shadow,
             modifier = Modifier.align(Alignment.BottomEnd).padding(end = 10.dp, bottom = 5.dp)
                 .livePress(RoundedCornerShape(8.dp), { openLink(context, "https://commons.wikimedia.org/?curid=${season.page}") }, rim = false).padding(4.dp)
         )
@@ -237,9 +237,9 @@ fun LightDial(slots: List<SlotState>, tomorrow: List<SlotState>?, updated: Strin
                     SteadyDigits(left, c.textPrimary, TextStyle(fontFamily = FixelFamily, fontSize = (if (left.length > 7) 27 else 31).sp, lineHeight = 36.sp, fontWeight = FontWeight.Bold))
                     Text(
                         when (a.nextState) {
-                            SlotState.OUT -> lang.tr("до отключения", "до вимкнення")
-                            SlotState.ON -> lang.tr("до включения", "до увімкнення")
-                            else -> lang.tr("до изменения", "до зміни")
+                            SlotState.OUT -> lang.tr("до отключения", "до вимкнення", "until power off")
+                            SlotState.ON -> lang.tr("до включения", "до увімкнення", "until power on")
+                            else -> lang.tr("до изменения", "до зміни", "until change")
                         }, color = c.textSecondary, fontSize = 13.sp
                     )
                 }
@@ -248,10 +248,10 @@ fun LightDial(slots: List<SlotState>, tomorrow: List<SlotState>?, updated: Strin
         Spacer(Modifier.height(6.dp))
         Text(strings.stateLabel(a.currentState), color = color(a.currentState), fontSize = 30.sp, lineHeight = 34.sp, fontWeight = FontWeight.ExtraBold)
         Text(until, color = c.textPrimary, fontSize = 16.sp)
-        Outs(lang.tr("Сегодня", "Сьогодні"), runs, a.hoursOut, currentSlotIndex(now))
+        Outs(lang.tr("Сегодня", "Сьогодні", "Today"), runs, a.hoursOut, currentSlotIndex(now))
         if (tomorrow != null) {
             val next = remember(tomorrow) { runsOf(tomorrow) }
-            Outs(lang.tr("Завтра", "Завтра"), next, tomorrow.count { it == SlotState.OUT } * 0.5f, -1)
+            Outs(lang.tr("Завтра", "Завтра", "Tomorrow"), next, tomorrow.count { it == SlotState.OUT } * 0.5f, -1)
         }
         if (updated.isNotBlank()) {
             Spacer(Modifier.height(10.dp))
@@ -268,7 +268,7 @@ private fun Outs(day: String, runs: List<OutageInterval>, hours: Float, nowSlot:
     val outs = runs.filter { it.state == SlotState.OUT }
     Spacer(Modifier.height(12.dp))
     Text(
-        if (outs.isEmpty()) "$day — " + lang.tr("свет весь день", "світло весь день") else "$day " + lang.tr("без света ", "без світла ") + compactHours(hours, lang),
+        if (outs.isEmpty()) "$day — " + lang.tr("свет весь день", "світло весь день", "power on all day") else "$day " + lang.tr("без света ", "без світла ", "without power: ") + compactHours(hours, lang),
         color = c.textSecondary, fontSize = 13.sp
     )
     if (outs.isEmpty()) return
@@ -312,11 +312,11 @@ fun HomePricesCard(rates: String?, onOpen: () -> Unit) {
         }
     }
     GlassCard(Modifier.fillMaxWidth()) {
-        CardHead(RitmIcon.CART, lang.tr("Где дешевле", "Де дешевше"), lang.tr("Все цены", "Усі ціни"), onOpen)
+        CardHead(RitmIcon.CART, lang.tr("Где дешевле", "Де дешевше", "Where it's cheaper"), lang.tr("Все цены", "Усі ціни", "All prices"), onOpen)
         Spacer(Modifier.height(8.dp))
         PriceCells(rows, saved.cells, waiting = live)
         Spacer(Modifier.height(4.dp))
-        Text(lang.tr("Самая низкая цена в гривнах за указанное количество.", "Найнижча ціна в гривнях за вказану кількість."), color = c.textSecondary, fontSize = 11.sp)
+        Text(lang.tr("Самая низкая цена в гривнах за указанное количество.", "Найнижча ціна в гривнях за вказану кількість.", "Lowest price in hryvnias for the amount shown."), color = c.textSecondary, fontSize = 11.sp)
         if (rates != null) {
             Spacer(Modifier.height(10.dp))
             RatesLine(rates)

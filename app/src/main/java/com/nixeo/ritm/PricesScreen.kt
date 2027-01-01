@@ -48,8 +48,8 @@ fun PricesScreen(rates: String?) {
     var basket by rememberSaveable { mutableStateOf(false) }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Chip(lang.tr("По товару", "За товаром"), !basket, { basket = false }, Modifier.weight(1f))
-            Chip(lang.tr("Мой набор", "Мій набір"), basket, { basket = true }, Modifier.weight(1f))
+            Chip(lang.tr("По товару", "За товаром", "By product"), !basket, { basket = false }, Modifier.weight(1f))
+            Chip(lang.tr("Мой набор", "Мій набір", "My basket"), basket, { basket = true }, Modifier.weight(1f))
         }
         if (basket) BasketView(rates) else ProductView(rates)
     }
@@ -79,7 +79,7 @@ private fun ProductView(rates: String?) {
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         if (rates != null) item(key = "rates") { RatesLine(rates) }
         item(key = "search") {
-            ServiceSearch(query, { query = it }, lang.tr("Поиск среди всех товаров", "Пошук серед усіх товарів"), lang.tr("Шоколад, шампунь, Jacobs", "Шоколад, шампунь, Jacobs"))
+            ServiceSearch(query, { query = it }, lang.tr("Поиск среди всех товаров", "Пошук серед усіх товарів", "Search all products"), lang.tr("Шоколад, шампунь, Jacobs", "Шоколад, шампунь, Jacobs", "Шоколад, шампунь, Jacobs"))
         }
         item(key = "chips") {
             if (query.isNotBlank() && guess.known) ChipScroll {
@@ -94,39 +94,39 @@ private fun ProductView(rates: String?) {
         item(key = "top") {
             GlassCard(Modifier.fillMaxWidth(), raised = true) {
                 if (kinds != null) {
-                    SectionHeader(RitmIcon.CART, lang.tr("Дешевле всего, грн за кг", "Найдешевше, грн за кг"))
+                    SectionHeader(RitmIcon.CART, lang.tr("Дешевле всего, грн за кг", "Найдешевше, грн за кг", "Cheapest, UAH per kg"))
                     Spacer(Modifier.height(8.dp))
                     PriceTable(kinds.map { it to g })
                 } else {
-                    SectionHeader(RitmIcon.CART, lang.tr("Выгоднее всего", "Найвигідніше"))
+                    SectionHeader(RitmIcon.CART, lang.tr("Выгоднее всего", "Найвигідніше", "Best deal"))
                     BestRows(g)
                 }
             }
         }
         if (g.failed.isNotEmpty() && !g.busy) item(key = "failed") {
-            ServiceState(lang.tr("Не ответили: ", "Не відповіли: ") + g.failed.joinToString { it.title }, onRetry = { Prices.retry(g); attempt++ })
+            ServiceState(lang.tr("Не ответили: ", "Не відповіли: ", "Not responding: ") + g.failed.joinToString { it.title }, onRetry = { Prices.retry(g); attempt++ })
         }
         if (twins.isNotEmpty()) item(key = "twins") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.SEARCH, lang.tr("Одинаковый товар в разных магазинах", "Однаковий товар у різних магазинах"))
+                SectionHeader(RitmIcon.SEARCH, lang.tr("Одинаковый товар в разных магазинах", "Однаковий товар у різних магазинах", "Same product in different stores"))
                 (if (allTwins) twins else twins.take(6)).forEach { TwinRow(it) }
                 if (!allTwins && twins.size > 6) {
                     Spacer(Modifier.height(12.dp))
-                    Chip(lang.tr("Показать все (${twins.size})", "Показати всі (${twins.size})"), false, { allTwins = true }, Modifier.fillMaxWidth())
+                    Chip(lang.tr("Показать все (${twins.size})", "Показати всі (${twins.size})", "Show all (${twins.size})"), false, { allTwins = true }, Modifier.fillMaxWidth())
                 }
             }
         }
         // Список ниже бывает на сотни товаров — пояснение держим над ним.
         item(key = "note") { PricesNote() }
         item(key = "shops") {
-            Text(lang.tr("Все предложения", "Усі пропозиції") + if (offers.isEmpty()) "" else " · ${offers.size}", color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
+            Text(lang.tr("Все предложения", "Усі пропозиції", "All offers") + if (offers.isEmpty()) "" else " · ${offers.size}", color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 8.dp))
             ChipScroll {
-                Chip(lang.tr("Все магазины", "Усі магазини"), shop == null, { shop = null })
+                Chip(lang.tr("Все магазины", "Усі магазини", "All stores"), shop == null, { shop = null })
                 Shop.entries.forEach { s -> Chip(s.title, shop == s, { shop = s }) }
             }
         }
         if (offers.isEmpty()) item(key = "none") {
-            ServiceState(if (g.busy) lang.tr("Собираю цены…", "Збираю ціни…") else lang.tr("Ничего не нашлось. Попробуйте название короче или другой магазин.", "Нічого не знайдено. Спробуйте коротшу назву або інший магазин."))
+            ServiceState(if (g.busy) lang.tr("Собираю цены…", "Збираю ціни…", "Collecting prices…") else lang.tr("Ничего не нашлось. Попробуйте название короче или другой магазин.", "Нічого не знайдено. Спробуйте коротшу назву або інший магазин.", "Nothing found. Try a shorter name or another store."))
         } else items(offers, key = { it.shop.name + it.url }) { OfferRow(it) }
     }
 }
@@ -136,7 +136,7 @@ internal fun PricesNote() {
     val lang = LocalRitmStrings.current.lang
     ServiceNote(lang.tr(
         "Цены из онлайн-каталогов, обновляются раз в час: «Сільпо» — самая низкая цена среди четырёх магазинов Полтавы, METRO — Полтава, АТБ — магазины Полтавы. На полке цена может отличаться. Сравниваем самый дешёвый товар каждого вида, а не одинаковое качество.",
-        "Ціни з онлайн-каталогів, оновлюються раз на годину: «Сільпо» — найнижча ціна серед чотирьох магазинів Полтави, METRO — Полтава, АТБ — магазини Полтави. На полиці ціна може відрізнятися. Порівнюємо найдешевший товар кожного виду, а не однакову якість."
+        "Ціни з онлайн-каталогів, оновлюються раз на годину: «Сільпо» — найнижча ціна серед чотирьох магазинів Полтави, METRO — Полтава, АТБ — магазини Полтави. На полиці ціна може відрізнятися. Порівнюємо найдешевший товар кожного виду, а не однакову якість.", "Prices from online catalogues, updated hourly: Silpo is the lowest price among four Poltava stores, METRO is Poltava, ATB is the Poltava stores. Shelf prices may differ. We compare the cheapest product of each kind, not equal quality."
     ))
 }
 
@@ -167,16 +167,16 @@ private fun BestRows(g: PriceGroup) {
             Column(Modifier.weight(1f)) {
                 Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Text(shop.title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                    if (min != null && per == min) StatusPillBadge(lang.tr("выгоднее всего", "найвигідніше"), c.ok)
+                    if (min != null && per == min) StatusPillBadge(lang.tr("выгоднее всего", "найвигідніше", "best deal"), c.ok)
                 }
                 Text(
                     when {
                         p != null -> fullTitle(p)
-                        g.waiting(shop) -> lang.tr("Собираю цены…", "Збираю ціни…")
-                        shop in g.failed -> lang.tr("Магазин сейчас не отвечает", "Магазин зараз не відповідає")
-                        g.shops[shop].orEmpty().any { it.available } -> lang.tr("Есть в списке ниже, но в другой фасовке", "Є у списку нижче, але в іншому фасуванні")
-                        g.shops[shop].orEmpty().isNotEmpty() -> lang.tr("Сейчас нет в наличии", "Зараз немає в наявності")
-                        else -> lang.tr("Такого товара нет", "Такого товару немає")
+                        g.waiting(shop) -> lang.tr("Собираю цены…", "Збираю ціни…", "Collecting prices…")
+                        shop in g.failed -> lang.tr("Магазин сейчас не отвечает", "Магазин зараз не відповідає", "The store isn't responding right now")
+                        g.shops[shop].orEmpty().any { it.available } -> lang.tr("Есть в списке ниже, но в другой фасовке", "Є у списку нижче, але в іншому фасуванні", "Listed below, but in a different pack size")
+                        g.shops[shop].orEmpty().isNotEmpty() -> lang.tr("Сейчас нет в наличии", "Зараз немає в наявності", "Out of stock right now")
+                        else -> lang.tr("Такого товара нет", "Такого товару немає", "No such product")
                     },
                     color = c.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis
                 )
@@ -184,8 +184,8 @@ private fun BestRows(g: PriceGroup) {
             if (p != null) {
                 Spacer(Modifier.width(8.dp))
                 Column(horizontalAlignment = Alignment.End) {
-                    Text("${money(p.price)} грн", color = if (per == min) c.ok else c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
-                    (if (p.kilo) "за кг" else perUnit(p))?.let { Text(it, color = c.textSecondary, fontSize = 11.sp) }
+                    Text(lang.units("${money(p.price)} грн"), color = if (per == min) c.ok else c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold)
+                    (if (p.kilo) "за кг" else perUnit(p))?.let { Text(lang.units(it), color = c.textSecondary, fontSize = 11.sp) }
                 }
             }
         }
@@ -225,12 +225,12 @@ private fun PriceTable(
     rows.forEach { (row, g) ->
         val values = Shop.entries.map { s -> g?.let { Prices.best(it, s, row)?.per?.times(row.count) } }
         val low = if (g == null || g.busy || values.count { it != null } < 2) -1 else values.indexOf(values.filterNotNull().min())
-        line(lang.tr(row.ru, row.uk), row.text, values.mapIndexed { i, v -> v?.let(::money) ?: if (g == null || g.waiting(Shop.entries[i])) "…" else "—" }, low, false)
+        line(lang.tr(row.ru, row.uk), lang.units(row.text), values.mapIndexed { i, v -> v?.let { lang.units(money(it)) } ?: if (g == null || g.waiting(Shop.entries[i])) "…" else "—" }, low, false)
     }
     cells?.forEachIndexed { i, (row, values) ->
         if (i > 0) Spacer(Modifier.fillMaxWidth().height(1.dp).background(ritmTint(0.08f)))
         val low = if (values.count { it != null } < 2) -1 else values.indexOf(values.filterNotNull().min())
-        line(lang.tr(row.ru, row.uk), row.text, values.map { v -> v?.let(::money) ?: if (waiting) "…" else "—" }, low, false)
+        line(lang.tr(row.ru, row.uk), lang.units(row.text), values.map { v -> v?.let { lang.units(money(it)) } ?: if (waiting) "…" else "—" }, low, false)
     }
 }
 
@@ -245,7 +245,7 @@ private fun TwinRow(same: List<Product>) {
             Text(same[0].title, color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Spacer(Modifier.height(6.dp))
             ChipScroll {
-                same.forEachIndexed { i, p -> Chip("${p.shop.title} ${money(p.price)}", i == 0 && same[1].price > p.price, { openLink(context, p.url) }) }
+                same.forEachIndexed { i, p -> Chip("${p.shop.title} ${LocalRitmStrings.current.lang.units(money(p.price))}", i == 0 && same[1].price > p.price, { openLink(context, p.url) }) }
             }
         }
     }
@@ -266,15 +266,15 @@ private fun OfferRow(p: Product) {
         Column(Modifier.weight(1f)) {
             Text(fullTitle(p), color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             Text(
-                p.shop.title + (if (p.available) "" else lang.tr(" · нет в наличии", " · немає в наявності")) + (perUnit(p)?.let { " · $it" } ?: ""),
+                p.shop.title + (if (p.available) "" else lang.tr(" · нет в наличии", " · немає в наявності", " · out of stock")) + (perUnit(p)?.let { " · ${lang.units(it)}" } ?: ""),
                 color = c.textSecondary, fontSize = 12.sp
             )
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text("${money(p.price)} грн", color = if (p.available) c.textPrimary else c.textSecondary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
-            if (p.kilo) Text("за кг", color = c.textSecondary, fontSize = 11.sp)
-            if (p.old != null && p.old > p.price) Text(money(p.old), color = c.textSecondary, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
+            Text(lang.units("${money(p.price)} грн"), color = if (p.available) c.textPrimary else c.textSecondary, fontSize = 16.sp, fontWeight = FontWeight.Bold)
+            if (p.kilo) Text(lang.units("за кг"), color = c.textSecondary, fontSize = 11.sp)
+            if (p.old != null && p.old > p.price) Text(lang.units(money(p.old)), color = c.textSecondary, fontSize = 12.sp, textDecoration = TextDecoration.LineThrough)
         }
     }
 }

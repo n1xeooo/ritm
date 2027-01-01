@@ -60,25 +60,25 @@ enum class CityService(val icon: RitmIcon) {
     WEATHER(RitmIcon.MOON), VENUES(RitmIcon.CUP), HELP(RitmIcon.HELP);
 
     fun title(lang: AppLanguage): String = when (this) {
-        PRICES -> lang.tr("Цены", "Ціни")
-        EVENTS -> lang.tr("Афиша", "Афіша")
-        NEWS -> lang.tr("Новости", "Новини")
-        DIRECTORY -> lang.tr("Справочник", "Довідник")
-        STATS -> lang.tr("Статистика света", "Статистика світла")
-        WEATHER -> lang.tr("Погода в Полтаве", "Погода в Полтаві")
-        VENUES -> lang.tr("Куда пойти", "Куди піти")
-        HELP -> lang.tr("Помощь", "Допомога")
+        PRICES -> lang.tr("Цены", "Ціни", "Prices")
+        EVENTS -> lang.tr("Афиша", "Афіша", "Events")
+        NEWS -> lang.tr("Новости", "Новини", "News")
+        DIRECTORY -> lang.tr("Справочник", "Довідник", "Directory")
+        STATS -> lang.tr("Статистика света", "Статистика світла", "Power statistics")
+        WEATHER -> lang.tr("Погода в Полтаве", "Погода в Полтаві", "Weather in Poltava")
+        VENUES -> lang.tr("Куда пойти", "Куди піти", "Where to go")
+        HELP -> lang.tr("Помощь", "Допомога", "Help")
     }
 
     fun about(lang: AppLanguage): String = when (this) {
-        PRICES -> lang.tr("Где дешевле: «Сільпо», АТБ, METRO", "Де дешевше: «Сільпо», АТБ, METRO")
-        EVENTS -> lang.tr("Кино, концерты, театр, детям", "Кіно, концерти, театр, дітям")
-        NEWS -> lang.tr("Четыре издания, рубрики, поиск", "Чотири видання, рубрики, пошук")
-        DIRECTORY -> lang.tr("Телефоны служб, аптеки, больницы", "Телефони служб, аптеки, лікарні")
-        STATS -> lang.tr("Часы без света за 7–30 дней", "Години без світла за 7–30 днів")
-        WEATHER -> lang.tr("По часам и на 10 дней", "Погодинно й на 10 днів")
-        VENUES -> lang.tr("Кафе, рестораны, досуг", "Кафе, ресторани, дозвілля")
-        HELP -> lang.tr("Вопросы и ответы", "Питання та відповіді")
+        PRICES -> lang.tr("Где дешевле: «Сільпо», АТБ, METRO", "Де дешевше: «Сільпо», АТБ, METRO", "Where it's cheaper: Silpo, ATB, METRO")
+        EVENTS -> lang.tr("Кино, концерты, театр, детям", "Кіно, концерти, театр, дітям", "Cinema, concerts, theatre, for kids")
+        NEWS -> lang.tr("Четыре издания, рубрики, поиск", "Чотири видання, рубрики, пошук", "Four outlets, topics, search")
+        DIRECTORY -> lang.tr("Телефоны служб, аптеки, больницы", "Телефони служб, аптеки, лікарні", "Service numbers, pharmacies, hospitals")
+        STATS -> lang.tr("Часы без света за 7–30 дней", "Години без світла за 7–30 днів", "Hours without power over 7–30 days")
+        WEATHER -> lang.tr("По часам и на 10 дней", "Погодинно й на 10 днів", "By hour and for 10 days")
+        VENUES -> lang.tr("Кафе, рестораны, досуг", "Кафе, ресторани, дозвілля", "Cafés, restaurants, leisure")
+        HELP -> lang.tr("Вопросы и ответы", "Питання та відповіді", "Questions and answers")
     }
 }
 
@@ -88,10 +88,10 @@ fun ServicesCard(onOpen: (CityService) -> Unit, onGames: () -> Unit, onSettings:
     val lang = LocalRitmStrings.current.lang
     GlassCard(Modifier.fillMaxWidth()) {
         listOf(CityService.EVENTS, CityService.VENUES, CityService.DIRECTORY).forEach { s -> ServiceRow(s) { onOpen(s) } }
-        ServiceLine(RitmIcon.GAMEPAD, lang.tr("Игры", "Ігри"), lang.tr("Скоротать время без света", "Скоротати час без світла"), onGames)
+        ServiceLine(RitmIcon.GAMEPAD, lang.tr("Игры", "Ігри", "Games"), lang.tr("Скоротать время без света", "Скоротати час без світла", "Pass the time without power"), onGames)
         ServiceRow(CityService.HELP) { onOpen(CityService.HELP) }
-        ServiceLine(RitmIcon.SLIDERS, lang.tr("Настройки", "Налаштування"), lang.tr("Очередь, уведомления, вид", "Черга, сповіщення, вигляд"), onSettings)
-        ServiceLine(RitmIcon.STAR, lang.tr("О приложении", "Про застосунок"), lang.tr("Версия и источники данных", "Версія та джерела даних"), onAbout)
+        ServiceLine(RitmIcon.SLIDERS, lang.tr("Настройки", "Налаштування", "Settings"), lang.tr("Очередь, уведомления, вид", "Черга, сповіщення, вигляд", "Group, notifications, look"), onSettings)
+        ServiceLine(RitmIcon.STAR, lang.tr("О приложении", "Про застосунок", "About"), lang.tr("Версия и источники данных", "Версія та джерела даних", "Version and data sources"), onAbout)
     }
 }
 
@@ -147,7 +147,7 @@ fun ServiceSearch(value: String, onChange: (String) -> Unit, label: String, plac
         trailingIcon = if (value.isEmpty()) null else {
             {
                 Box(Modifier.livePress(RoundedCornerShape(50), { onChange("") }, rim = false).padding(horizontal = 12.dp, vertical = 8.dp)) {
-                    Text(lang.tr("Сброс", "Скинути"), color = c.accent, fontSize = 13.sp)
+                    Text(lang.tr("Сброс", "Скинути", "Reset"), color = c.accent, fontSize = 13.sp)
                 }
             }
         },
@@ -198,7 +198,7 @@ fun ServiceState(text: String, onRetry: (() -> Unit)? = null) {
         Text(text, color = c.textSecondary, fontSize = 14.sp)
         if (onRetry != null) {
             Spacer(Modifier.height(10.dp))
-            Chip(lang.tr("Повторить", "Повторити"), true, onRetry)
+            Chip(lang.tr("Повторить", "Повторити", "Retry"), true, onRetry)
         }
     }
 }

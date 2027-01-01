@@ -84,18 +84,18 @@ enum class MiniGame { CONNECT, CATCH, REACTION }
 enum class Difficulty { EASY, NORMAL, HARD }
 
 private fun Difficulty.label(lang: AppLanguage) = when (this) {
-    Difficulty.EASY -> lang.tr("Легко", "Легко")
-    Difficulty.NORMAL -> lang.tr("Нормально", "Нормально")
-    Difficulty.HARD -> lang.tr("Сложно", "Складно")
+    Difficulty.EASY -> lang.tr("Легко", "Легко", "Easy")
+    Difficulty.NORMAL -> lang.tr("Нормально", "Нормально", "Medium")
+    Difficulty.HARD -> lang.tr("Сложно", "Складно", "Hard")
 }
 
 private fun Difficulty.key() = name.lowercase()
 
 fun MiniGame?.title(lang: AppLanguage): String = when (this) {
-    MiniGame.CONNECT -> lang.tr("Подключи", "Під'єднай")
-    MiniGame.CATCH -> lang.tr("Поймай свет", "Злови світло")
-    MiniGame.REACTION -> lang.tr("Реакция", "Реакція")
-    null -> lang.tr("Игры", "Ігри")
+    MiniGame.CONNECT -> lang.tr("Подключи", "Під'єднай", "Connect")
+    MiniGame.CATCH -> lang.tr("Поймай свет", "Злови світло", "Catch the light")
+    MiniGame.REACTION -> lang.tr("Реакция", "Реакція", "Reaction")
+    null -> lang.tr("Игры", "Ігри", "Games")
 }
 
 private val ConnectTint = Color(0xFFF59E0B)
@@ -120,27 +120,27 @@ fun GamesScreen(game: MiniGame?, onOpen: (MiniGame?) -> Unit) {
             verticalArrangement = Arrangement.spacedBy(12.dp)
         ) {
             Text(
-                lang.tr("Чтобы скоротать время без света. Работают без интернета.", "Щоб скоротати час без світла. Працюють без інтернету."),
+                lang.tr("Чтобы скоротать время без света. Работают без интернета.", "Щоб скоротати час без світла. Працюють без інтернету.", "To pass the time without power. They work offline."),
                 color = c.textSecondary, fontSize = 14.sp, modifier = Modifier.padding(horizontal = 6.dp)
             )
             val dc = records.difficulty(MiniGame.CONNECT)
             GameRow(
                 MiniGame.CONNECT, ConnectTint,
-                lang.tr("Поверните провода, чтобы свет дошёл до всех домов", "Поверніть дроти, щоб світло дійшло до всіх будинків"),
-                dc.label(lang) + " · " + lang.tr("уровней: ", "рівнів: ") + connectSolved(records, dc)
+                lang.tr("Поверните провода, чтобы свет дошёл до всех домов", "Поверніть дроти, щоб світло дійшло до всіх будинків", "Turn the wires so the power reaches every house"),
+                dc.label(lang) + " · " + lang.tr("уровней: ", "рівнів: ", "levels: ") + connectSolved(records, dc)
             ) { onOpen(MiniGame.CONNECT) }
             val dl = records.difficulty(MiniGame.CATCH)
             GameRow(
                 MiniGame.CATCH, CatchTint,
-                lang.tr("Жмите на лампочки, пока не погасли", "Тисніть на лампочки, поки не згасли"),
-                dl.label(lang) + " · " + lang.tr("рекорд: ", "рекорд: ") + records.get("catch_best_${dl.key()}", 0)
+                lang.tr("Жмите на лампочки, пока не погасли", "Тисніть на лампочки, поки не згасли", "Tap the bulbs before they go out"),
+                dl.label(lang) + " · " + lang.tr("рекорд: ", "рекорд: ", "record: ") + records.get("catch_best_${dl.key()}", 0)
             ) { onOpen(MiniGame.CATCH) }
             val dr = records.difficulty(MiniGame.REACTION)
             GameRow(
                 MiniGame.REACTION, ReactionTint,
-                lang.tr("Жмите, как только загорится зелёный", "Тисніть, щойно засвітиться зелене"),
+                lang.tr("Жмите, как только загорится зелёный", "Тисніть, щойно засвітиться зелене", "Tap as soon as it turns green"),
                 dr.label(lang) + " · " + records.get("reaction_best_${dr.key()}", 0).let {
-                    if (it > 0) lang.tr("рекорд: $it мс", "рекорд: $it мс") else lang.tr("рекорда ещё нет", "рекорду ще немає")
+                    if (it > 0) lang.tr("рекорд: $it мс", "рекорд: $it мс", "record: $it ms") else lang.tr("рекорда ещё нет", "рекорду ще немає", "no record yet")
                 }
             ) { onOpen(MiniGame.REACTION) }
         }
@@ -313,18 +313,18 @@ private fun ReactionGame(records: GameRecords) {
     }
     val roundNo = (results.size + 1).coerceAtMost(rules.rounds)
     val (big, small) = when (state) {
-        ReactState.IDLE -> lang.tr("Нажмите, чтобы начать", "Натисніть, щоб почати") to
-            (if (rules.rounds == 1) lang.tr("Когда лампа станет зелёной — жмите", "Коли лампа стане зеленою — тисніть")
-            else lang.tr("${rules.rounds} раунда, считается среднее время", "${rules.rounds} раунди, рахується середній час") +
-                (if (rules.decoys) lang.tr(". Жёлтое — обман, не жмите!", ". Жовте — обман, не тисніть!") else ""))
-        ReactState.WAIT -> lang.tr("Света нет…", "Світла немає…") to lang.tr("Раунд $roundNo из ${rules.rounds}", "Раунд $roundNo з ${rules.rounds}")
-        ReactState.DECOY -> lang.tr("Не то!", "Не те!") to lang.tr("Ждите зелёного", "Чекайте зеленого")
-        ReactState.GO -> lang.tr("Жмите!", "Тисніть!") to ""
-        ReactState.ROUND_DONE -> "${results.last()} мс" to lang.tr("Нажмите — следующий раунд", "Натисніть — наступний раунд")
-        ReactState.RESULT -> "$average мс" to (
-            (if (average == best) lang.tr("Новый рекорд! ", "Новий рекорд! ") else lang.tr("Рекорд: $best мс. ", "Рекорд: $best мс. ")) +
-                lang.tr("Нажмите, чтобы ещё раз", "Натисніть, щоб ще раз"))
-        ReactState.EARLY -> lang.tr("Рано!", "Зарано!") to lang.tr("Нажмите и попробуйте этот раунд снова", "Натисніть і спробуйте цей раунд знову")
+        ReactState.IDLE -> lang.tr("Нажмите, чтобы начать", "Натисніть, щоб почати", "Tap to start") to
+            (if (rules.rounds == 1) lang.tr("Когда лампа станет зелёной — жмите", "Коли лампа стане зеленою — тисніть", "Tap when the lamp turns green")
+            else lang.tr("${rules.rounds} раунда, считается среднее время", "${rules.rounds} раунди, рахується середній час", "${rules.rounds} rounds, the average time counts") +
+                (if (rules.decoys) lang.tr(". Жёлтое — обман, не жмите!", ". Жовте — обман, не тисніть!", ". Yellow is a trick, don't tap!") else ""))
+        ReactState.WAIT -> lang.tr("Света нет…", "Світла немає…", "The power is off…") to lang.tr("Раунд $roundNo из ${rules.rounds}", "Раунд $roundNo з ${rules.rounds}", "Round $roundNo of ${rules.rounds}")
+        ReactState.DECOY -> lang.tr("Не то!", "Не те!", "Wrong one!") to lang.tr("Ждите зелёного", "Чекайте зеленого", "Wait for green")
+        ReactState.GO -> lang.tr("Жмите!", "Тисніть!", "Tap!") to ""
+        ReactState.ROUND_DONE -> lang.units("${results.last()} мс") to lang.tr("Нажмите — следующий раунд", "Натисніть — наступний раунд", "Tap for the next round")
+        ReactState.RESULT -> lang.units("$average мс") to (
+            (if (average == best) lang.tr("Новый рекорд! ", "Новий рекорд! ", "New record! ") else lang.tr("Рекорд: $best мс. ", "Рекорд: $best мс. ", "Record: $best ms. ")) +
+                lang.tr("Нажмите, чтобы ещё раз", "Натисніть, щоб ще раз", "Tap to play again"))
+        ReactState.EARLY -> lang.tr("Рано!", "Зарано!", "Too early!") to lang.tr("Нажмите и попробуйте этот раунд снова", "Натисніть і спробуйте цей раунд знову", "Tap to try this round again")
     }
 
     val pulse = rememberInfiniteTransition(label = "lamp").animateFloat(
@@ -336,9 +336,9 @@ private fun ReactionGame(records: GameRecords) {
             difficulty = it; records.setDifficulty(MiniGame.REACTION, it); results.clear(); state = ReactState.IDLE
         }
         StatRow(
-            lang.tr("Раунд", "Раунд") to "${results.size}/${rules.rounds}",
-            lang.tr("Последний", "Останній") to (results.lastOrNull()?.let { "$it мс" } ?: "—"),
-            lang.tr("Рекорд", "Рекорд") to (if (best > 0) "$best мс" else "—"),
+            lang.tr("Раунд", "Раунд", "Round") to "${results.size}/${rules.rounds}",
+            lang.tr("Последний", "Останній", "Last") to (results.lastOrNull()?.let { lang.units("$it мс") } ?: "—"),
+            lang.tr("Рекорд", "Рекорд", "Record") to (if (best > 0) lang.units("$best мс") else "—"),
             tint = ReactionTint
         )
         Box(
@@ -464,9 +464,9 @@ private fun CatchLightGame(records: GameRecords) {
             difficulty = it; records.setDifficulty(MiniGame.CATCH, it); over = false; score = 0; lives = it.catchRules().lives
         }
         StatRow(
-            lang.tr("Поймано", "Спіймано") to "$score",
-            lang.tr("Жизни", "Життя") to (if (lives > 0) "♥".repeat(lives) else "—"),
-            lang.tr("Рекорд", "Рекорд") to "$best",
+            lang.tr("Поймано", "Спіймано", "Caught") to "$score",
+            lang.tr("Жизни", "Життя", "Lives") to (if (lives > 0) "♥".repeat(lives) else "—"),
+            lang.tr("Рекорд", "Рекорд", "Record") to "$best",
             tint = CatchTint
         )
         Box(
@@ -517,19 +517,19 @@ private fun CatchLightGame(records: GameRecords) {
             if (!running) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(28.dp)) {
                     Text(
-                        if (over) lang.tr("Свет погас!", "Світло згасло!") else lang.tr("Поймай свет", "Злови світло"),
+                        if (over) lang.tr("Свет погас!", "Світло згасло!", "The light went out!") else lang.tr("Поймай свет", "Злови світло", "Catch the light"),
                         color = Color.White, fontSize = 30.sp, fontWeight = FontWeight.Bold
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        if (over) (if (score.toLong() == best && score > 0) lang.tr("Новый рекорд: $score!", "Новий рекорд: $score!")
-                        else lang.tr("Поймано: $score · рекорд: $best", "Спіймано: $score · рекорд: $best"))
-                        else lang.tr("Жмите на лампочки, пока они не погасли.", "Тисніть на лампочки, поки вони не згасли.") +
-                            (if (rules.brokenChance > 0) lang.tr(" Перегоревшие (серые) не трогайте!", " Перегорілих (сірих) не чіпайте!") else ""),
+                        if (over) (if (score.toLong() == best && score > 0) lang.tr("Новый рекорд: $score!", "Новий рекорд: $score!", "New record: $score!")
+                        else lang.tr("Поймано: $score · рекорд: $best", "Спіймано: $score · рекорд: $best", "Caught: $score · record: $best"))
+                        else lang.tr("Жмите на лампочки, пока они не погасли.", "Тисніть на лампочки, поки вони не згасли.", "Tap the bulbs before they go out.") +
+                            (if (rules.brokenChance > 0) lang.tr(" Перегоревшие (серые) не трогайте!", " Перегорілих (сірих) не чіпайте!", " Don't touch the burnt-out (grey) ones!") else ""),
                         color = Color.White.copy(alpha = 0.8f), fontSize = 15.sp, textAlign = TextAlign.Center
                     )
                     Spacer(Modifier.height(20.dp))
-                    BigButton(if (over) lang.tr("Ещё раз", "Ще раз") else lang.tr("Начать", "Почати")) {
+                    BigButton(if (over) lang.tr("Ещё раз", "Ще раз", "Again") else lang.tr("Начать", "Почати", "Start")) {
                         score = 0; lives = rules.lives; over = false; bulbs.clear(); pops.clear(); game++; running = true
                     }
                 }
@@ -664,9 +664,9 @@ private fun ConnectGame(records: GameRecords) {
             difficulty = it; records.setDifficulty(MiniGame.CONNECT, it)
         }
         StatRow(
-            lang.tr("Уровень", "Рівень") to "${solved + 1}",
-            lang.tr("Дома", "Будинки") to "$litHouses/${level.houses.size}",
-            lang.tr("Ходы", "Ходи") to "$moves",
+            lang.tr("Уровень", "Рівень", "Level") to "${solved + 1}",
+            lang.tr("Дома", "Будинки", "Houses") to "$litHouses/${level.houses.size}",
+            lang.tr("Ходы", "Ходи", "Moves") to "$moves",
             tint = ConnectTint
         )
         Box(
@@ -729,25 +729,25 @@ private fun ConnectGame(records: GameRecords) {
                     horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text("★".repeat(starsEarned) + "☆".repeat(3 - starsEarned), color = Color(0xFFFFC94D), fontSize = 40.sp)
-                    Text(lang.tr("Свет есть во всех домах!", "Світло є в усіх будинках!"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                    Text(lang.tr("Свет есть во всех домах!", "Світло є в усіх будинках!", "Every house has power!"), color = Color.White, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                     Spacer(Modifier.height(4.dp))
-                    Text(lang.tr("Ходов: $moves · минимум: ${level.minMoves}", "Ходів: $moves · мінімум: ${level.minMoves}"),
+                    Text(lang.tr("Ходов: $moves · минимум: ${level.minMoves}", "Ходів: $moves · мінімум: ${level.minMoves}", "Moves: $moves · minimum: ${level.minMoves}"),
                         color = Color.White.copy(alpha = 0.75f), fontSize = 14.sp)
                 }
             }
         }
         if (won) {
-            BigButton(lang.tr("Следующий уровень", "Наступний рівень")) {
+            BigButton(lang.tr("Следующий уровень", "Наступний рівень", "Next level")) {
                 solved += 1
                 records.set("connect_levels_${difficulty.key()}", solved)
             }
         } else {
             Text(
-                lang.tr("Нажмите на клетку, чтобы повернуть провод. Свет должен дойти до всех домов.", "Натисніть на клітинку, щоб повернути дріт. Світло має дійти до всіх будинків."),
+                lang.tr("Нажмите на клетку, чтобы повернуть провод. Свет должен дойти до всех домов.", "Натисніть на клітинку, щоб повернути дріт. Світло має дійти до всіх будинків.", "Tap a cell to turn the wire. The power must reach every house."),
                 color = c.textSecondary, fontSize = 14.sp, textAlign = TextAlign.Center, modifier = Modifier.fillMaxWidth()
             )
             LiveOutlinedButton(onClick = { regen++ }, modifier = Modifier.align(Alignment.CenterHorizontally)) {
-                Text(lang.tr("Другая схема", "Інша схема"), color = c.accent, fontSize = 15.sp)
+                Text(lang.tr("Другая схема", "Інша схема", "New layout"), color = c.accent, fontSize = 15.sp)
             }
         }
     }

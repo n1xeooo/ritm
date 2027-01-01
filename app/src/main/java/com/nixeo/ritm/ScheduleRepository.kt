@@ -101,7 +101,7 @@ object ScheduleRepository {
             notifyEmergency(context, queue, realCurrent, merged, today, storage, strings)
         }
 
-        val sourceNote = lastSource?.let { " · $it" }.orEmpty()
+        val sourceNote = lastSource?.let { " · " + strings.lang.tr(it, it) }.orEmpty()
         return when {
             load.refreshError != null -> SyncResult(
                 merged,
@@ -358,7 +358,7 @@ internal fun friendlySyncError(e: Throwable?, lang: AppLanguage, saved: Boolean 
     return when (e) {
         is java.net.UnknownHostException, is java.net.ConnectException, is java.net.NoRouteToHostException ->
             // После чистой установки сохранённого графика ещё нет — не обещаем его.
-            if (!saved) lang.tr("Нет интернета. График появится, как только будет связь.", "Немає інтернету. Графік з'явиться, щойно буде зв'язок.")
+            if (!saved) lang.tr("Нет интернета. График появится, как только будет связь.", "Немає інтернету. Графік з'явиться, щойно буде зв'язок.", "No internet. The schedule will appear once you're online.")
             else t("Нет интернета. Показываю сохранённый график.", "Немає інтернету. Показую збережений графік.", "No internet. Showing the saved schedule.", "Kein Internet. Gespeicherter Plan wird angezeigt.", "インターネットに接続されていません。保存済みのスケジュールを表示しています。", "لا يوجد إنترنت. يُعرض الجدول المحفوظ.", "אין אינטרנט. מוצג הלו״ז השמור.")
         is java.net.SocketTimeoutException ->
             t("Сервер графиков не отвечает. Попробуем позже.", "Сервер графіків не відповідає. Спробуємо пізніше.", "The schedule server isn't responding. We'll try again later.", "Der Planserver antwortet nicht. Wir versuchen es später erneut.", "スケジュールサーバーが応答しません。後で再試行します。", "خادم الجداول لا يستجيب. سنحاول لاحقًا.", "שרת הלוחות לא מגיב. ננסה שוב מאוחר יותר.")

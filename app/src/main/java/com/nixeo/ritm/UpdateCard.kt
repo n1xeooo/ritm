@@ -70,19 +70,19 @@ fun UpdateCard(
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    lang.tr("Доступна версия ${UpdateChecker.display(update.versionName)}", "Доступна версія ${UpdateChecker.display(update.versionName)}"),
+                    lang.tr("Доступна версия ${UpdateChecker.display(update.versionName)}", "Доступна версія ${UpdateChecker.display(update.versionName)}", "Version ${UpdateChecker.display(update.versionName)} is available"),
                     color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold
                 )
                 Text(
-                    lang.tr("Сейчас установлена ${UpdateChecker.installedDisplay}", "Зараз встановлено ${UpdateChecker.installedDisplay}") +
-                        if (update.apkSize > 0) " · ${megabytes(update.apkSize)} " + lang.tr("МБ", "МБ") else "",
+                    lang.tr("Сейчас установлена ${UpdateChecker.installedDisplay}", "Зараз встановлено ${UpdateChecker.installedDisplay}", "Installed: ${UpdateChecker.installedDisplay}") +
+                        if (update.apkSize > 0) " · ${lang.units(megabytes(update.apkSize))} " + lang.tr("МБ", "МБ", "MB") else "",
                     color = c.textSecondary, fontSize = 12.sp
                 )
             }
             if (state.progress == null) {
                 Box(
                     Modifier.size(40.dp).livePress(CircleShape, onDismiss, rim = false)
-                        .semantics { contentDescription = lang.tr("Позже", "Пізніше") },
+                        .semantics { contentDescription = lang.tr("Позже", "Пізніше", "Later") },
                     contentAlignment = Alignment.Center
                 ) { Text("✕", color = c.textSecondary, fontSize = 14.sp) }
             }
@@ -102,7 +102,7 @@ fun UpdateCard(
                 )
                 if (overflows || expanded) {
                     Text(
-                        if (expanded) lang.tr("Свернуть", "Згорнути") else lang.tr("Показать всё", "Показати все"),
+                        if (expanded) lang.tr("Свернуть", "Згорнути", "Collapse") else lang.tr("Показать всё", "Показати все", "Show all"),
                         color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.padding(top = 4.dp).livePress(RoundedCornerShape(8.dp), { expanded = !expanded }, rim = false)
                             .padding(vertical = 4.dp)
@@ -130,12 +130,12 @@ fun UpdateCard(
                 Spacer(Modifier.height(6.dp))
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Text(
-                        lang.tr("Загрузка", "Завантаження") +
+                        lang.tr("Загрузка", "Завантаження", "Loading") +
                             if (progress >= 0f) " ${(progress * 100).toInt()}%" else "…",
                         color = c.textSecondary, fontSize = 12.sp, modifier = Modifier.weight(1f)
                     )
                     Text(
-                        lang.tr("Отменить", "Скасувати"),
+                        lang.tr("Отменить", "Скасувати", "Cancel"),
                         color = c.accent, fontSize = 13.sp, fontWeight = FontWeight.SemiBold,
                         modifier = Modifier.livePress(RoundedCornerShape(8.dp), onCancel, rim = false)
                             .padding(horizontal = 6.dp, vertical = 4.dp)
@@ -153,9 +153,9 @@ fun UpdateCard(
                     horizontalArrangement = Arrangement.Center
                 ) {
                     Text(
-                        if (state.ready) lang.tr("Установить", "Встановити")
-                        else if (state.error != null) lang.tr("Повторить", "Повторити")
-                        else lang.tr("Обновить", "Оновити"),
+                        if (state.ready) lang.tr("Установить", "Встановити", "Install")
+                        else if (state.error != null) lang.tr("Повторить", "Повторити", "Retry")
+                        else lang.tr("Обновить", "Оновити", "Update"),
                         color = c.onAccent, fontSize = 14.sp, fontWeight = FontWeight.Bold
                     )
                 }

@@ -76,7 +76,7 @@ object AlertsWatch {
     private fun stale(now: Long) = okMs.let { it == null || now - it >= STALE_MS }
 
     private fun unknown(storage: RitmStorage, lang: AppLanguage): AlertState? =
-        if (storage.lastAlertActive) null else AlertState.NONE.copy(text = lang.tr("нет данных", "немає даних"))
+        if (storage.lastAlertActive) null else AlertState.NONE.copy(text = lang.tr("нет данных", "немає даних", "no data"))
 
     private suspend fun fetch(lang: AppLanguage): AlertState? = withContext(Dispatchers.IO) {
         fun ask(url: String): AlertState? {

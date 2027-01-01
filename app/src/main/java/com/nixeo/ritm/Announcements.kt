@@ -54,18 +54,18 @@ object Announcements {
 
         val strings = stringsFor(storage.language)
         val l = strings.lang
-        val title = "📢 Ритм"
+        val title = "📢 " + l.tr("Ритм", "Ритм", "Rytm")
         if (fresh.size > 3) {
             // Много сразу — одно уведомление, по нажатию открывается канал.
             RitmNotifications.showAnnouncement(
                 context, NOTIFICATION_BASE, title,
-                l.tr("${fresh.size} новых объявлений", "${fresh.size} нових оголошень") + "\n" + fresh.last().text.ifBlank { "" },
+                l.tr("${fresh.size} новых объявлений", "${fresh.size} нових оголошень", "New announcements: ${fresh.size}") + "\n" + fresh.last().text.ifBlank { "" },
                 null, strings
             )
         } else fresh.forEach { p ->
             RitmNotifications.showAnnouncement(
                 context, NOTIFICATION_BASE + (p.id % 1000).toInt(), title,
-                p.text.ifBlank { l.tr("Новое объявление", "Нове оголошення") }, null, strings
+                p.text.ifBlank { l.tr("Новое объявление", "Нове оголошення", "New announcement") }, null, strings
             )
         }
     } }

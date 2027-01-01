@@ -24,18 +24,18 @@ object MorningSummary {
         val place = placeLabel?.takeIf { it.isNotBlank() } ?: "${strings.mid(strings.queueTitle)} $queue"
         if (outages.isEmpty()) {
             return ScheduleChangeNotice(
-                l.tr("Сегодня отключений больше нет", "Сьогодні вимкнень більше немає") + " · $place",
-                l.tr("По графику свет будет до конца дня.", "За графіком світло буде до кінця дня.")
+                l.tr("Сегодня отключений больше нет", "Сьогодні вимкнень більше немає", "No more outages today") + " · $place",
+                l.tr("По графику свет будет до конца дня.", "За графіком світло буде до кінця дня.", "The schedule shows power on until the end of the day.")
             )
         }
         // Если отключение уже идёт — считаем только оставшуюся часть.
         val minutes = outages.sumOf { (it.endSlot - maxOf(it.startSlot, fromSlot)) * 30 }
         val n = outages.size
         val title = l.tr("Сегодня отключений: $n, ${strings.formatDuration(minutes)} без света",
-            "Сьогодні вимкнень: $n, ${strings.formatDuration(minutes)} без світла") + " · $place"
+            "Сьогодні вимкнень: $n, ${strings.formatDuration(minutes)} без світла", "Outages today: $n, ${strings.formatDuration(minutes)} without power") + " · $place"
         val first = outages.first()
-        val lead = if (first.startSlot <= fromSlot) l.tr("Сейчас света нет. ", "Зараз світла немає. ")
-        else l.tr("Ближайшее в ${first.startText}. ", "Найближче о ${first.startText}. ")
+        val lead = if (first.startSlot <= fromSlot) l.tr("Сейчас света нет. ", "Зараз світла немає. ", "The power is off now. ")
+        else l.tr("Ближайшее в ${first.startText}. ", "Найближче о ${first.startText}. ", "Next one at ${first.startText}. ")
         val list = outages.take(4).joinToString(", ") { timeRange(it.startText, it.endText) } +
             if (outages.size > 4) ", …" else ""
         return ScheduleChangeNotice(title, lead + list)

@@ -9,22 +9,22 @@ enum class OrderArea(val prefKey: String, val defaults: List<String>) {
 
     fun label(id: String, lang: AppLanguage): String = when (this) {
         HOME -> when (id) {
-            "hero" -> lang.tr("Свет сейчас и таймер", "Світло зараз і таймер")
-            "city_now" -> lang.tr("Полтава сейчас", "Полтава зараз")
-            "welcome" -> lang.tr("Приветствие и фото", "Вітання й фото")
-            "prices" -> lang.tr("Где дешевле", "Де дешевше")
-            else -> lang.tr("Важные телефоны", "Важливі телефони")
+            "hero" -> lang.tr("Свет сейчас и таймер", "Світло зараз і таймер", "Power now and timer")
+            "city_now" -> lang.tr("Полтава сейчас", "Полтава зараз", "Poltava now")
+            "welcome" -> lang.tr("Приветствие и фото", "Вітання й фото", "Greeting and photo")
+            "prices" -> lang.tr("Где дешевле", "Де дешевше", "Where it's cheaper")
+            else -> lang.tr("Важные телефоны", "Важливі телефони", "Important phone numbers")
         }
         CITY -> when (id) {
-            "alert" -> lang.tr("Тревога и укрытия", "Тривога й укриття")
-            "services" -> lang.tr("Все разделы", "Усі розділи")
+            "alert" -> lang.tr("Тревога и укрытия", "Тривога й укриття", "Alert and shelters")
+            "services" -> lang.tr("Все разделы", "Усі розділи", "All sections")
             else -> id
         }
         NOW -> when (id) {
-            "weather" -> lang.tr("Погода", "Погода")
-            "air" -> lang.tr("Воздух", "Повітря")
-            "alert" -> lang.tr("Тревога", "Тривога")
-            else -> lang.tr("Транспорт", "Транспорт")
+            "weather" -> lang.tr("Погода", "Погода", "Weather")
+            "air" -> lang.tr("Воздух", "Повітря", "Air")
+            "alert" -> lang.tr("Тревога", "Тривога", "Alert")
+            else -> lang.tr("Транспорт", "Транспорт", "Transport")
         }
     }
 }

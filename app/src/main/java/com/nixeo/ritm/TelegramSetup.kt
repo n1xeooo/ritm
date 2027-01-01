@@ -74,7 +74,7 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
         verticalArrangement = Arrangement.spacedBy(10.dp)
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Text(lang.tr("Уведомления в Telegram", "Сповіщення в Telegram"), color = c.textPrimary, fontSize = 22.sp,
+            Text(lang.tr("Уведомления в Telegram", "Сповіщення в Telegram", "Telegram notifications"), color = c.textPrimary, fontSize = 22.sp,
                 fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
             CircleCloseButton(onClick = onClose)
         }
@@ -82,18 +82,18 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
             Text(
                 lang.tr(
                     "«Ритм» будет присылать напоминания, изменения графика и тревоги ещё и в Telegram — себе или в семейную группу, чтобы видели все. Нужен свой бот: это бесплатно и займёт пару минут.",
-                    "«Ритм» надсилатиме нагадування, зміни графіка й тривоги ще й у Telegram — собі або в сімейну групу, щоб бачили всі. Потрібен свій бот: це безкоштовно й займе пару хвилин."
+                    "«Ритм» надсилатиме нагадування, зміни графіка й тривоги ще й у Telegram — собі або в сімейну групу, щоб бачили всі. Потрібен свій бот: це безкоштовно й займе пару хвилин.", "Rytm will also send reminders, schedule changes and alerts to Telegram: to you or to a family group so everyone sees them. You need your own bot: it's free and takes a couple of minutes."
                 ),
                 color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp
             )
 
             GlassCard(Modifier.fillMaxWidth()) {
-                Step(1, lang.tr("Создайте бота", "Створіть бота"),
+                Step(1, lang.tr("Создайте бота", "Створіть бота", "Create a bot"),
                     lang.tr("В @BotFather отправьте /newbot, придумайте имя — и скопируйте токен из ответа.",
-                        "У @BotFather надішліть /newbot, придумайте ім'я — і скопіюйте токен із відповіді."))
-                LinkText(lang.tr("Открыть @BotFather ↗", "Відкрити @BotFather ↗")) { open("https://t.me/BotFather") }
+                        "У @BotFather надішліть /newbot, придумайте ім'я — і скопіюйте токен із відповіді.", "Send /newbot to @BotFather, choose a name and copy the token from the reply."))
+                LinkText(lang.tr("Открыть @BotFather ↗", "Відкрити @BotFather ↗", "Open @BotFather ↗")) { open("https://t.me/BotFather") }
                 Spacer(Modifier.height(12.dp))
-                Step(2, lang.tr("Вставьте токен", "Вставте токен"), lang.tr("Вида 123456789:AAE…", "Вигляду 123456789:AAE…"))
+                Step(2, lang.tr("Вставьте токен", "Вставте токен", "Paste the token"), lang.tr("Вида 123456789:AAE…", "Вигляду 123456789:AAE…", "Looks like 123456789:AAE…"))
                 Spacer(Modifier.height(6.dp))
                 OutlinedTextField(
                     value = token,
@@ -109,12 +109,12 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
                     )
                 )
                 Spacer(Modifier.height(12.dp))
-                Step(3, lang.tr("Напишите боту", "Напишіть боту"),
+                Step(3, lang.tr("Напишите боту", "Напишіть боту", "Message the bot"),
                     lang.tr("Откройте своего бота и нажмите «Start» — или добавьте его в семейную группу и напишите там что-нибудь. Затем:",
-                        "Відкрийте свого бота й натисніть «Start» — або додайте його в сімейну групу й напишіть там будь-що. Потім:"))
+                        "Відкрийте свого бота й натисніть «Start» — або додайте його в сімейну групу й напишіть там будь-що. Потім:", "Open your bot and tap “Start”, or add it to a family group and write anything there. Then:"))
                 Spacer(Modifier.height(6.dp))
                 ActionButton(
-                    if (busy) lang.tr("Ищем…", "Шукаємо…") else lang.tr("Найти чат", "Знайти чат"),
+                    if (busy) lang.tr("Ищем…", "Шукаємо…", "Searching…") else lang.tr("Найти чат", "Знайти чат", "Find chat"),
                     enabled = !busy && TelegramRelay.looksLikeToken(token)
                 ) {
                     busy = true; message = null
@@ -123,37 +123,37 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
                         busy = false
                         r.onSuccess { found ->
                             chat = found
-                            message = if (found == null) lang.tr("Боту ещё никто не писал — напишите ему и нажмите снова.", "Боту ще ніхто не писав — напишіть йому й натисніть знову.") to true
-                            else lang.tr("Найден чат: ${found.second}", "Знайдено чат: ${found.second}") to false
+                            message = if (found == null) lang.tr("Боту ещё никто не писал — напишите ему и нажмите снова.", "Боту ще ніхто не писав — напишіть йому й натисніть знову.", "Nobody has written to the bot yet: send it a message and tap again.") to true
+                            else lang.tr("Найден чат: ${found.second}", "Знайдено чат: ${found.second}", "Chat found: ${found.second}") to false
                         }.onFailure {
-                            val why = if (it.message.orEmpty().contains("Unauthorized", true)) lang.tr("неверный токен — скопируйте его из @BotFather ещё раз", "неправильний токен — скопіюйте його з @BotFather ще раз")
+                            val why = if (it.message.orEmpty().contains("Unauthorized", true)) lang.tr("неверный токен — скопируйте его из @BotFather ещё раз", "неправильний токен — скопіюйте його з @BotFather ще раз", "wrong token, copy it from @BotFather again")
                                 else it.message.orEmpty()
-                            message = lang.tr("Не получилось: ", "Не вийшло: ") + why to true
+                            message = lang.tr("Не получилось: ", "Не вийшло: ", "Failed: ") + why to true
                         }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Step(4, lang.tr("Проверьте и включите", "Перевірте й увімкніть"), chat?.let { lang.tr("Чат: ${it.second}", "Чат: ${it.second}") }
-                    ?: lang.tr("Сначала найдите чат", "Спершу знайдіть чат"))
+                Step(4, lang.tr("Проверьте и включите", "Перевірте й увімкніть", "Check and turn on"), chat?.let { lang.tr("Чат: ${it.second}", "Чат: ${it.second}", "Chat: ${it.second}") }
+                    ?: lang.tr("Сначала найдите чат", "Спершу знайдіть чат", "Find the chat first"))
                 Spacer(Modifier.height(6.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     Box(Modifier.weight(1f)) {
-                        ActionButton(lang.tr("Отправить тест", "Надіслати тест"), enabled = chat != null && !busy, secondary = true) {
+                        ActionButton(lang.tr("Отправить тест", "Надіслати тест", "Send a test"), enabled = chat != null && !busy, secondary = true) {
                             val cfg = TelegramRelay.Config(token, chat!!.first, chat!!.second)
                             busy = true
                             scope.launch {
-                                val r = TelegramRelay.sendNow(cfg, lang.tr("✅ «Ритм» подключён: сюда будут приходить уведомления о свете.", "✅ «Ритм» підключено: сюди надходитимуть сповіщення про світло."))
+                                val r = TelegramRelay.sendNow(cfg, lang.tr("✅ «Ритм» подключён: сюда будут приходить уведомления о свете.", "✅ «Ритм» підключено: сюди надходитимуть сповіщення про світло.", "✅ Rytm is connected: power notifications will arrive here."))
                                 busy = false
-                                message = if (r.isSuccess) lang.tr("Отправлено — проверьте Telegram", "Надіслано — перевірте Telegram") to false
-                                else lang.tr("Не отправилось: ", "Не надіслалося: ") + (r.exceptionOrNull()?.message ?: "") to true
+                                message = if (r.isSuccess) lang.tr("Отправлено — проверьте Telegram", "Надіслано — перевірте Telegram", "Sent, check Telegram") to false
+                                else lang.tr("Не отправилось: ", "Не надіслалося: ", "Not sent: ") + (r.exceptionOrNull()?.message ?: "") to true
                             }
                         }
                     }
                     Box(Modifier.weight(1f)) {
-                        ActionButton(if (enabled) lang.tr("Сохранить", "Зберегти") else lang.tr("Включить", "Увімкнути"), enabled = chat != null) {
+                        ActionButton(if (enabled) lang.tr("Сохранить", "Зберегти", "Save") else lang.tr("Включить", "Увімкнути", "Turn on"), enabled = chat != null) {
                             TelegramRelay.save(storage, TelegramRelay.Config(token, chat!!.first, chat!!.second), enabled = true)
                             enabled = true
-                            message = lang.tr("Включено: уведомления будут дублироваться в «${chat!!.second}»", "Увімкнено: сповіщення дублюватимуться в «${chat!!.second}»") to false
+                            message = lang.tr("Включено: уведомления будут дублироваться в «${chat!!.second}»", "Увімкнено: сповіщення дублюватимуться в «${chat!!.second}»", "On: notifications will also go to “${chat!!.second}”") to false
                         }
                     }
                 }
@@ -164,16 +164,16 @@ fun TelegramSetupOverlay(onClose: () -> Unit) {
             }
 
             if (enabled) {
-                LinkText(lang.tr("Отключить Telegram и удалить токен", "Вимкнути Telegram і видалити токен")) {
+                LinkText(lang.tr("Отключить Telegram и удалить токен", "Вимкнути Telegram і видалити токен", "Turn off Telegram and delete the token")) {
                     TelegramRelay.save(storage, null, enabled = false)
                     enabled = false; token = ""; chat = null
-                    message = lang.tr("Отключено", "Вимкнено") to false
+                    message = lang.tr("Отключено", "Вимкнено", "Off") to false
                 }
             }
             Text(
                 lang.tr(
                     "Токен хранится только на этом телефоне. Сообщения отправляет телефон, поэтому если он выключен — в Telegram ничего не придёт.",
-                    "Токен зберігається лише на цьому телефоні. Повідомлення надсилає телефон, тож якщо він вимкнений — у Telegram нічого не прийде."
+                    "Токен зберігається лише на цьому телефоні. Повідомлення надсилає телефон, тож якщо він вимкнений — у Telegram нічого не прийде.", "The token is stored only on this phone. The phone sends the messages, so if it's off, nothing will reach Telegram."
                 ),
                 color = c.textSecondary, fontSize = 12.sp, lineHeight = 17.sp, modifier = Modifier.padding(horizontal = 4.dp)
             )

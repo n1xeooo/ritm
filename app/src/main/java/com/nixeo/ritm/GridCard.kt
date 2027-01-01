@@ -49,16 +49,16 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
     val posts = remember(allPosts) { GridStatus.recentOnly(allPosts) }
     val level = GridStatus.level(posts)
     val (levelText, levelColor) = when (level) {
-        GridLevel.OK -> lang.tr("Без отключений", "Без відключень") to c.ok
-        GridLevel.SCHEDULES -> lang.tr("Действуют графики отключений", "Діють графіки відключень") to c.warning
-        GridLevel.ATTACK -> lang.tr("Атаки на энергосистему", "Атаки на енергосистему") to c.danger
-        GridLevel.EMERGENCY -> lang.tr("Аварийные отключения", "Аварійні відключення") to c.danger
-        GridLevel.UNKNOWN -> lang.tr("Сегодня без особых сообщений", "Сьогодні без особливих повідомлень") to c.textSecondary
+        GridLevel.OK -> lang.tr("Без отключений", "Без відключень", "No outages") to c.ok
+        GridLevel.SCHEDULES -> lang.tr("Действуют графики отключений", "Діють графіки відключень", "Outage schedules are in effect") to c.warning
+        GridLevel.ATTACK -> lang.tr("Атаки на энергосистему", "Атаки на енергосистему", "Attacks on the power system") to c.danger
+        GridLevel.EMERGENCY -> lang.tr("Аварийные отключения", "Аварійні відключення", "Emergency outages") to c.danger
+        GridLevel.UNKNOWN -> lang.tr("Сегодня без особых сообщений", "Сьогодні без особливих повідомлень", "No special messages today") to c.textSecondary
     }
 
     GlassCard(Modifier.fillMaxWidth().animateContentSize()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            SectionHeader(RitmIcon.BULB, lang.tr("Укренерго · Полтавщина", "Укренерго · Полтавщина"))
+            SectionHeader(RitmIcon.BULB, lang.tr("Укренерго · Полтавщина", "Укренерго · Полтавщина", "Ukrenergo · Poltava region"))
             Spacer(Modifier.weight(1f))
             if (loading && posts.isEmpty()) Text("…", color = c.textSecondary, fontSize = 12.sp)
             if (posts.isNotEmpty()) {
@@ -71,9 +71,9 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
                     verticalAlignment = Alignment.CenterVertically
                 ) {
                     Text(
-                        if (expanded) lang.tr("Свернуть", "Згорнути")
-                        else if (posts.size > 1) lang.tr("Все (${posts.size})", "Усі (${posts.size})")
-                        else lang.tr("Развернуть", "Розгорнути"),
+                        if (expanded) lang.tr("Свернуть", "Згорнути", "Collapse")
+                        else if (posts.size > 1) lang.tr("Все (${posts.size})", "Усі (${posts.size})", "All (${posts.size})")
+                        else lang.tr("Развернуть", "Розгорнути", "Expand"),
                         color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, maxLines = 1
                     )
                     RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(16.dp).rotate(rotation))
@@ -84,9 +84,9 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
         if (posts.isEmpty()) {
             Text(
                 when {
-                    loading -> lang.tr("Загружаем сообщения…", "Завантажуємо повідомлення…")
-                    checked -> lang.tr("Свежих сообщений о Полтавщине нет.", "Свіжих повідомлень про Полтавщину немає.")
-                    else -> lang.tr("Не удалось загрузить — нет связи.", "Не вдалося завантажити — немає зв'язку.")
+                    loading -> lang.tr("Загружаем сообщения…", "Завантажуємо повідомлення…", "Loading messages…")
+                    checked -> lang.tr("Свежих сообщений о Полтавщине нет.", "Свіжих повідомлень про Полтавщину немає.", "No recent messages about the Poltava region.")
+                    else -> lang.tr("Не удалось загрузить — нет связи.", "Не вдалося завантажити — немає зв'язку.", "Couldn't load: no connection.")
                 },
                 color = c.textSecondary, fontSize = 13.sp
             )
@@ -100,7 +100,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
         if (posts.take(3).any { GridStatus.mentionsPoltava(it.text) }) {
             Spacer(Modifier.height(4.dp))
             Text(
-                lang.tr("⚠ Полтавщина упоминается прямо", "⚠ Полтавщину згадано прямо"),
+                lang.tr("⚠ Полтавщина упоминается прямо", "⚠ Полтавщину згадано прямо", "⚠ The Poltava region is mentioned directly"),
                 color = c.warning, fontSize = 12.sp, fontWeight = FontWeight.SemiBold
             )
         }
@@ -117,7 +117,7 @@ fun GridCard(allPosts: List<GridPost>, loading: Boolean, lang: AppLanguage, chec
         Row(verticalAlignment = Alignment.CenterVertically) {
             Spacer(Modifier.weight(1f))
             Text(
-                lang.tr("Канал Укренерго ↗", "Канал Укренерго ↗"),
+                lang.tr("Канал Укренерго ↗", "Канал Укренерго ↗", "Ukrenergo channel ↗"),
                 color = c.textSecondary, fontSize = 12.sp,
                 modifier = Modifier.livePress(RoundedCornerShape(8.dp), {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(GridStatus.CHANNEL_URL))) }
@@ -152,9 +152,9 @@ private fun timeAgo(atMs: Long, lang: AppLanguage): String {
     if (atMs <= 0) return ""
     val min = ((System.currentTimeMillis() - atMs) / 60_000L).coerceAtLeast(0)
     return when {
-        min < 1 -> lang.tr("только что", "щойно")
-        min < 60 -> lang.tr("$min мин назад", "$min хв тому")
-        min < 24 * 60 -> lang.tr("${min / 60} ч назад", "${min / 60} год тому")
+        min < 1 -> lang.tr("только что", "щойно", "just now")
+        min < 60 -> lang.tr("$min мин назад", "$min хв тому", "$min min ago")
+        min < 24 * 60 -> lang.tr("${min / 60} ч назад", "${min / 60} год тому", "${min / 60} h ago")
         else -> java.time.Instant.ofEpochMilli(atMs).atZone(KYIV_ZONE).let { "%02d.%02d %02d:%02d".format(it.dayOfMonth, it.monthValue, it.hour, it.minute) }
     }
 }

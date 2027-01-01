@@ -135,7 +135,7 @@ data class RitmStrings(
     }
 
     /** Короткая строка на языке интерфейса — то же, что lang.tr(...). */
-    fun tr(ru: String, uk: String): String = lang.tr(ru, uk)
+    fun tr(ru: String, uk: String, en: String): String = lang.tr(ru, uk, en)
 
     fun tr(ru: String, uk: String, en: String, de: String, ja: String, ar: String, he: String): String =
         lang.tr(ru, uk, en, de, ja, ar, he)
@@ -502,7 +502,7 @@ fun enStrings() = RitmStrings(
     settingsManualSyncTitle = "Refresh schedule",
     settingsManualSyncSubtitle = "Download fresh data now",
     settingsDemoMode = "Demo mode",
-    settingsDemoModeDesc = "Show a sample schedule without an API key",
+    settingsDemoModeDesc = "Show a sample schedule instead of the real one",
     settingsClearCache = "Clear cache",
     settingsReplayOnboarding = "Show setup again",
     displayModes = listOf("All", "Power off", "Power on"),

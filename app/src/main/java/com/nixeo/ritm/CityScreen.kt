@@ -189,7 +189,7 @@ private fun AlertCard(
         Spacer(Modifier.height(8.dp))
         when {
             !state.configured -> Text(
-                if (state.text.isNotEmpty()) lang.tr("Нет данных о тревоге. Следите за сиренами.", "Немає даних про тривогу. Зважайте на сирени.")
+                if (state.text.isNotEmpty()) lang.tr("Нет данных о тревоге. Следите за сиренами.", "Немає даних про тривогу. Зважайте на сирени.", "No alert data. Listen for sirens.")
                 else lang.tr("Проверяю статус…", "Перевіряю статус…", "Checking status…", "Status wird geprüft…", "状況を確認中…", "جارٍ التحقق من الحالة…", "בודק מצב…"),
                 color = c.textSecondary,
                 fontSize = 16.sp,
@@ -335,7 +335,7 @@ private fun CinemaCard(
             }
             if (movies.size > FEW_FILMS) {
                 Spacer(Modifier.height(12.dp))
-                Chip(if (all) lang.tr("Свернуть", "Згорнути") else lang.tr("Показать все фильмы (${movies.size})", "Показати всі фільми (${movies.size})"), true, { all = !all }, Modifier.fillMaxWidth())
+                Chip(if (all) lang.tr("Свернуть", "Згорнути", "Collapse") else lang.tr("Показать все фильмы (${movies.size})", "Показати всі фільми (${movies.size})", "Show all films (${movies.size})"), true, { all = !all }, Modifier.fillMaxWidth())
             }
         }
 
@@ -403,12 +403,12 @@ private fun ShelterStrip(
         RitmIconView(RitmIcon.HOUSE, c.textSecondary, Modifier.size(16.dp))
         Spacer(Modifier.width(8.dp))
         Text(
-            lang.tr("Укрытий: $count", "Укриттів: $count") +
-                if (points > 0) lang.tr(" · пунктов несокрушимости: $points", " · пунктів незламності: $points") else "",
+            lang.tr("Укрытий: $count", "Укриттів: $count", "Shelters: $count") +
+                if (points > 0) lang.tr(" · пунктов несокрушимости: $points", " · пунктів незламності: $points", " · Invincibility Points: $points") else "",
             color = c.textSecondary, fontSize = 13.sp, modifier = Modifier.weight(1f)
         )
     }
     Spacer(Modifier.height(8.dp))
     // Одна кнопка: на карте есть «Де я? Найближчі укриття».
-    Chip(lang.tr("Укрытия на карте", "Укриття на мапі"), !alertActive, onMap, Modifier.fillMaxWidth())
+    Chip(lang.tr("Укрытия на карте", "Укриття на мапі", "Shelters on the map"), !alertActive, onMap, Modifier.fillMaxWidth())
 }

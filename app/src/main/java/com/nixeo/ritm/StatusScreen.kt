@@ -636,21 +636,21 @@ private fun HomeSensorRow(state: SensorState?) {
         else -> c.danger
     }
     val text = when {
-        state == null -> lang.tr("Дома по датчику: проверяем…", "Вдома за датчиком: перевіряємо…")
-        stale -> lang.tr("Датчик дома не на связи с ${hm(state.lastSeenMs)}", "Датчик удома не на зв'язку з ${hm(state.lastSeenMs)}")
-        state.powerOn -> lang.tr("Дома по датчику: свет есть · с ${hm(state.sinceMs)}", "Вдома за датчиком: світло є · з ${hm(state.sinceMs)}")
-        else -> lang.tr("Дома по датчику: света нет · с ${hm(state.sinceMs)}", "Вдома за датчиком: світла немає · з ${hm(state.sinceMs)}")
+        state == null -> lang.tr("Дома по датчику: проверяем…", "Вдома за датчиком: перевіряємо…", "Home sensor: checking…")
+        stale -> lang.tr("Датчик дома не на связи с ${hm(state.lastSeenMs)}", "Датчик удома не на зв'язку з ${hm(state.lastSeenMs)}", "Home sensor offline since ${hm(state.lastSeenMs)}")
+        state.powerOn -> lang.tr("Дома по датчику: свет есть · с ${hm(state.sinceMs)}", "Вдома за датчиком: світло є · з ${hm(state.sinceMs)}", "Home sensor: power on · since ${hm(state.sinceMs)}")
+        else -> lang.tr("Дома по датчику: света нет · с ${hm(state.sinceMs)}", "Вдома за датчиком: світла немає · з ${hm(state.sinceMs)}", "Home sensor: no power · since ${hm(state.sinceMs)}")
     }
     // Вторая строка: заряд датчика (⚡ — заряжается, 🔋 — от батареи) и когда он последний раз был на связи.
     val detail = state?.let { s ->
         val battery = s.battery?.let { b -> (if (s.powerOn && !stale) "⚡ " else "🔋 ") + "$b%" }
         val seen = if (stale) {
-            s.battery?.let { lang.tr("последний заряд", "останній заряд") }
+            s.battery?.let { lang.tr("последний заряд", "останній заряд", "last charge") }
         } else {
-            lang.tr("на связи в ${hm(s.lastSeenMs)}", "на зв'язку о ${hm(s.lastSeenMs)}")
+            lang.tr("на связи в ${hm(s.lastSeenMs)}", "на зв'язку о ${hm(s.lastSeenMs)}", "seen at ${hm(s.lastSeenMs)}")
         }
         when {
-            s.batteryLow && !stale -> "$battery — " + lang.tr("датчик скоро разрядится", "датчик скоро розрядиться")
+            s.batteryLow && !stale -> "$battery — " + lang.tr("датчик скоро разрядится", "датчик скоро розрядиться", "sensor battery is low")
             stale -> listOfNotNull(seen, s.battery?.let { "$it%" }).joinToString(" ")
             else -> listOfNotNull(battery, seen).joinToString(" · ")
         }

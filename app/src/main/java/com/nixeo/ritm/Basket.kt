@@ -203,9 +203,9 @@ internal fun BasketView(rates: String?) {
         if (rates != null) item(key = "rates") { RatesLine(rates) }
         item(key = "add") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.SEARCH, lang.tr("Добавить товар", "Додати товар"))
+                SectionHeader(RitmIcon.SEARCH, lang.tr("Добавить товар", "Додати товар", "Add product"))
                 Spacer(Modifier.height(6.dp))
-                ServiceSearch(query, { query = it }, lang.tr("Найти конкретный товар", "Знайти конкретний товар"), lang.tr("Йогурт Чудо, Jacobs, Fairy", "Йогурт Чудо, Jacobs, Fairy"))
+                ServiceSearch(query, { query = it }, lang.tr("Найти конкретный товар", "Знайти конкретний товар", "Find a specific product"), lang.tr("Йогурт Чудо, Jacobs, Fairy", "Йогурт Чудо, Jacobs, Fairy", "Йогурт Чудо, Jacobs, Fairy"))
                 val g = found
                 if (query.isNotBlank()) {
                     Spacer(Modifier.height(10.dp))
@@ -215,9 +215,9 @@ internal fun BasketView(rates: String?) {
                     }
                     val offers = remember(g) { derivedStateOf { g?.let { x -> Prices.offers(x, null).filter { it.available } }.orEmpty() } }.value
                     when {
-                        word.isEmpty() -> ServiceNote(lang.tr("Введите хотя бы три буквы.", "Введіть щонайменше три літери."))
+                        word.isEmpty() -> ServiceNote(lang.tr("Введите хотя бы три буквы.", "Введіть щонайменше три літери.", "Enter at least three letters."))
                         offers.isEmpty() -> ServiceNote(
-                            if (g == null || g.busy) lang.tr("Ищу в магазинах…", "Шукаю в магазинах…") else lang.tr("Ничего не нашлось. Попробуйте название короче.", "Нічого не знайдено. Спробуйте коротшу назву."),
+                            if (g == null || g.busy) lang.tr("Ищу в магазинах…", "Шукаю в магазинах…", "Searching the stores…") else lang.tr("Ничего не нашлось. Попробуйте название короче.", "Нічого не знайдено. Спробуйте коротшу назву.", "Nothing found. Try a shorter name."),
                             Modifier.padding(top = 8.dp)
                         )
                         else -> {
@@ -230,12 +230,12 @@ internal fun BasketView(rates: String?) {
                                     focus.clearFocus()
                                 }
                             }
-                            if (offers.size > shown) Chip(lang.tr("Показать ещё (${offers.size - shown})", "Показати ще (${offers.size - shown})"), true, { shown += 12 }, Modifier.fillMaxWidth())
+                            if (offers.size > shown) Chip(lang.tr("Показать ещё (${offers.size - shown})", "Показати ще (${offers.size - shown})", "Show more (${offers.size - shown})"), true, { shown += 12 }, Modifier.fillMaxWidth())
                         }
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                Text(lang.tr("Или добавьте привычное:", "Або додайте звичне:"), color = c.textSecondary, fontSize = 13.sp)
+                Text(lang.tr("Или добавьте привычное:", "Або додайте звичне:", "Or add the usual:"), color = c.textSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(8.dp))
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     Prices.basket.forEach { b ->
@@ -246,7 +246,7 @@ internal fun BasketView(rates: String?) {
             }
         }
         if (list.isEmpty()) item(key = "empty") {
-            ServiceState(lang.tr("Список пуст. Найдите товар или выберите из привычных.", "Список порожній. Знайдіть товар або оберіть зі звичних."))
+            ServiceState(lang.tr("Список пуст. Найдите товар или выберите из привычных.", "Список порожній. Знайдіть товар або оберіть зі звичних.", "The list is empty. Find a product or pick one of the usual."))
         } else item(key = "total") { TotalCard(total, rows.size) }
 
         items(rows, key = { it.item.id }) { r ->
@@ -260,10 +260,10 @@ internal fun BasketView(rates: String?) {
         }
         val failed = groups.values.distinct().filter { it.failed.isNotEmpty() && !it.busy }
         if (failed.isNotEmpty()) item(key = "failed") {
-            ServiceState(lang.tr("Часть цен не загрузилась.", "Частина цін не завантажилася."), onRetry = { failed.forEach(Prices::retry); attempt++ })
+            ServiceState(lang.tr("Часть цен не загрузилась.", "Частина цін не завантажилася.", "Some prices didn't load."), onRetry = { failed.forEach(Prices::retry); attempt++ })
         }
         if (list.isNotEmpty()) item(key = "clear") {
-            Chip(lang.tr("Очистить список", "Очистити список"), false, { save(emptyList()); swap = null }, Modifier.fillMaxWidth())
+            Chip(lang.tr("Очистить список", "Очистити список", "Clear list"), false, { save(emptyList()); swap = null }, Modifier.fillMaxWidth())
         }
         item(key = "note") { PricesNote() }
     }
@@ -277,17 +277,17 @@ private fun TotalCard(t: BasketTotal, count: Int) {
     GlassCard(Modifier.fillMaxWidth(), raised = true) {
         Text(
             when {
-                t.waiting > 0 -> lang.tr("Собираю цены…", "Збираю ціни…")
-                t.winner >= 0 -> lang.tr("Дешевле всего: ", "Найдешевше: ") + Shop.entries[t.winner].title
-                else -> lang.tr("Итого", "Разом")
+                t.waiting > 0 -> lang.tr("Собираю цены…", "Збираю ціни…", "Collecting prices…")
+                t.winner >= 0 -> lang.tr("Дешевле всего: ", "Найдешевше: ", "Cheapest: ") + Shop.entries[t.winner].title
+                else -> lang.tr("Итого", "Разом", "Total")
             }, color = c.textPrimary, fontSize = 20.sp, fontWeight = FontWeight.Bold
         )
         Text(
             when {
-                t.waiting > 0 -> lang.tr("Осталось товаров: ${t.waiting}", "Залишилося товарів: ${t.waiting}")
-                t.winner >= 0 -> (if (t.common < count) lang.tr("Сравнили ${t.common} из $count товаров, которые есть везде. ", "Порівняно ${t.common} із $count товарів, які є всюди. ") else "") +
-                    lang.tr("Разница с самым дорогим — ", "Різниця з найдорожчим — ") + money(t.difference) + " грн"
-                else -> lang.tr("Нет товаров, которые были бы во всех трёх магазинах", "Немає товарів, які були б в усіх трьох магазинах")
+                t.waiting > 0 -> lang.tr("Осталось товаров: ${t.waiting}", "Залишилося товарів: ${t.waiting}", "Products left: ${t.waiting}")
+                t.winner >= 0 -> (if (t.common < count) lang.tr("Сравнили ${t.common} из $count товаров, которые есть везде. ", "Порівняно ${t.common} із $count товарів, які є всюди. ", "Comparing ${t.common} of $count products that every store has. ") else "") +
+                    lang.tr("Разница с самым дорогим — ", "Різниця з найдорожчим — ", "Difference from the most expensive: ") + lang.units(money(t.difference) + " грн")
+                else -> lang.tr("Нет товаров, которые были бы во всех трёх магазинах", "Немає товарів, які були б в усіх трьох магазинах", "No product is available in all three stores")
             }, color = c.textSecondary, fontSize = 13.sp, lineHeight = 17.sp
         )
         Spacer(Modifier.height(10.dp))
@@ -296,18 +296,18 @@ private fun TotalCard(t: BasketTotal, count: Int) {
                 val low = i == t.winner
                 Column(Modifier.weight(1f).background(if (low) c.ok.copy(alpha = 0.16f) else ritmTint(0.06f), RoundedCornerShape(14.dp)).padding(horizontal = 10.dp, vertical = 9.dp)) {
                     Text(s.title, color = c.textSecondary, fontSize = 12.sp)
-                    Text(money(t.sums[i]), color = if (low) c.ok else c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
-                    Text(if (t.found[i] == count) lang.tr("все товары", "усі товари") else lang.tr("${t.found[i]} из $count", "${t.found[i]} із $count"), color = c.textSecondary, fontSize = 11.sp)
+                    Text(lang.units(money(t.sums[i])), color = if (low) c.ok else c.textPrimary, fontSize = 19.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    Text(if (t.found[i] == count) lang.tr("все товары", "усі товари", "all products") else lang.tr("${t.found[i]} из $count", "${t.found[i]} із $count", "${t.found[i]} of $count"), color = c.textSecondary, fontSize = 11.sp)
                 }
             }
         }
         if (t.waiting == 0 && count > 1) {
             Spacer(Modifier.height(10.dp))
-            Text(lang.tr("Если каждый товар брать там, где он дешевле: ", "Якщо кожен товар брати там, де він коштує найменше: ") + money(t.mixed) + " грн", color = c.textPrimary, fontSize = 13.sp, lineHeight = 17.sp)
+            Text(lang.tr("Если каждый товар брать там, где он дешевле: ", "Якщо кожен товар брати там, де він коштує найменше: ", "If you buy each product where it costs the least: ") + lang.units(money(t.mixed) + " грн"), color = c.textPrimary, fontSize = 13.sp, lineHeight = 17.sp)
         }
         if (t.otherSizes) {
             Spacer(Modifier.height(4.dp))
-            ServiceNote(lang.tr("Есть товары в другой фасовке: для них смотрите цену за кг или литр.", "Є товари з іншою фасовкою: для них дивіться ціну за кг або літр."))
+            ServiceNote(lang.tr("Есть товары в другой фасовке: для них смотрите цену за кг или литр.", "Є товари з іншою фасовкою: для них дивіться ціну за кг або літр.", "Some products come in a different pack size: compare the price per kg or litre."))
         }
     }
 }
@@ -323,16 +323,16 @@ private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> 
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
                 Text(name, color = c.textPrimary, fontSize = if (row != null) 18.sp else 15.sp, lineHeight = if (row != null) 22.sp else 19.sp, fontWeight = FontWeight.Bold, maxLines = 3, overflow = TextOverflow.Ellipsis)
-                if (row != null) Text(row.text, color = c.textSecondary, fontSize = 12.sp)
+                if (row != null) Text(lang.units(row.text), color = c.textSecondary, fontSize = 12.sp)
             }
             Spacer(Modifier.width(8.dp))
             Row(Modifier.background(ritmTint(0.07f), RoundedCornerShape(12.dp)), verticalAlignment = Alignment.CenterVertically) {
-                Step(RitmIcon.MINUS, lang.tr("Меньше", "Менше"), r.item.qty > 1) { onQty(-1) }
+                Step(RitmIcon.MINUS, lang.tr("Меньше", "Менше", "Less"), r.item.qty > 1) { onQty(-1) }
                 Text("${r.item.qty}", color = c.textPrimary, fontSize = 16.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, modifier = Modifier.width(24.dp))
-                Step(RitmIcon.PLUS, lang.tr("Больше", "Більше"), r.item.qty < Basket.MAX_QTY) { onQty(1) }
+                Step(RitmIcon.PLUS, lang.tr("Больше", "Більше", "More"), r.item.qty < Basket.MAX_QTY) { onQty(1) }
             }
             Box(Modifier.size(38.dp).livePress(CircleShape, onDrop, rim = false), contentAlignment = Alignment.Center) {
-                RitmIconView(RitmIcon.CROSS, c.textSecondary, Modifier.size(14.dp), lang.tr("Убрать «$name»", "Прибрати «$name»"))
+                RitmIconView(RitmIcon.CROSS, c.textSecondary, Modifier.size(14.dp), lang.tr("Убрать «$name»", "Прибрати «$name»", "Remove “$name”"))
             }
         }
         Shop.entries.forEachIndexed { i, s ->
@@ -349,9 +349,9 @@ private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> 
                 var shown by remember(shop) { mutableIntStateOf(6) }
                 val now = r.taken(shop.ordinal)
                 Spacer(Modifier.height(12.dp))
-                Text(shop.title + lang.tr(": на что заменить", ": на що замінити"), color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
+                Text(shop.title + lang.tr(": на что заменить", ": на що замінити", ": replacements"), color = c.textPrimary, fontSize = 14.sp, fontWeight = FontWeight.SemiBold)
                 options.take(shown).forEach { p -> PickRow(p, withShop = false, chosen = p.url == now?.url, icon = null) { onPick(shop, p) } }
-                if (options.size > shown) Chip(lang.tr("Показать ещё (${options.size - shown})", "Показати ще (${options.size - shown})"), true, { shown += 12 }, Modifier.fillMaxWidth())
+                if (options.size > shown) Chip(lang.tr("Показать ещё (${options.size - shown})", "Показати ще (${options.size - shown})", "Show more (${options.size - shown})"), true, { shown += 12 }, Modifier.fillMaxWidth())
             }
         }
     }
@@ -376,15 +376,15 @@ private fun ShopCell(r: BasketRow, index: Int, shop: Shop, low: Boolean, open: B
     Column(Modifier.fillMaxWidth().background(ritmTint(0.03f), shape).border(if (low) 1.5.dp else 1.dp, if (low) c.ok else ritmTint(0.12f), shape).padding(10.dp)) {
         Row {
             Text(shop.title, color = c.textSecondary, fontSize = 12.sp, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
-            if (low) Text(lang.tr("Выгоднее всего", "Найвигідніше"), color = c.ok, fontSize = 12.sp, fontWeight = FontWeight.Bold)
+            if (low) Text(lang.tr("Выгоднее всего", "Найвигідніше", "Best deal"), color = c.ok, fontSize = 12.sp, fontWeight = FontWeight.Bold)
         }
         Spacer(Modifier.height(4.dp))
         if (got !is Choice.Take) {
             Text(
                 when (got) {
-                    Choice.Failed -> lang.tr("Магазин не отвечает", "Магазин не відповідає")
-                    Choice.None -> lang.tr("Нет в каталоге", "Немає в каталозі")
-                    else -> lang.tr("Ищу…", "Шукаю…")
+                    Choice.Failed -> lang.tr("Магазин не отвечает", "Магазин не відповідає", "The store isn't responding")
+                    Choice.None -> lang.tr("Нет в каталоге", "Немає в каталозі", "Not in the catalogue")
+                    else -> lang.tr("Ищу…", "Шукаю…", "Searching…")
                 }, color = c.textSecondary, fontSize = 13.sp
             )
             return@Column
@@ -398,14 +398,14 @@ private fun ShopCell(r: BasketRow, index: Int, shop: Shop, low: Boolean, open: B
         Spacer(Modifier.height(4.dp))
         Row(verticalAlignment = Alignment.CenterVertically) {
             Column(Modifier.weight(1f)) {
-                Text(money(Basket.cost(r.item, p)) + " грн", color = if (low) c.ok else c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
+                Text(lang.units(money(Basket.cost(r.item, p)) + " грн"), color = if (low) c.ok else c.textPrimary, fontSize = 18.sp, fontWeight = FontWeight.Bold)
                 val want = r.item.want ?: 1.0
                 val portion = if (want < 1) "${(want * 1000).roundToInt()} г" else want.toString().removeSuffix(".0").replace('.', ',') + " кг"
-                val about = if (!p.available) lang.tr("нет в наличии", "немає в наявності")
-                    else listOfNotNull(if (p.kilo) "$portion · ${money(p.price)} за кг" else perUnit(p), lang.tr("другая фасовка", "інша фасовка").takeIf { got.other }).joinToString(" · ")
+                val about = if (!p.available) lang.tr("нет в наличии", "немає в наявності", "out of stock")
+                    else listOfNotNull(if (p.kilo) lang.units("$portion · ${money(p.price)} за кг") else perUnit(p)?.let(lang::units), lang.tr("другая фасовка", "інша фасовка", "other pack size").takeIf { got.other }).joinToString(" · ")
                 if (about.isNotEmpty()) Text(about, color = if (p.available) c.textSecondary else c.warning, fontSize = 11.sp, lineHeight = 14.sp)
             }
-            Chip(if (open) lang.tr("Закрыть", "Закрити") else lang.tr("Заменить", "Замінити"), open, onSwap)
+            Chip(if (open) lang.tr("Закрыть", "Закрити", "Close") else lang.tr("Заменить", "Замінити", "Replace"), open, onSwap)
         }
     }
 }
@@ -423,11 +423,11 @@ private fun PickRow(p: Product, withShop: Boolean, chosen: Boolean, icon: RitmIc
         Spacer(Modifier.width(10.dp))
         Column(Modifier.weight(1f)) {
             Text(fullTitle(p), color = c.textPrimary, fontSize = 13.sp, lineHeight = 16.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
-            val about = listOfNotNull(p.shop.title.takeIf { withShop }, if (p.kilo) "за кг" else perUnit(p)).joinToString(" · ")
+            val about = listOfNotNull(p.shop.title.takeIf { withShop }, if (p.kilo) LocalRitmStrings.current.lang.units("за кг") else perUnit(p)?.let(LocalRitmStrings.current.lang::units)).joinToString(" · ")
             if (about.isNotEmpty()) Text(about, color = c.textSecondary, fontSize = 11.sp)
         }
         Spacer(Modifier.width(8.dp))
-        Text(money(p.price), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
+        Text(LocalRitmStrings.current.lang.units(money(p.price)), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.Bold)
         if (icon != null) {
             Spacer(Modifier.width(8.dp))
             RitmIconView(icon, c.accent, Modifier.size(18.dp))
@@ -439,12 +439,13 @@ private fun PickRow(p: Product, withShop: Boolean, chosen: Boolean, icon: RitmIc
 @Composable
 internal fun RatesLine(text: String) {
     val c = LocalRitmColors.current
-    val (date, usd, eur) = text.split('|')
+    val lang = LocalRitmStrings.current.lang
+    val (date, usd, eur) = lang.units(text).split('|')
     Row(
-        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = "Курс НБУ $date: долар $usd, євро $eur" },
+        Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = lang.tr("Курс НБУ $date: доллар $usd, евро $eur", "Курс НБУ $date: долар $usd, євро $eur", "NBU rates $date: dollar $usd, euro $eur") },
         horizontalArrangement = Arrangement.Center, verticalAlignment = Alignment.CenterVertically
     ) {
-        Text("Курс НБУ", color = c.textSecondary, fontSize = 13.sp)
+        Text(lang.tr("Курс НБУ", "Курс НБУ", "NBU rates"), color = c.textSecondary, fontSize = 13.sp)
         listOf("$" to usd, "€" to eur).forEach { (sign, v) ->
             Spacer(Modifier.width(16.dp))
             Text("$sign ", color = c.textSecondary, fontSize = 16.sp, fontWeight = FontWeight.SemiBold)

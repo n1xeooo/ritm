@@ -111,7 +111,7 @@ fun applySystemLocale(context: android.content.Context, lang: AppLanguage) {
 /**
  * Языки интерфейса. Названия — на самом языке, чтобы человек нашёл свой, даже если сейчас включён чужой.
  * [isRtl] — письмо справа налево: интерфейс зеркалится (шкалы времени остаются слева направо).
- * [enabled] — язык доступен пользователю. Сейчас включены только русский и украинский; переводы
+ * [enabled] — язык доступен пользователю. Сейчас включены русский, украинский и английский; переводы
  * на остальные языки остаются в коде, чтобы вернуть язык, достаточно поставить enabled = true.
  */
 enum class AppLanguage(
@@ -122,18 +122,23 @@ enum class AppLanguage(
 ) {
     RU("ru", "Русский"),
     UK("uk", "Українська"),
-    EN("en", "English", enabled = false),
+    EN("en", "English"),
     DE("de", "Deutsch", enabled = false),
     JA("ja", "日本語", enabled = false),
     AR("ar", "العربية", isRtl = true, enabled = false),
     HE("he", "עברית", isRtl = true, enabled = false);
 
-    /** Строка на языке интерфейса. Порядок аргументов один для всего приложения. */
-    /**
-     * Строка только на двух включённых языках — для новых текстов, пока остальные языки выключены.
-     * Если включить другой язык, такие строки покажутся на русском, пока не появится перевод.
-     */
-    fun tr(ru: String, uk: String): String = if (this == UK) uk else ru
+    /** Строка на языке интерфейса. Порядок аргументов один для всего приложения; выключенным языкам достаётся английский. */
+    fun tr(ru: String, uk: String, en: String): String = when (this) { RU -> ru; UK -> uk; else -> en }
+
+    /** Запись таблицы, где есть только русский и украинский: английский берём из словаря [English]. */
+    fun tr(ru: String, uk: String): String = when (this) { RU -> ru; UK -> uk; else -> English[uk] ?: uk }
+
+    /** Числа с единицами («36,90 грн за л») собираются по-украински; по-английски — «36.90 UAH per l». */
+    fun units(text: String): String = if (this == RU || this == UK) text else English.units(text)
+
+    /** Язык дат: «вівторок, 29 грудня» или «Tuesday, 29 December». */
+    val locale: java.util.Locale get() = java.util.Locale.forLanguageTag(if (this == EN) "en-GB" else code)
 
     fun tr(ru: String, uk: String, en: String, de: String, ja: String, ar: String, he: String): String = when (this) {
         RU -> ru

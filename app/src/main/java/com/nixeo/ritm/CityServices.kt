@@ -77,22 +77,22 @@ fun EventsScreen(cinema: @Composable () -> Unit) {
             item(key = "cinema") { cinema() }
             item(key = "kinds") {
                 Text(
-                    lang.tr("Концерты, театр, события", "Концерти, театр, події"), color = LocalRitmColors.current.textPrimary, fontSize = 20.sp,
+                    lang.tr("Концерты, театр, события", "Концерти, театр, події", "Concerts, theatre, events"), color = LocalRitmColors.current.textPrimary, fontSize = 20.sp,
                     fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 8.dp, bottom = 8.dp)
                 )
                 ChipScroll {
-                    Chip(lang.tr("Всё", "Усе"), kind == null, { kind = null })
+                    Chip(lang.tr("Всё", "Усе", "All"), kind == null, { kind = null })
                     EventKind.entries.filter { k -> upcoming.any { it.kind == k } }.forEach { k -> Chip(lang.tr(k.ru, k.uk), kind == k, { kind = k }) }
                 }
             }
             when {
                 list.isNotEmpty() -> items(list, key = { it.links[0].second + it.atMs }) { EventCard(it, lang) }
-                loading -> item(key = "state") { ServiceState(lang.tr("Загружаю афишу…", "Завантажую афішу…")) }
-                events == null -> item(key = "state") { ServiceState(lang.tr("Афиша не загрузилась.", "Афіша не завантажилася."), onRetry = { attempt++ }) }
-                else -> item(key = "state") { ServiceState(lang.tr("Событий пока нет.", "Подій поки немає.")) }
+                loading -> item(key = "state") { ServiceState(lang.tr("Загружаю афишу…", "Завантажую афішу…", "Loading events…")) }
+                events == null -> item(key = "state") { ServiceState(lang.tr("Афиша не загрузилась.", "Афіша не завантажилася.", "Couldn't load events."), onRetry = { attempt++ }) }
+                else -> item(key = "state") { ServiceState(lang.tr("Событий пока нет.", "Подій поки немає.", "No events yet.")) }
             }
             item(key = "note") {
-                ServiceNote(lang.tr("Данные Concert.ua, Karabas и Internet-bilet. Время и цену проверяйте на сайте продавца.", "Дані Concert.ua, Karabas та Internet-bilet. Час і ціну перевіряйте на сайті продавця."))
+                ServiceNote(lang.tr("Данные Concert.ua, Karabas и Internet-bilet. Время и цену проверяйте на сайте продавца.", "Дані Concert.ua, Karabas та Internet-bilet. Час і ціну перевіряйте на сайті продавця.", "Data from Concert.ua, Karabas and Internet-bilet. Check the time and price on the seller's site."))
             }
         }
     }
@@ -102,7 +102,7 @@ fun EventsScreen(cinema: @Composable () -> Unit) {
 private fun EventCard(e: CityEvent, lang: AppLanguage) {
     val c = LocalRitmColors.current
     val context = LocalContext.current
-    val locale = if (lang == AppLanguage.RU) Locale.forLanguageTag("ru") else Locale.forLanguageTag("uk")
+    val locale = lang.locale
     val at = Instant.ofEpochMilli(e.atMs).atZone(KYIV_ZONE)
     val time = at.format(DateTimeFormatter.ofPattern(if (at.year == LocalDate.now(KYIV_ZONE).year) "EE, d MMMM, HH:mm" else "EE, d MMMM yyyy, HH:mm", locale))
     Row(
@@ -114,7 +114,7 @@ private fun EventCard(e: CityEvent, lang: AppLanguage) {
             Text(time.replaceFirstChar { it.uppercase() }, color = c.accent, fontSize = 12.sp, fontWeight = FontWeight.SemiBold)
             Text(e.title, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (e.venue.isNotEmpty()) Text(e.venue, color = c.textSecondary, fontSize = 12.sp, lineHeight = 15.sp, maxLines = 2, overflow = TextOverflow.Ellipsis)
-            if (e.price > 0) Text(lang.tr("от ${e.price} грн", "від ${e.price} грн"), color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
+            if (e.price > 0) Text(lang.tr("от ${e.price} грн", "від ${e.price} грн", "from ${e.price} UAH"), color = c.textPrimary, fontSize = 13.sp, fontWeight = FontWeight.SemiBold)
             if (e.links.size > 1) {
                 Spacer(Modifier.height(6.dp))
                 ChipScroll { e.links.forEach { (name, url) -> Chip(name, false, { openLink(context, url) }) } }
@@ -148,25 +148,25 @@ fun NewsFeedScreen(onOpen: (NewsItem) -> Unit) {
     val now = System.currentTimeMillis()
     PullToRefreshBox(isRefreshing = loading && attempt > 0, onRefresh = { attempt++ }, modifier = Modifier.fillMaxSize()) {
         LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-            item(key = "search") { ServiceSearch(query, { query = it }, lang.tr("Поиск в новостях", "Пошук у новинах"), lang.tr("Например, вода", "Наприклад, вода")) }
+            item(key = "search") { ServiceSearch(query, { query = it }, lang.tr("Поиск в новостях", "Пошук у новинах", "Search news"), lang.tr("Например, вода", "Наприклад, вода", "E.g. вода")) }
             item(key = "filters") {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     ChipScroll {
-                        Chip(lang.tr("Все", "Усі"), topic == null, { topic = null })
+                        Chip(lang.tr("Все", "Усі", "All"), topic == null, { topic = null })
                         NewsTopic.entries.filter { t -> all.any { it.topic == t } }.forEach { t -> Chip(lang.tr(t.ru, t.uk), topic == t, { topic = t }) }
                     }
                     val sources = all.map { it.item.source }.distinct().sorted()
                     if (sources.size > 1) ChipScroll {
-                        Chip(lang.tr("Все издания", "Усі видання"), source == null, { source = null })
+                        Chip(lang.tr("Все издания", "Усі видання", "All outlets"), source == null, { source = null })
                         sources.forEach { s -> Chip(s, source == s, { source = s }) }
                     }
                 }
             }
             when {
                 list.isNotEmpty() -> items(list, key = { it.item.url }) { FeedRow(it.item, now, lang, onOpen) }
-                loading -> item(key = "state") { ServiceState(lang.tr("Загружаю новости…", "Завантажую новини…")) }
-                feed == null -> item(key = "state") { ServiceState(lang.tr("Новости не загрузились.", "Новини не завантажилися."), onRetry = { attempt++ }) }
-                else -> item(key = "state") { ServiceState(lang.tr("По этим условиям новостей нет. Смените рубрику или запрос.", "За цими умовами новин немає. Змініть рубрику або запит.")) }
+                loading -> item(key = "state") { ServiceState(lang.tr("Загружаю новости…", "Завантажую новини…", "Loading news…")) }
+                feed == null -> item(key = "state") { ServiceState(lang.tr("Новости не загрузились.", "Новини не завантажилися.", "Couldn't load the news."), onRetry = { attempt++ }) }
+                else -> item(key = "state") { ServiceState(lang.tr("По этим условиям новостей нет. Смените рубрику или запрос.", "За цими умовами новин немає. Змініть рубрику або запит.", "No news matches. Change the topic or the search.")) }
             }
         }
     }
@@ -251,7 +251,7 @@ private val osmDays = mapOf(
     "Sa" to ("Сб" to "Сб"), "Su" to ("Вс" to "Нд"), "PH" to ("праздники" to "свята"), "off" to ("закрыто" to "зачинено")
 )
 internal fun openingHours(h: String, lang: AppLanguage): String =
-    if (h == "24/7") lang.tr("Круглосуточно", "Цілодобово")
+    if (h == "24/7") lang.tr("Круглосуточно", "Цілодобово", "Open 24 hours")
     else Regex("""\b(Mo|Tu|We|Th|Fr|Sa|Su|PH|off)\b""").replace(h) { m -> osmDays.getValue(m.value).let { lang.tr(it.first, it.second) } }
 
 @Composable
@@ -267,15 +267,15 @@ fun DirectoryScreen() {
     val list = remember(places, kind, need) { places.orEmpty().filter { if (need.isEmpty()) it.kind == kind else need in it.searchable } }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        item(key = "sos") { PhoneCard(lang.tr("Экстренные", "Екстрені"), emergencyPhones, c.danger) }
-        item(key = "utility") { PhoneCard(lang.tr("Свет, вода, тепло, газ", "Світло, вода, тепло, газ"), utilityPhones, c.accent) }
-        item(key = "city") { PhoneCard(lang.tr("Город", "Місто"), cityPhones, c.accent) }
+        item(key = "sos") { PhoneCard(lang.tr("Экстренные", "Екстрені", "Emergency"), emergencyPhones, c.danger) }
+        item(key = "utility") { PhoneCard(lang.tr("Свет, вода, тепло, газ", "Світло, вода, тепло, газ", "Power, water, heating, gas"), utilityPhones, c.accent) }
+        item(key = "city") { PhoneCard(lang.tr("Город", "Місто", "City"), cityPhones, c.accent) }
         item(key = "search") {
-            Text(lang.tr("Заведения города", "Заклади міста"), color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
-            ServiceSearch(query, { query = it }, lang.tr("Название или улица", "Назва або вулиця"), lang.tr("Соборности", "Соборності"))
+            Text(lang.tr("Заведения города", "Заклади міста", "City places"), color = c.textPrimary, fontSize = 17.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(top = 6.dp, bottom = 6.dp))
+            ServiceSearch(query, { query = it }, lang.tr("Название или улица", "Назва або вулиця", "Name or street"), lang.tr("Соборности", "Соборності", "Соборності"))
         }
         item(key = "kinds") { ChipScroll { PlaceKind.entries.forEach { k -> Chip(lang.tr(k.ru, k.uk), need.isEmpty() && k == kind, { kind = k; query = "" }) } } }
-        if (places != null && list.isEmpty()) item(key = "none") { ServiceState(lang.tr("Ничего не нашлось. Попробуйте другое название или улицу.", "Нічого не знайдено. Спробуйте іншу назву чи вулицю.")) }
+        if (places != null && list.isEmpty()) item(key = "none") { ServiceState(lang.tr("Ничего не нашлось. Попробуйте другое название или улицу.", "Нічого не знайдено. Спробуйте іншу назву чи вулицю.", "Nothing found. Try another name or street.")) }
         items(list.take(shown)) { p ->
             Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)).background(rowFill()).padding(12.dp)) {
                 Text(p.name, color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold, lineHeight = 18.sp)
@@ -285,7 +285,7 @@ fun DirectoryScreen() {
                 if (about.isNotEmpty()) Text(about, color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp)
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Chip(lang.tr("На карте", "На мапі"), true, {
+                    Chip(lang.tr("На карте", "На мапі", "On the map"), true, {
                         val geo = Intent(Intent.ACTION_VIEW, Uri.parse("geo:${p.lat},${p.lon}?q=${p.lat},${p.lon}(${Uri.encode(p.name)})"))
                         // Нет приложения карт — откроем OpenStreetMap в браузере.
                         runCatching { context.startActivity(geo) }.onFailure { openLink(context, "https://www.openstreetmap.org/?mlat=${p.lat}&mlon=${p.lon}#map=18/${p.lat}/${p.lon}") }
@@ -296,12 +296,12 @@ fun DirectoryScreen() {
             }
         }
         if (list.size > shown) item(key = "more") {
-            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})"), true, { shown += 40 }, Modifier.fillMaxWidth())
+            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})", "Show more (${list.size - shown})"), true, { shown += 40 }, Modifier.fillMaxWidth())
         }
         item(key = "note") {
             ServiceNote(lang.tr(
                 "Телефоны проверены 23.12.2026. Заведения: © участники OpenStreetMap (ODbL), часы работы могут быть неактуальны.",
-                "Телефони перевірено 23.12.2026. Заклади: © учасники OpenStreetMap (ODbL), години роботи можуть бути неактуальні."
+                "Телефони перевірено 23.12.2026. Заклади: © учасники OpenStreetMap (ODbL), години роботи можуть бути неактуальні.", "Phone numbers checked on 23.12.2026. Places: © OpenStreetMap contributors (ODbL), opening hours may be out of date."
             ))
         }
     }
@@ -313,8 +313,8 @@ fun HomePhonesCard(onOpen: () -> Unit) {
     val lang = LocalRitmStrings.current.lang
     val c = LocalRitmColors.current
     PhoneCard(
-        lang.tr("Важные телефоны", "Важливі телефони"), listOf(emergencyPhones[0], utilityPhones[0], utilityPhones[3], cityPhones[0]), c.accent,
-        head = { CardHead(RitmIcon.PHONE, lang.tr("Важные телефоны", "Важливі телефони"), lang.tr("Справочник", "Довідник"), onOpen) }
+        lang.tr("Важные телефоны", "Важливі телефони", "Important phone numbers"), listOf(emergencyPhones[0], utilityPhones[0], utilityPhones[3], cityPhones[0]), c.accent,
+        head = { CardHead(RitmIcon.PHONE, lang.tr("Важные телефоны", "Важливі телефони", "Important phone numbers"), lang.tr("Справочник", "Довідник", "Directory"), onOpen) }
     )
 }
 
@@ -368,55 +368,55 @@ fun LightStatsScreen(queue: String, placeLabel: String?) {
     }
     val known = days.mapNotNull { (d, q) -> q?.let { d to it } }.toMap()
     val stats = lightStats(known, dates, queue)
-    val h = lang.tr("ч", "год")
+    val h = lang.tr("ч", "год", "h")
     val short = DateTimeFormatter.ofPattern("dd.MM")
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         item(key = "period") {
             Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                listOf(7, 14, 30).forEach { n -> Chip(lang.tr("$n дней", "$n днів"), period == n, { period = n }, Modifier.weight(1f)) }
+                listOf(7, 14, 30).forEach { n -> Chip(lang.tr("$n дней", "$n днів", "$n days"), period == n, { period = n }, Modifier.weight(1f)) }
             }
         }
-        if (loading) item(key = "loading") { ServiceNote(lang.tr("Загружаю архив: ${dates.count { it in days }} из $period", "Завантажую архів: ${dates.count { it in days }} із $period")) }
-        else if (failed) item(key = "failed") { ServiceState(lang.tr("Часть дней не загрузилась.", "Частина днів не завантажилася."), onRetry = { attempt++ }) }
+        if (loading) item(key = "loading") { ServiceNote(lang.tr("Загружаю архив: ${dates.count { it in days }} из $period", "Завантажую архів: ${dates.count { it in days }} із $period", "Loading the archive: ${dates.count { it in days }} of $period")) }
+        else if (failed) item(key = "failed") { ServiceState(lang.tr("Часть дней не загрузилась.", "Частина днів не завантажилася.", "Some days didn't load."), onRetry = { attempt++ }) }
         if (stats == null) {
-            if (!loading && !failed) item(key = "empty") { ServiceState(lang.tr("За этот период графиков нет.", "За цей період графіків немає.")) }
+            if (!loading && !failed) item(key = "empty") { ServiceState(lang.tr("За этот период графиков нет.", "За цей період графіків немає.", "No schedules for this period.")) }
             return@LazyColumn
         }
         item(key = "summary") {
             GlassCard(Modifier.fillMaxWidth(), raised = true) {
-                Text((placeLabel?.takeIf { it.isNotBlank() }?.let { "$it · " } ?: "") + lang.tr("очередь $queue", "черга $queue"), color = c.textSecondary, fontSize = 13.sp)
-                Text("${hoursText(stats.average)} $h", color = c.textPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
-                Text(lang.tr("без света в среднем за день", "без світла в середньому за день"), color = c.textSecondary, fontSize = 13.sp)
+                Text((placeLabel?.takeIf { it.isNotBlank() }?.let { "$it · " } ?: "") + lang.tr("очередь $queue", "черга $queue", "group $queue"), color = c.textSecondary, fontSize = 13.sp)
+                Text("${lang.units(hoursText(stats.average))} $h", color = c.textPrimary, fontSize = 34.sp, fontWeight = FontWeight.Bold)
+                Text(lang.tr("без света в среднем за день", "без світла в середньому за день", "without power per day on average"), color = c.textSecondary, fontSize = 13.sp)
                 Spacer(Modifier.height(10.dp))
-                Text(lang.tr("Самый тяжёлый день: ", "Найважчий день: ") + "${stats.worst.first.format(short)} — ${hoursText(stats.worst.second)} $h", color = c.textPrimary, fontSize = 14.sp)
-                Text(lang.tr("Всего без света: ", "Усього без світла: ") + "${hoursText(stats.total)} $h · " + lang.tr("дней с данными: ${stats.known}", "днів із даними: ${stats.known}"), color = c.textPrimary, fontSize = 14.sp)
+                Text(lang.tr("Самый тяжёлый день: ", "Найважчий день: ", "Worst day: ") + "${stats.worst.first.format(short)} — ${lang.units(hoursText(stats.worst.second))} $h", color = c.textPrimary, fontSize = 14.sp)
+                Text(lang.tr("Всего без света: ", "Усього без світла: ", "Total without power: ") + "${lang.units(hoursText(stats.total))} $h · " + lang.tr("дней с данными: ${stats.known}", "днів із даними: ${stats.known}", "days with data: ${stats.known}"), color = c.textPrimary, fontSize = 14.sp)
             }
         }
         item(key = "days") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.CHART, lang.tr("Часов без света по дням", "Годин без світла за днями"))
+                SectionHeader(RitmIcon.CHART, lang.tr("Часов без света по дням", "Годин без світла за днями", "Hours without power by day"))
                 Spacer(Modifier.height(12.dp))
                 val top = maxOf(4f, stats.worst.second)
-                Bars(stats.days.map { (d, v) -> Bar(v?.div(top), v?.takeIf { period <= 14 }?.let(::hoursText).orEmpty(), "${d.format(short)}: " + (v?.let { "${hoursText(it)} $h" } ?: lang.tr("нет данных", "немає даних"))) }, c.danger)
+                Bars(stats.days.map { (d, v) -> Bar(v?.div(top), v?.takeIf { period <= 14 }?.let { lang.units(hoursText(it)) }.orEmpty(), "${d.format(short)}: " + (v?.let { "${lang.units(hoursText(it))} $h" } ?: lang.tr("нет данных", "немає даних", "no data"))) }, c.danger)
                 BarAxis(if (period == 7) stats.days.map { it.first.format(short) } else listOf(dates.first().format(short), dates[dates.size / 2].format(short), dates.last().format(short)))
             }
         }
         item(key = "hours") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.CLOCK, lang.tr("Когда отключают чаще всего", "Коли вимикають найчастіше"))
+                SectionHeader(RitmIcon.CLOCK, lang.tr("Когда отключают чаще всего", "Коли вимикають найчастіше", "When power is cut most often"))
                 Spacer(Modifier.height(12.dp))
                 Bars(stats.byHour.mapIndexed { i, v -> Bar(v, "", "%02d:00–%02d:00: %d%%".format(i, i + 1, (v * 100).toInt())) }, c.warning)
                 BarAxis(listOf("00", "06", "12", "18", "24"))
                 Spacer(Modifier.height(6.dp))
                 val peak = stats.byHour.indices.maxBy { stats.byHour[it] }
                 val share = (stats.byHour[peak] * 100).toInt()
-                ServiceNote(if (share == 0) lang.tr("За этот период отключений не было.", "За цей період вимкнень не було.") else lang.tr("Чаще всего — ", "Найчастіше — ") + "%02d:00–%02d:00".format(peak, peak + 1) + lang.tr(": $share% дней.", ": $share% днів."))
+                ServiceNote(if (share == 0) lang.tr("За этот период отключений не было.", "За цей період вимкнень не було.", "No outages in this period.") else lang.tr("Чаще всего — ", "Найчастіше — ", "Most often: ") + "%02d:00–%02d:00".format(peak, peak + 1) + lang.tr(": $share% дней.", ": $share% днів.", " ($share% of days)."))
             }
         }
         if (stats.ranking.isNotEmpty()) item(key = "ranking") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.BULB, lang.tr("Сравнение очередей", "Порівняння черг"))
+                SectionHeader(RitmIcon.BULB, lang.tr("Сравнение очередей", "Порівняння черг", "Compare groups"))
                 Spacer(Modifier.height(8.dp))
                 val most = stats.ranking.maxOf { it.second }.coerceAtLeast(0.5f)
                 stats.ranking.forEach { (q, v) ->
@@ -426,15 +426,15 @@ fun LightStatsScreen(queue: String, placeLabel: String?) {
                         Box(Modifier.weight(1f).height(10.dp).clip(RoundedCornerShape(5.dp)).background(ritmTint(0.06f))) {
                             Box(Modifier.fillMaxWidth(v / most).fillMaxHeight().clip(RoundedCornerShape(5.dp)).background(if (mine) c.accent else c.textSecondary.copy(alpha = 0.45f)))
                         }
-                        Text("${hoursText(v)} $h", color = c.textPrimary, fontSize = 13.sp, fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(66.dp))
+                        Text("${lang.units(hoursText(v))} $h", color = c.textPrimary, fontSize = 13.sp, fontWeight = if (mine) FontWeight.Bold else FontWeight.Normal, textAlign = androidx.compose.ui.text.style.TextAlign.End, modifier = Modifier.width(66.dp))
                     }
                 }
                 Spacer(Modifier.height(4.dp))
-                ServiceNote(lang.tr("В среднем без света за день. Сверху — очереди, где света больше.", "У середньому без світла за день. Згори — черги, де світла більше."))
+                ServiceNote(lang.tr("В среднем без света за день. Сверху — очереди, где света больше.", "У середньому без світла за день. Згори — черги, де світла більше.", "Average time without power per day. Groups with more power are at the top."))
             }
         }
         item(key = "note") {
-            ServiceNote(lang.tr("Посчитано по графикам Полтаваоблэнерго, а не по фактическим отключениям. Аварии сюда не входят.", "Пораховано за графіками Полтаваобленерго, а не за фактичними вимкненнями. Аварії сюди не входять."))
+            ServiceNote(lang.tr("Посчитано по графикам Полтаваоблэнерго, а не по фактическим отключениям. Аварии сюда не входят.", "Пораховано за графіками Полтаваобленерго, а не за фактичними вимкненнями. Аварії сюди не входять.", "Calculated from Poltavaoblenergo schedules, not actual outages. Breakdowns aren't included."))
         }
     }
 }

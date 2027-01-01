@@ -176,12 +176,12 @@ fun VenuesScreen() {
     }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-        item(key = "search") { ServiceSearch(query, { query = it }, lang.tr("Название, улица или кухня", "Назва, вулиця або кухня"), lang.tr("Пицца, Соборности, кофе", "Піца, Соборності, кава")) }
+        item(key = "search") { ServiceSearch(query, { query = it }, lang.tr("Название, улица или кухня", "Назва, вулиця або кухня", "Name, street or cuisine"), lang.tr("Пицца, Соборности, кофе", "Піца, Соборності, кава", "Піца, Соборності, кава")) }
         item(key = "kinds") { ChipScroll { VenueKind.entries.forEach { k -> Chip(lang.tr(k.ru, k.uk), need.isEmpty() && k == kind, { kind = k; query = "" }) } } }
         item(key = "filters") {
             ChipScroll {
-                Chip(lang.tr("Открыто сейчас", "Відчинено зараз"), openOnly, { openOnly = !openOnly })
-                Chip(if (locating) lang.tr("Определяю…", "Визначаю…") else lang.tr("Ближайшие ко мне", "Найближчі до мене"), me != null, {
+                Chip(lang.tr("Открыто сейчас", "Відчинено зараз", "Open now"), openOnly, { openOnly = !openOnly })
+                Chip(if (locating) lang.tr("Определяю…", "Визначаю…", "Locating…") else lang.tr("Ближайшие ко мне", "Найближчі до мене", "Nearest to me"), me != null, {
                     when {
                         locating -> Unit
                         me != null -> me = null
@@ -192,22 +192,22 @@ fun VenuesScreen() {
             }
         }
         if (noPlace) item(key = "noplace") {
-            ServiceNote(lang.tr("Не удалось определить место. Включите геолокацию и разрешите её «Ритму».", "Не вдалося визначити місце. Увімкніть геолокацію й дозвольте її «Ритму»."))
+            ServiceNote(lang.tr("Не удалось определить место. Включите геолокацию и разрешите её «Ритму».", "Не вдалося визначити місце. Увімкніть геолокацію й дозвольте її «Ритму».", "Couldn't find your location. Turn on location and allow Rytm to use it."))
         }
         if (all != null && list.isEmpty()) item(key = "none") {
             ServiceState(
-                lang.tr("Ничего не нашлось.", "Нічого не знайдено.") + if (openOnly) lang.tr(" Не у всех заведений указаны часы — попробуйте выключить «Открыто сейчас».", " Не в усіх закладів указано години — спробуйте вимкнути «Відчинено зараз».")
-                else lang.tr(" Попробуйте другое название, улицу или кухню.", " Спробуйте іншу назву, вулицю чи кухню.")
+                lang.tr("Ничего не нашлось.", "Нічого не знайдено.", "Nothing found.") + if (openOnly) lang.tr(" Не у всех заведений указаны часы — попробуйте выключить «Открыто сейчас».", " Не в усіх закладів указано години — спробуйте вимкнути «Відчинено зараз».", " Not every place lists its hours: try turning off “Open now”.")
+                else lang.tr(" Попробуйте другое название, улицу или кухню.", " Спробуйте іншу назву, вулицю чи кухню.", " Try another name, street or cuisine.")
             )
         }
         items(list.take(shown)) { v -> VenueCard(v, need.isNotEmpty(), me, now) }
         if (list.size > shown) item(key = "more") {
-            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})"), true, { shown += 24 }, Modifier.fillMaxWidth())
+            Chip(lang.tr("Показать ещё (${list.size - shown})", "Показати ще (${list.size - shown})", "Show more (${list.size - shown})"), true, { shown += 24 }, Modifier.fillMaxWidth())
         }
         item(key = "note") {
             ServiceNote(lang.tr(
                 "Заведения: © участники OpenStreetMap (ODbL), 24.12.2026. Часы могут быть неактуальны, особенно в праздники и во время отключений. Ваше место никуда не отправляется.",
-                "Заклади: © учасники OpenStreetMap (ODbL), 24.12.2026. Години можуть бути неактуальні, особливо у свята й під час відключень. Ваше місце нікуди не надсилається."
+                "Заклади: © учасники OpenStreetMap (ODbL), 24.12.2026. Години можуть бути неактуальні, особливо у свята й під час відключень. Ваше місце нікуди не надсилається.", "Places: © OpenStreetMap contributors (ODbL), 24.12.2026. Hours may be out of date, especially on holidays and during outages. Your location is never sent anywhere."
             ))
         }
     }
@@ -224,7 +224,7 @@ private fun VenueCard(v: Venue, mixed: Boolean, me: Pair<Double, Double>?, now: 
         val what = (listOfNotNull(lang.tr(v.kind.oneRu, v.kind.oneUk).takeIf { mixed || food.isEmpty() }) + food).joinToString(", ").replaceFirstChar { it.uppercase() }
         val far = me?.let { (la, lo) ->
             val km = v.km(la, lo)
-            if (km < 1) "${(km * 100).roundToInt() * 10} м" else "%.1f км".format(Locale.US, km).replace('.', ',')
+            if (km < 1) lang.units("${(km * 100).roundToInt() * 10} м") else lang.units("%.1f км".format(Locale.US, km).replace('.', ','))
         }
         Text(listOfNotNull(what, far).joinToString(" · "), color = c.textSecondary, fontSize = 13.sp)
         Spacer(Modifier.height(4.dp))
@@ -233,7 +233,7 @@ private fun VenueCard(v: Venue, mixed: Boolean, me: Pair<Double, Double>?, now: 
             val open = remember(v, now) { Venues.isOpen(v.hours, now) }
             Text(buildAnnotatedString {
                 if (open != null) {
-                    withStyle(SpanStyle(color = if (open) c.ok else c.danger, fontWeight = FontWeight.SemiBold)) { append(if (open) lang.tr("Открыто", "Відчинено") else lang.tr("Закрыто", "Зачинено")) }
+                    withStyle(SpanStyle(color = if (open) c.ok else c.danger, fontWeight = FontWeight.SemiBold)) { append(if (open) lang.tr("Открыто", "Відчинено", "Open") else lang.tr("Закрыто", "Зачинено", "Closed")) }
                     append(" · ")
                 }
                 append(openingHours(v.hours, lang))
@@ -242,13 +242,13 @@ private fun VenueCard(v: Venue, mixed: Boolean, me: Pair<Double, Double>?, now: 
         Spacer(Modifier.height(10.dp))
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             // Ищем название именно возле точки: откроется карточка заведения с фото и отзывами, а не просто координаты.
-            Chip(lang.tr("Google Карты", "Google Карти"), true, {
+            Chip(lang.tr("Google Карты", "Google Карти", "Google Maps"), true, {
                 val name = v.name.replace(Regex("""["«»/]"""), " ").replace(Regex("""\s+"""), " ").trim()
                 openLink(context, "https://www.google.com/maps/search/${Uri.encode(name)}/@${v.lat},${v.lon},18z?hl=uk")
             })
             val phone = v.phone.split(';', ',').first().trim()
-            if (phone.isNotEmpty()) Chip(lang.tr("Телефон", "Телефон"), false, { dial(context, phone) })
-            if (v.site.isNotEmpty()) Chip(if ("instagram" in v.site) "Instagram" else if ("facebook" in v.site) "Facebook" else "Сайт", false, { openLink(context, v.site) })
+            if (phone.isNotEmpty()) Chip(lang.tr("Телефон", "Телефон", "Phone"), false, { dial(context, phone) })
+            if (v.site.isNotEmpty()) Chip(if ("instagram" in v.site) "Instagram" else if ("facebook" in v.site) "Facebook" else lang.tr("Сайт", "Сайт", "Website"), false, { openLink(context, v.site) })
         }
     }
 }

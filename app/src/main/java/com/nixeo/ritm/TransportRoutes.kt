@@ -17,7 +17,7 @@ data class PoltavaRoute(
     val id: String get() = "pt_$type$number"
     val isTrolleybus: Boolean get() = type == "trol"
     /** Названия остановок — имена собственные: для всех языков, кроме русского, показываем как на табличках, по-украински. */
-    fun name(lang: AppLanguage): String = if (lang == AppLanguage.RU) nameRu else nameUk
+    fun name(lang: AppLanguage): String = lang.tr(nameRu, nameUk)
     fun kind(lang: AppLanguage): String = if (isTrolleybus) {
         lang.tr("Троллейбус", "Тролейбус", "Trolleybus", "Oberleitungsbus", "トロリーバス", "ترولي باص", "טרוליבוס")
     } else {

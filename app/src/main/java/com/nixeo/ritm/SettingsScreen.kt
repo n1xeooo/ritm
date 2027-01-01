@@ -215,53 +215,53 @@ fun SettingsScreen(
         // Уведомления: сверху тревоги, ниже — свет по категориям.
         if (show("n_alerts")) item(key = "n_alerts") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги", "Тривоги"))
+                SectionHeader(RitmIcon.WARNING, lang.tr("Тревоги", "Тривоги", "Alerts"))
                 // Push-сервера нет: проверка раз в минуту и на экране, и в фоне (живая служба).
                 SettingSwitch(
                     RitmIcon.WARNING,
                     t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
-                    lang.tr("Начало, смена уровня и отбой", "Початок, зміна рівня й відбій"),
+                    lang.tr("Начало, смена уровня и отбой", "Початок, зміна рівня й відбій", "Start, level change and all clear"),
                     vm.notifyAlerts,
                     vm::updateNotifyAlerts
                 )
                 if (vm.notifyAlerts) {
                     Text(
-                        lang.tr("Как уведомлять", "Як сповіщати"),
+                        lang.tr("Как уведомлять", "Як сповіщати", "How to notify"),
                         color = c.textSecondary, fontSize = 13.sp,
                         modifier = Modifier.padding(start = 34.dp, top = 2.dp)
                     )
                     Spacer(Modifier.height(6.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(6.dp), modifier = Modifier.padding(start = 34.dp)) {
                         listOf(
-                            AlertSound.TRIPLE to lang.tr("3 вибрации", "3 вібрації"),
-                            AlertSound.SINGLE to lang.tr("1 вибрация", "1 вібрація"),
-                            AlertSound.SILENT to lang.tr("Беззвучно", "Беззвучно")
+                            AlertSound.TRIPLE to lang.tr("3 вибрации", "3 вібрації", "3 vibrations"),
+                            AlertSound.SINGLE to lang.tr("1 вибрация", "1 вібрація", "1 vibration"),
+                            AlertSound.SILENT to lang.tr("Беззвучно", "Беззвучно", "Silent")
                         ).forEach { (mode, label) ->
                             Chip(label, vm.alertSound == mode, { vm.updateAlertSound(mode) }, Modifier.weight(1f))
                         }
                     }
                     Text(
                         when (vm.alertSound) {
-                            AlertSound.TRIPLE -> lang.tr("Звук и три длинные вибрации. Отбой — одной.", "Звук і три довгі вібрації. Відбій — однією.")
-                            AlertSound.SINGLE -> lang.tr("Звук и одна вибрация — и для тревоги, и для отбоя.", "Звук і одна вібрація — і для тривоги, і для відбою.")
-                            AlertSound.SILENT -> lang.tr("Только уведомление в шторке, без звука и вибрации.", "Лише сповіщення в шторці, без звуку й вібрації.")
+                            AlertSound.TRIPLE -> lang.tr("Звук и три длинные вибрации. Отбой — одной.", "Звук і три довгі вібрації. Відбій — однією.", "Sound and three long vibrations. One for the all clear.")
+                            AlertSound.SINGLE -> lang.tr("Звук и одна вибрация — и для тревоги, и для отбоя.", "Звук і одна вібрація — і для тривоги, і для відбою.", "Sound and one vibration, for both the alert and the all clear.")
+                            AlertSound.SILENT -> lang.tr("Только уведомление в шторке, без звука и вибрации.", "Лише сповіщення в шторці, без звуку й вібрації.", "Just a notification in the shade, no sound or vibration.")
                         },
                         color = c.textSecondary, fontSize = 12.sp, lineHeight = 16.sp,
                         modifier = Modifier.padding(start = 34.dp, top = 6.dp, bottom = 4.dp)
                     )
                     SettingSwitch(
                         RitmIcon.CLOCK,
-                        lang.tr("Сразу, даже когда «Ритм» закрыт", "Одразу, навіть коли «Ритм» закритий"),
-                        lang.tr("Проверка раз в минуту, почти без трафика; в шторке — тихое уведомление «Ритм на связи»", "Перевірка щохвилини, майже без трафіку; у шторці — тихе сповіщення «Ритм на зв'язку»"),
+                        lang.tr("Сразу, даже когда «Ритм» закрыт", "Одразу, навіть коли «Ритм» закритий", "At once, even when Rytm is closed"),
+                        lang.tr("Проверка раз в минуту, почти без трафика; в шторке — тихое уведомление «Ритм на связи»", "Перевірка щохвилини, майже без трафіку; у шторці — тихе сповіщення «Ритм на зв'язку»", "Checked every minute, uses almost no data; a silent “Rytm is connected” notification stays in the shade"),
                         vm.backgroundAlerts,
                         vm::updateBackgroundAlerts
                     )
                 }
                 HideServiceRow()
-                SettingHint(lang.tr("Самый надёжный источник тревог — официальное приложение:", "Найнадійніше джерело тривог — офіційний застосунок:"))
+                SettingHint(lang.tr("Самый надёжный источник тревог — официальное приложение:", "Найнадійніше джерело тривог — офіційний застосунок:", "The most reliable source of alerts is the official app:"))
                 SettingAction(
                     RitmIcon.WARNING,
-                    t("Установить «Повітряна тривога»", "Встановити «Повітряна тривога»", "Install «Povitriana Tryvoha»", "«Powitrjana Tryvoha» installieren", "「Povitriana Tryvoha」をインストール", "تثبيت «Povitriana Tryvoha»", "להתקין את «Povitriana Tryvoha»"),
+                    t("Установить «Повітряна тривога»", "Встановити «Повітряна тривога»", "Install “Povitriana Tryvoha”", "«Powitrjana Tryvoha» installieren", "「Povitriana Tryvoha」をインストール", "تثبيت «Povitriana Tryvoha»", "להתקין את «Povitriana Tryvoha»"),
                     external = true
                 ) {
                     runCatching {
@@ -319,7 +319,7 @@ fun SettingsScreen(
         }
         if (show("n_light")) item(key = "n_light") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.BULB, lang.tr("Свет по графику", "Світло за графіком"))
+                SectionHeader(RitmIcon.BULB, lang.tr("Свет по графику", "Світло за графіком", "Power by schedule"))
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Напоминать о переключении", "Нагадувати про перемикання", "Switch reminders", "An Umschaltung erinnern", "切り替えを通知", "التذكير بالتبديل", "תזכורת מעבר"),
@@ -367,7 +367,7 @@ fun SettingsScreen(
         }
         if (show("n_summary")) item(key = "n_summary") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.CLOCK, lang.tr("Сводки", "Зведення"))
+                SectionHeader(RitmIcon.CLOCK, lang.tr("Сводки", "Зведення", "Summary"))
                 SettingSwitch(
                     RitmIcon.CALENDAR,
                     t("Сводка на завтра", "Зведення на завтра", "Tomorrow summary", "Zusammenfassung für morgen", "明日のまとめ", "ملخص الغد", "סיכום למחר"),
@@ -378,16 +378,16 @@ fun SettingsScreen(
 
                 SettingSwitch(
                     RitmIcon.BULB,
-                    lang.tr("Сводка на сегодня", "Зведення на сьогодні"),
-                    lang.tr("Утром: сколько отключений осталось и когда ближайшее", "Зранку: скільки вимкнень залишилось і коли найближче"),
+                    lang.tr("Сводка на сегодня", "Зведення на сьогодні", "Today's summary"),
+                    lang.tr("Утром: сколько отключений осталось и когда ближайшее", "Зранку: скільки вимкнень залишилось і коли найближче", "In the morning: how many outages are left and when the next one is"),
                     vm.notifyMorningSummary,
                     vm::updateNotifyMorningSummary
                 )
 
                 SettingSwitch(
                     RitmIcon.CLOCK,
-                    lang.tr("Статус в шторке", "Статус у шторці"),
-                    lang.tr("Постоянное тихое уведомление с отсчётом до переключения", "Постійне тихе сповіщення з відліком до перемикання"),
+                    lang.tr("Статус в шторке", "Статус у шторці", "Status in the shade"),
+                    lang.tr("Постоянное тихое уведомление с отсчётом до переключения", "Постійне тихе сповіщення з відліком до перемикання", "A permanent silent notification with a countdown to the switch"),
                     vm.statusNotification,
                     vm::updateStatusNotification
                 )
@@ -396,7 +396,7 @@ fun SettingsScreen(
 
         if (show("n_quiet")) item(key = "n_quiet") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.MOON, lang.tr("Ночью", "Уночі"))
+                SectionHeader(RitmIcon.MOON, lang.tr("Ночью", "Уночі", "At night"))
 
                 SettingSwitch(
                     RitmIcon.MOON,
@@ -442,22 +442,22 @@ fun SettingsScreen(
         }
         if (show("n_extra")) item(key = "n_extra") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.HOUSE, lang.tr("Датчик и Telegram", "Датчик і Telegram"))
+                SectionHeader(RitmIcon.HOUSE, lang.tr("Датчик и Telegram", "Датчик і Telegram", "Sensor and Telegram"))
                 SettingNavRow(
                     RitmIcon.HOUSE,
-                    lang.tr("Датчик света дома", "Датчик світла вдома"),
+                    lang.tr("Датчик света дома", "Датчик світла вдома", "Home power sensor"),
                     when {
-                        vm.sensorMode -> lang.tr("Этот телефон — датчик", "Цей телефон — датчик")
-                        vm.watchTopic != null -> lang.tr("Подключён — свет дома на главной", "Підключено — світло вдома на головній")
-                        else -> lang.tr("Есть ли свет дома на самом деле — по второму телефону", "Чи є світло вдома насправді — за другим телефоном")
+                        vm.sensorMode -> lang.tr("Этот телефон — датчик", "Цей телефон — датчик", "This phone is a sensor")
+                        vm.watchTopic != null -> lang.tr("Подключён — свет дома на главной", "Підключено — світло вдома на головній", "Connected: home power is shown on Home")
+                        else -> lang.tr("Есть ли свет дома на самом деле — по второму телефону", "Чи є світло вдома насправді — за другим телефоном", "Whether there really is power at home, using a second phone")
                     },
                     onOpenSensor
                 )
                 SettingNavRow(
                     RitmIcon.SHARE,
-                    lang.tr("Дублировать в Telegram", "Дублювати в Telegram"),
-                    vm.telegramChat?.let { lang.tr("Подключено: $it", "Підключено: $it") }
-                        ?: lang.tr("Себе или в семейную группу — через своего бота", "Собі або в сімейну групу — через свого бота"),
+                    lang.tr("Дублировать в Telegram", "Дублювати в Telegram", "Copy to Telegram"),
+                    vm.telegramChat?.let { lang.tr("Подключено: $it", "Підключено: $it", "Connected: $it") }
+                        ?: lang.tr("Себе или в семейную группу — через своего бота", "Собі або в сімейну групу — через свого бота", "To you or a family group, via your own bot"),
                     onOpenTelegram
                 )
 
@@ -465,7 +465,7 @@ fun SettingsScreen(
         }
         if (show("n_city")) item(key = "n_city") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SectionHeader(RitmIcon.PIN, lang.tr("Город", "Місто"))
+                SectionHeader(RitmIcon.PIN, lang.tr("Город", "Місто", "City"))
                 SettingSwitch(
                     RitmIcon.EYE,
                     t("Новости Полтавы", "Новини Полтави", "Poltava news", "Nachrichten aus Poltawa", "ポルタヴァのニュース", "أخبار بولتافا", "חדשות פולטבה"),
@@ -559,18 +559,18 @@ fun SettingsScreen(
                 )
 
                 CardDivider()
-                SectionHeader(RitmIcon.DROP, lang.tr("Снег и дождь на фоне главной", "Сніг і дощ на тлі головної"))
+                SectionHeader(RitmIcon.DROP, lang.tr("Снег и дождь на фоне главной", "Сніг і дощ на тлі головної", "Snow and rain behind Home"))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     SkyMode.entries.forEach { m -> Chip(m.title(lang), vm.skyMode == m, { vm.updateSkyMode(m) }, Modifier.weight(if (m == SkyMode.AUTO) 1.5f else 1f)) }
                 }
                 SettingHint(lang.tr(
                     "«По погоде» — как на улице; зимой в сухую погоду идёт снег. В режиме экономии заряда анимации нет.",
-                    "«За погодою» — як надворі; узимку в суху погоду йде сніг. У режимі економії заряду анімації немає."
+                    "«За погодою» — як надворі; узимку в суху погоду йде сніг. У режимі економії заряду анімації немає.", "“By weather” shows what's outside; in winter it snows in dry weather too. No animation in battery saver mode."
                 ))
 
                 CardDivider()
-                SectionHeader(RitmIcon.CALENDAR, lang.tr("Интервалы в полном графике", "Інтервали в повному графіку"))
+                SectionHeader(RitmIcon.CALENDAR, lang.tr("Интервалы в полном графике", "Інтервали в повному графіку", "Intervals in the full schedule"))
                 Spacer(Modifier.height(8.dp))
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     strings.displayModes.forEachIndexed { i, title ->
@@ -580,17 +580,17 @@ fun SettingsScreen(
                 Spacer(Modifier.height(8.dp))
                 SettingSwitch(
                     RitmIcon.CHECK,
-                    lang.tr("Сверка графика с реальностью", "Звірка графіка з реальністю"),
+                    lang.tr("Сверка графика с реальностью", "Звірка графіка з реальністю", "Schedule check against reality"),
                     lang.tr(
                         "Кнопки «Свет есть / Нет» на главной и точность графика",
-                        "Кнопки «Є світло / Немає» на головній і точність графіка"
+                        "Кнопки «Є світло / Немає» на головній і точність графіка", "“Power is on / off” buttons on Home and schedule accuracy"
                     ),
                     vm.powerReportsEnabled,
                     vm::updatePowerReports
                 )
                 if (SmallWidgets.canPin(context)) {
                     CardDivider()
-                    SectionHeader(RitmIcon.HOUSE, lang.tr("Виджет на рабочий стол", "Віджет на робочий стіл"))
+                    SectionHeader(RitmIcon.HOUSE, lang.tr("Виджет на рабочий стол", "Віджет на робочий стіл", "Home screen widget"))
                     Spacer(Modifier.height(8.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         listOf(
@@ -603,7 +603,7 @@ fun SettingsScreen(
                     }
                     SettingHint(lang.tr(
                         "Квадратик, узкая полоска или большая карточка со шкалой дня — телефон предложит поставить его на экран.",
-                        "Квадратик, вузька смужка або велика картка зі шкалою дня — телефон запропонує поставити його на екран."
+                        "Квадратик, вузька смужка або велика картка зі шкалою дня — телефон запропонує поставити його на екран.", "A square, a narrow strip or a large card with the day's scale: your phone will offer to place it on the screen."
                     ))
                 }
             }
@@ -615,8 +615,8 @@ fun SettingsScreen(
                 SettingSwitch(
                     RitmIcon.CLOCK,
                     t("Обновлять в фоне", "Оновлювати у фоні", "Update in background", "Im Hintergrund aktualisieren", "バックグラウンドで更新", "التحديث في الخلفية", "עדכון ברקע"),
-                    (if (vm.liveService) lang.tr("Раз в минуту — и на экране, и в фоне", "Щохвилини — і на екрані, і у фоні")
-                    else lang.tr("На экране раз в минуту, в фоне — примерно раз в 15 минут (раз в минуту — со службой «Ритм на связи»)", "На екрані щохвилини, у фоні — приблизно раз на 15 хвилин (щохвилини — зі службою «Ритм на зв'язку»)")),
+                    (if (vm.liveService) lang.tr("Раз в минуту — и на экране, и в фоне", "Щохвилини — і на екрані, і у фоні", "Every minute, both on screen and in the background")
+                    else lang.tr("На экране раз в минуту, в фоне — примерно раз в 15 минут (раз в минуту — со службой «Ритм на связи»)", "На екрані щохвилини, у фоні — приблизно раз на 15 хвилин (щохвилини — зі службою «Ритм на зв'язку»)", "Every minute on screen, about every 15 minutes in the background (every minute with the “Rytm is connected” service)")),
                     vm.autoSyncEnabled,
                     vm::setAutoSync
                 )
@@ -653,31 +653,31 @@ fun SettingsScreen(
                 )
                 SettingNavRow(
                     RitmIcon.WARNING,
-                    lang.tr("Застережение", "Застереження"),
-                    lang.tr("Неофициальное приложение: точность данных не гарантируется", "Неофіційний застосунок: точність даних не гарантовано")
+                    lang.tr("Застережение", "Застереження", "Disclaimer"),
+                    lang.tr("Неофициальное приложение: точность данных не гарантируется", "Неофіційний застосунок: точність даних не гарантовано", "Unofficial app: data accuracy is not guaranteed")
                 ) { showDisclaimer = true }
                 if (showDisclaimer) DisclaimerDialog(onAccept = { showDisclaimer = false })
                 SettingNavRow(
                     RitmIcon.STAR,
-                    lang.tr("Поддержать автора", "Підтримати автора"),
-                    lang.tr("Банка monobank", "Банка monobank")
+                    lang.tr("Поддержать автора", "Підтримати автора", "Support the author"),
+                    lang.tr("Банка monobank", "Банка monobank", "monobank jar")
                 ) {
                     runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, android.net.Uri.parse(DONATE_URL))) }
                 }
                 SettingNavRow(
                     RitmIcon.SHARE,
-                    lang.tr("Поделиться приложением", "Поділитися застосунком"),
-                    lang.tr("Ссылка на скачивание для друзей и родных", "Посилання на завантаження для друзів і рідних")
+                    lang.tr("Поделиться приложением", "Поділитися застосунком", "Share the app"),
+                    lang.tr("Ссылка на скачивание для друзей и родных", "Посилання на завантаження для друзів і рідних", "Download link for friends and family")
                 ) {
                     val text = lang.tr(
                         "«Ритм» — графики отключений света в Полтаве, напоминания и всё о городе. Скачать: ",
-                        "«Ритм» — графіки вимкнень світла в Полтаві, нагадування і все про місто. Завантажити: "
+                        "«Ритм» — графіки вимкнень світла в Полтаві, нагадування і все про місто. Завантажити: ", "Rytm: power outage schedules in Poltava, reminders and everything about the city. Download: "
                     ) + "https://github.com/${BuildConfig.UPDATE_REPO}/releases/latest"
                     runCatching {
                         context.startActivity(
                             Intent.createChooser(
                                 Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text),
-                                lang.tr("Поделиться «Ритмом»", "Поділитися «Ритмом»")
+                                lang.tr("Поделиться «Ритмом»", "Поділитися «Ритмом»", "Share Rytm")
                             )
                         )
                     }
@@ -697,20 +697,20 @@ fun SettingsScreen(
                         Spacer(Modifier.height(6.dp))
                     } else {
                         UpdateCheckRow(
-                            title = lang.tr("Обновления", "Оновлення"),
+                            title = lang.tr("Обновления", "Оновлення", "Update"),
                             subtitle =                             when {
-                                vm.checkingUpdate -> lang.tr("Проверяем…", "Перевіряємо…")
+                                vm.checkingUpdate -> lang.tr("Проверяем…", "Перевіряємо…", "Checking…")
                                 else -> vm.updateCheckMessage
-                                    ?: lang.tr("Сейчас установлена ${UpdateChecker.installedDisplay}", "Зараз встановлено ${UpdateChecker.installedDisplay}")
+                                    ?: lang.tr("Сейчас установлена ${UpdateChecker.installedDisplay}", "Зараз встановлено ${UpdateChecker.installedDisplay}", "Installed: ${UpdateChecker.installedDisplay}")
                             },
                             checking = vm.checkingUpdate,
-                            buttonText = lang.tr("Проверить", "Перевірити")
+                            buttonText = lang.tr("Проверить", "Перевірити", "Check")
                         ) { vm.checkForUpdates(manual = true) }
                     }
                     SettingNavRow(
                         RitmIcon.CALENDAR,
-                        lang.tr("История версий", "Історія версій"),
-                        lang.tr("Что менялось — на GitHub", "Що змінювалося — на GitHub")
+                        lang.tr("История версий", "Історія версій", "Version history"),
+                        lang.tr("Что менялось — на GitHub", "Що змінювалося — на GitHub", "The changes are listed on GitHub")
                     ) {
                         runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(UpdateChecker.releasesPage))) }
                     }
@@ -763,12 +763,12 @@ fun SettingsScreen(
         // Обратная связь — внизу: сообщить об ошибке на почту или в Telegram.
         if (show("feedback")) item(key = "feedback") {
             GlassCard(Modifier.fillMaxWidth()) {
-                SettingsCardTitle(RitmIcon.WARNING, lang.tr("Обратная связь", "Зворотний зв'язок"))
+                SettingsCardTitle(RitmIcon.WARNING, lang.tr("Обратная связь", "Зворотний зв'язок", "Feedback"))
                 Spacer(Modifier.height(6.dp))
                 SettingNavRow(
                     RitmIcon.BELL,
-                    lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
-                    lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом"),
+                    lang.tr("Сообщить об ошибке", "Повідомити про помилку", "Report a bug"),
+                    lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом", "By email or Telegram, with a screenshot"),
                     onOpenBugReport
                 )
             }
@@ -849,9 +849,9 @@ private fun HideServiceRow() {
     }
     SettingNavRow(
         RitmIcon.BELL,
-        lang.tr("Уведомление «Ритм на связи»", "Сповіщення «Ритм на зв'язку»"),
-        if (shown) lang.tr("Нажмите и выключите — тревоги будут приходить так же быстро", "Натисніть і вимкніть — тривоги надходитимуть так само швидко")
-        else lang.tr("Скрыто. Тревоги проверяются как обычно", "Сховано. Тривоги перевіряються, як і раніше")
+        lang.tr("Уведомление «Ритм на связи»", "Сповіщення «Ритм на зв'язку»", "“Rytm is connected” notification"),
+        if (shown) lang.tr("Нажмите и выключите — тревоги будут приходить так же быстро", "Натисніть і вимкніть — тривоги надходитимуть так само швидко", "Tap and turn it off: alerts will arrive just as fast")
+        else lang.tr("Скрыто. Тревоги проверяются как обычно", "Сховано. Тривоги перевіряються, як і раніше", "Hidden. Alerts are still being checked")
     ) { runCatching { context.startActivity(SensorWatchService.hideIntent(context)) } }
 }
 
@@ -1072,12 +1072,12 @@ private fun StepButton(symbol: String, description: String, onClick: () -> Unit)
 
 /** Название раздела настроек — для заголовка его экрана и строки меню. */
 fun settingsSectionTitle(id: String, lang: AppLanguage): String = when (id) {
-    "queue_places" -> lang.tr("Очередь и места", "Черга та місця")
-    "notifications" -> lang.tr("Уведомления", "Сповіщення")
-    "appearance" -> lang.tr("Язык и оформление", "Мова та оформлення")
-    "data" -> lang.tr("Обновление графика", "Оновлення графіка")
-    "about" -> lang.tr("О приложении", "Про застосунок")
-    else -> lang.tr("Настройки", "Налаштування")
+    "queue_places" -> lang.tr("Очередь и места", "Черга та місця", "Group and places")
+    "notifications" -> lang.tr("Уведомления", "Сповіщення", "Notifications")
+    "appearance" -> lang.tr("Язык и оформление", "Мова та оформлення", "Language and appearance")
+    "data" -> lang.tr("Обновление графика", "Оновлення графіка", "Schedule updates")
+    "about" -> lang.tr("О приложении", "Про застосунок", "About")
+    else -> lang.tr("Настройки", "Налаштування", "Settings")
 }
 
 /** Меню настроек: компактные пункты, каждый открывает свой экран — листать почти не нужно. */
@@ -1086,18 +1086,18 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
     val strings = LocalRitmStrings.current
     val lang = strings.lang
     val theme = when (vm.themeMode) {
-        ThemeMode.SYSTEM -> lang.tr("тема как в системе", "тема як у системі")
-        ThemeMode.LIGHT -> lang.tr("светлая тема", "світла тема")
-        ThemeMode.DARK -> lang.tr("тёмная тема", "темна тема")
+        ThemeMode.SYSTEM -> lang.tr("тема как в системе", "тема як у системі", "system theme")
+        ThemeMode.LIGHT -> lang.tr("светлая тема", "світла тема", "light theme")
+        ThemeMode.DARK -> lang.tr("тёмная тема", "темна тема", "dark theme")
     }
     val places = vm.favorites.size
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.HOUSE, settingsSectionTitle("queue_places", lang),
-                "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places") else "") { onOpenSection("queue_places") }
+                "${strings.queueTitle} ${vm.queue}" + if (places > 0) lang.tr(" · мест: $places", " · місць: $places", " · places: $places") else "") { onOpenSection("queue_places") }
             MenuDivider()
             MenuRow(RitmIcon.BELL, settingsSectionTitle("notifications", lang),
-                lang.tr("Тревоги, свет, датчик, Telegram, город", "Тривоги, світло, датчик, Telegram, місто")) { onOpenSection("notifications") }
+                lang.tr("Тревоги, свет, датчик, Telegram, город", "Тривоги, світло, датчик, Telegram, місто", "Alerts, power, sensor, Telegram, city")) { onOpenSection("notifications") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.DROP, settingsSectionTitle("appearance", lang),
@@ -1107,20 +1107,20 @@ private fun SettingsMenu(vm: RitmViewModel, onOpenSection: (String) -> Unit, onO
             val synced = vm.lastSyncAtMs.takeIf { it > 0 }?.let {
                 val t = java.time.Instant.ofEpochMilli(it).atZone(KYIV_ZONE)
                 val time = "%02d:%02d".format(t.hour, t.minute)
-                if (t.toLocalDate() == java.time.LocalDate.now(KYIV_ZONE)) lang.tr("обновлён в $time", "оновлено о $time")
-                else lang.tr("обновлён %02d.%02d", "оновлено %02d.%02d").format(t.dayOfMonth, t.monthValue)
-            } ?: lang.tr("ещё не обновлялся", "ще не оновлювався")
+                if (t.toLocalDate() == java.time.LocalDate.now(KYIV_ZONE)) lang.tr("обновлён в $time", "оновлено о $time", "updated at $time")
+                else lang.tr("обновлён %02d.%02d", "оновлено %02d.%02d", "updated %02d.%02d").format(t.dayOfMonth, t.monthValue)
+            } ?: lang.tr("ещё не обновлялся", "ще не оновлювався", "not updated yet")
             MenuRow(RitmIcon.REFRESH, settingsSectionTitle("data", lang),
                 synced.replaceFirstChar { it.uppercase() } + " · " +
-                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("в фоне раз в минуту", "у фоні щохвилини") else lang.tr("на экране раз в минуту", "на екрані щохвилини")) else lang.tr("автообновление выключено", "автооновлення вимкнено")
+                    if (vm.autoSyncEnabled) (if (vm.liveService) lang.tr("в фоне раз в минуту", "у фоні щохвилини", "every minute in the background") else lang.tr("на экране раз в минуту", "на екрані щохвилини", "every minute on screen")) else lang.tr("автообновление выключено", "автооновлення вимкнено", "auto-update is off")
             ) { onOpenSection("data") }
         }
         GlassCard(Modifier.fillMaxWidth()) {
             MenuRow(RitmIcon.EYE, settingsSectionTitle("about", lang),
-                lang.tr("Версия ${UpdateChecker.installedDisplay} · источники · поделиться", "Версія ${UpdateChecker.installedDisplay} · джерела · поділитися")) { onOpenSection("about") }
+                lang.tr("Версия ${UpdateChecker.installedDisplay} · источники · поделиться", "Версія ${UpdateChecker.installedDisplay} · джерела · поділитися", "Version ${UpdateChecker.installedDisplay} · sources · share")) { onOpenSection("about") }
             MenuDivider()
-            MenuRow(RitmIcon.SHARE, lang.tr("Сообщить об ошибке", "Повідомити про помилку"),
-                lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом"), onOpenBugReport)
+            MenuRow(RitmIcon.SHARE, lang.tr("Сообщить об ошибке", "Повідомити про помилку", "Report a bug"),
+                lang.tr("На почту или в Telegram — со скриншотом", "На пошту або в Telegram — зі скриншотом", "By email or Telegram, with a screenshot"), onOpenBugReport)
         }
     }
 }

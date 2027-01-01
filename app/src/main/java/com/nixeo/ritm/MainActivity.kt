@@ -722,7 +722,7 @@ private fun Header(
                                 )
                                 val sub = listOfNotNull(
                                     s.place.queue.takeIf { s.place.label.isNotBlank() },
-                                    s.state?.let { strings.stateLabel(it) + (s.nextChangeTime?.let { t -> " до $t" } ?: "") }
+                                    s.state?.let { strings.stateLabel(it) + (s.nextChangeTime?.let { t -> strings.tr(" до $t", " до $t", " until $t") } ?: "") }
                                 ).joinToString(" · ")
                                 if (sub.isNotEmpty()) Text(sub, color = c.textSecondary, fontSize = 12.sp, maxLines = 1)
                             }
@@ -741,7 +741,7 @@ private fun Header(
                 )
                 androidx.compose.material3.DropdownMenuItem(
                     leadingIcon = { RitmIconView(RitmIcon.HOUSE, c.textSecondary, Modifier.size(16.dp)) },
-                    text = { Text(lang.tr("Другая очередь…", "Інша черга…"), color = c.textPrimary, fontSize = 14.sp) },
+                    text = { Text(lang.tr("Другая очередь…", "Інша черга…", "Another group…"), color = c.textPrimary, fontSize = 14.sp) },
                     onClick = { menuOpen = false; onOtherQueue() }
                 )
                 androidx.compose.material3.DropdownMenuItem(
@@ -764,14 +764,14 @@ private fun Header(
                 icon = RitmIcon.GLOBE,
                 selected = false,
                 onClick = { onOpenLink(SiteLink.SITE) },
-                contentDescription = lang.tr("Сайт", "Сайт")
+                contentDescription = lang.tr("Сайт", "Сайт", "Website")
             )
             Spacer(Modifier.width(8.dp))
             IconChip(
                 icon = RitmIcon.TELEGRAM,
                 selected = false,
                 onClick = { onOpenLink(SiteLink.BOT) },
-                contentDescription = lang.tr("Telegram-бот", "Telegram-бот")
+                contentDescription = lang.tr("Telegram-бот", "Telegram-бот", "Telegram bot")
             )
         }
         // Справа — «Порядок плиток» (настройки теперь вкладкой внизу). В режиме правки — «✓ Готово».
@@ -781,7 +781,7 @@ private fun Header(
                 icon = if (editing) RitmIcon.CHECK else RitmIcon.PENCIL,
                 selected = editing,
                 onClick = onEditClick,
-                contentDescription = if (editing) strings.lang.tr("Готово", "Готово") else strings.lang.tr("Порядок плиток", "Порядок плиток")
+                contentDescription = if (editing) strings.lang.tr("Готово", "Готово", "Done") else strings.lang.tr("Порядок плиток", "Порядок плиток", "Tile order")
             )
         }
     }
@@ -794,11 +794,11 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     val lang = LocalRitmStrings.current.lang
     val items = Tabs.order.map { tab ->
         when (tab) {
-            Tabs.HOME -> RitmIcon.HOUSE to lang.tr("Главная", "Головна")
-            Tabs.NEWS -> RitmIcon.NEWS to lang.tr("Новости", "Новини")
-            Tabs.PRICES -> RitmIcon.CART to lang.tr("Цены", "Ціни")
-            Tabs.LIGHT -> RitmIcon.BULB to lang.tr("Свет", "Світло")
-            else -> RitmIcon.MENU to lang.tr("Ещё", "Ще")
+            Tabs.HOME -> RitmIcon.HOUSE to lang.tr("Главная", "Головна", "Home")
+            Tabs.NEWS -> RitmIcon.NEWS to lang.tr("Новости", "Новини", "News")
+            Tabs.PRICES -> RitmIcon.CART to lang.tr("Цены", "Ціни", "Prices")
+            Tabs.LIGHT -> RitmIcon.BULB to lang.tr("Свет", "Світло", "Power")
+            else -> RitmIcon.MENU to lang.tr("Ещё", "Ще", "More")
         }
     }
     // Настройки живут внутри «Ще» — подсвечиваем её кнопку.
@@ -901,7 +901,7 @@ private fun FullScreenPage(title: String, onBack: () -> Unit, content: @Composab
                 ) {
                     RitmIconView(RitmIcon.CHEVRON_DOWN, c.accent, Modifier.size(20.dp).rotate(90f))
                     Spacer(Modifier.width(2.dp))
-                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад"), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                    Text(LocalRitmStrings.current.lang.tr("Назад", "Назад", "Back"), color = c.accent, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
                 }
                 // Одна строка: длинное название слегка уменьшается, а не переносится.
                 androidx.compose.foundation.text.BasicText(

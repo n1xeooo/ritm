@@ -43,10 +43,10 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
     fun t(ru: String, ua: String, en: String, de: String, ja: String, ar: String, he: String) = lang.tr(ru, ua, en, de, ja, ar, he)
     return listOf(
         DataSource(
-            lang.tr("Графики отключений света", "Графіки відключень світла"),
-            lang.tr("АТ «Полтаваоблэнерго» · poe.pl.ua", "АТ «Полтаваобленерго» · poe.pl.ua"),
+            lang.tr("Графики отключений света", "Графіки відключень світла", "Power outage schedules"),
+            lang.tr("АТ «Полтаваоблэнерго» · poe.pl.ua", "АТ «Полтаваобленерго» · poe.pl.ua", "JSC Poltavaoblenergo · poe.pl.ua"),
             "https://www.poe.pl.ua/disconnection/power-outages/",
-            lang.tr("Официальный график, через сайт «Ритма». Сайт не ответит — приложение спросит облэнерго само. Аварийные отключения — по сообщениям Укрэнерго.", "Офіційний графік, через сайт «Ритму». Сайт не відповість — застосунок спитає обленерго сам. Аварійні відключення — за повідомленнями Укренерго.")
+            lang.tr("Официальный график, через сайт «Ритма». Сайт не ответит — приложение спросит облэнерго само. Аварийные отключения — по сообщениям Укрэнерго.", "Офіційний графік, через сайт «Ритму». Сайт не відповість — застосунок спитає обленерго сам. Аварійні відключення — за повідомленнями Укренерго.", "The official schedule, via the Rytm site. If the site doesn't answer, the app asks the power company itself. Emergency outages come from Ukrenergo messages.")
         ),
         DataSource(
             t("Очередь по адресу", "Черга за адресою", "Group by address", "Gruppe nach Adresse", "住所からグループ", "المجموعة حسب العنوان", "קבוצה לפי כתובת"),
@@ -57,7 +57,7 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
             t("Воздушные тревоги", "Повітряні тривоги", "Air raid alerts", "Luftalarm", "空襲警報", "إنذارات الغارات الجوية", "אזעקות"),
             "«Повітряна тривога» · ukrainealarm.com",
             "https://map.ukrainealarm.com",
-            lang.tr("Данные официального приложения через сайт «Ритма». Проверка раз в минуту, даже когда приложение закрыто. Сайт не ответит — приложение спросит запасной сервер.", "Дані офіційного застосунку через сайт «Ритму». Перевірка щохвилини, навіть коли застосунок закритий. Сайт не відповість — застосунок спитає запасний сервер.")
+            lang.tr("Данные официального приложения через сайт «Ритма». Проверка раз в минуту, даже когда приложение закрыто. Сайт не ответит — приложение спросит запасной сервер.", "Дані офіційного застосунку через сайт «Ритму». Перевірка щохвилини, навіть коли застосунок закритий. Сайт не відповість — застосунок спитає запасний сервер.", "Data from the official app via the Rytm site. Checked every minute, even when the app is closed. If the site doesn't answer, the app asks a backup server.")
         ),
         DataSource(
             t("Укрытия и пункты несокрушимости", "Укриття та пункти незламності", "Shelters and Invincibility Points", "Schutzräume und Unbezwingbarkeitspunkte", "避難所と不屈の拠点", "الملاجئ ونقاط الصمود", "מקלטים ונקודות חוסן"),
@@ -75,21 +75,21 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
             "https://suspilne.media/poltava/"
         ),
         DataSource(
-            lang.tr("Цены в магазинах", "Ціни в магазинах"),
+            lang.tr("Цены в магазинах", "Ціни в магазинах", "Store prices"),
             "«Сільпо» · АТБ · METRO (zakaz.ua)",
             "https://silpo.ua",
-            lang.tr("Онлайн-каталоги магазинов, раз в час. Слова поиска отправляются «Сільпо» и METRO.", "Онлайн-каталоги магазинів, раз на годину. Слова пошуку надсилаються «Сільпо» та METRO.")
+            lang.tr("Онлайн-каталоги магазинов, раз в час. Слова поиска отправляются «Сільпо» и METRO.", "Онлайн-каталоги магазинів, раз на годину. Слова пошуку надсилаються «Сільпо» та METRO.", "Online store catalogues, once an hour. Search words are sent to Silpo and METRO.")
         ),
         DataSource(
-            lang.tr("Афиша", "Афіша"),
+            lang.tr("Афиша", "Афіша", "Events"),
             "Concert.ua · Karabas · Internet-bilet",
             "https://poltava.internet-bilet.ua/"
         ),
         DataSource(
-            lang.tr("Заведения города", "Заклади міста"),
+            lang.tr("Заведения города", "Заклади міста", "City places"),
             "© OpenStreetMap (ODbL)",
             "https://www.openstreetmap.org/copyright",
-            lang.tr("Аптеки, больницы, почта и другие, список от 23.12.2026.", "Аптеки, лікарні, пошта та інші, список від 23.12.2026.")
+            lang.tr("Аптеки, больницы, почта и другие, список от 23.12.2026.", "Аптеки, лікарні, пошта та інші, список від 23.12.2026.", "Pharmacies, hospitals, post offices and more, list from 23.12.2026.")
         ),
         DataSource(
             t("Афиша кино", "Афіша кіно", "Cinema listings", "Kinoprogramm", "映画の上映情報", "مواعيد السينما", "לוח הקרנות"),
@@ -103,28 +103,28 @@ private fun dataSources(lang: AppLanguage): List<DataSource> {
             t("Открытые данные, лицензия CC BY 4.0.", "Відкриті дані, ліцензія CC BY 4.0.", "Open data, CC BY 4.0 license.", "Offene Daten, Lizenz CC BY 4.0.", "オープンデータ、CC BY 4.0 ライセンス。", "بيانات مفتوحة، ترخيص CC BY 4.0.", "נתונים פתוחים, רישיון CC BY 4.0.")
         ),
         DataSource(
-            lang.tr("Больницы, аптеки, кафе и досуг", "Лікарні, аптеки, кафе й дозвілля"),
+            lang.tr("Больницы, аптеки, кафе и досуг", "Лікарні, аптеки, кафе й дозвілля", "Hospitals, pharmacies, cafés and leisure"),
             "OpenStreetMap · openstreetmap.org",
             "https://www.openstreetmap.org/copyright",
-            lang.tr("© участники OpenStreetMap, лицензия ODbL.", "© учасники OpenStreetMap, ліцензія ODbL.")
+            lang.tr("© участники OpenStreetMap, лицензия ODbL.", "© учасники OpenStreetMap, ліцензія ODbL.", "© OpenStreetMap contributors, ODbL license.")
         ),
         DataSource(
-            lang.tr("Шрифт", "Шрифт"),
+            lang.tr("Шрифт", "Шрифт", "Font"),
             "Fixel · MacPaw",
             "https://github.com/MacPaw/Fixel",
-            lang.tr("Лицензия SIL Open Font License 1.1.", "Ліцензія SIL Open Font License 1.1.")
+            lang.tr("Лицензия SIL Open Font License 1.1.", "Ліцензія SIL Open Font License 1.1.", "SIL Open Font License 1.1.")
         ),
         DataSource(
-            lang.tr("Библиотека карт", "Бібліотека мап"),
+            lang.tr("Библиотека карт", "Бібліотека мап", "Map library"),
             "Leaflet · © Volodymyr Agafonkin, CloudMade",
             "https://github.com/Leaflet/Leaflet/blob/v1.9.4/LICENSE",
-            lang.tr("Лицензия BSD 2-Clause.", "Ліцензія BSD 2-Clause.")
+            lang.tr("Лицензия BSD 2-Clause.", "Ліцензія BSD 2-Clause.", "BSD 2-Clause license.")
         ),
         DataSource(
-            lang.tr("Фото Полтавы", "Фото Полтави"),
+            lang.tr("Фото Полтавы", "Фото Полтави", "Poltava photos"),
             "Wikimedia Commons · Alina Kvasha, Batsv, Alexostrov, Lahgo",
             "https://commons.wikimedia.org/?curid=92618134",
-            lang.tr("Лицензия CC BY-SA, снимки уменьшены и обрезаны.", "Ліцензія CC BY-SA, знімки зменшено й обрізано.")
+            lang.tr("Лицензия CC BY-SA, снимки уменьшены и обрезаны.", "Ліцензія CC BY-SA, знімки зменшено й обрізано.", "CC BY-SA license, photos resized and cropped.")
         ),
         DataSource(
             t("Курсы валют", "Курси валют", "Exchange rates", "Wechselkurse", "為替レート", "أسعار الصرف", "שערי מטבע"),
@@ -207,7 +207,7 @@ fun AboutOverlay(onClose: () -> Unit) {
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(
-                        t("«Ритм» — неофициальное приложение. Данные берутся с сайтов ниже и могут запаздывать или содержать ошибки. В опасной ситуации ориентируйтесь на сирены, официальное приложение «Повітряна тривога» и службы 101, 102, 103, 112.", "«Ритм» — неофіційний застосунок. Дані беруться із сайтів нижче й можуть запізнюватися або містити помилки. У небезпечній ситуації орієнтуйтеся на сирени, офіційний застосунок «Повітряна тривога» та служби 101, 102, 103, 112.", "Rytm is an unofficial app. Data comes from the sites below and may be delayed or contain errors. In danger, rely on sirens, the official «Povitriana Tryvoha» app and services 101, 102, 103, 112.", "Rytm ist eine inoffizielle App. Die Daten stammen von den unten genannten Seiten und können verspätet oder fehlerhaft sein. Verlass dich im Ernstfall auf Sirenen, die offizielle App «Powitrjana Tryvoha» und die Notrufe 101, 102, 103, 112.", "リトムは非公式アプリです。データは下記のサイトから取得しており、遅れや誤りがある場合があります。危険な状況では、サイレン、公式アプリ「Povitriana Tryvoha」、緊急番号 101・102・103・112 に従ってください。", "ريتم تطبيق غير رسمي. تأتي البيانات من المواقع أدناه وقد تتأخر أو تحتوي أخطاء. في الخطر اعتمد على صفارات الإنذار والتطبيق الرسمي «Povitriana Tryvoha» وأرقام الطوارئ 101 و102 و103 و112.", "ריתם היא אפליקציה לא רשמית. הנתונים מגיעים מהאתרים למטה ועלולים לאחר או להכיל שגיאות. בסכנה הסתמכו על הצפירות, על האפליקציה הרשמית «Povitriana Tryvoha» ועל מוקדי החירום 101, 102, 103, 112."),
+                        t("«Ритм» — неофициальное приложение. Данные берутся с сайтов ниже и могут запаздывать или содержать ошибки. В опасной ситуации ориентируйтесь на сирены, официальное приложение «Повітряна тривога» и службы 101, 102, 103, 112.", "«Ритм» — неофіційний застосунок. Дані беруться із сайтів нижче й можуть запізнюватися або містити помилки. У небезпечній ситуації орієнтуйтеся на сирени, офіційний застосунок «Повітряна тривога» та служби 101, 102, 103, 112.", "Rytm is an unofficial app. Data comes from the sites below and may be delayed or contain errors. In danger, rely on sirens, the official “Povitriana Tryvoha” app and services 101, 102, 103, 112.", "Rytm ist eine inoffizielle App. Die Daten stammen von den unten genannten Seiten und können verspätet oder fehlerhaft sein. Verlass dich im Ernstfall auf Sirenen, die offizielle App «Powitrjana Tryvoha» und die Notrufe 101, 102, 103, 112.", "リトムは非公式アプリです。データは下記のサイトから取得しており、遅れや誤りがある場合があります。危険な状況では、サイレン、公式アプリ「Povitriana Tryvoha」、緊急番号 101・102・103・112 に従ってください。", "ريتم تطبيق غير رسمي. تأتي البيانات من المواقع أدناه وقد تتأخر أو تحتوي أخطاء. في الخطر اعتمد على صفارات الإنذار والتطبيق الرسمي «Povitriana Tryvoha» وأرقام الطوارئ 101 و102 و103 و112.", "ריתם היא אפליקציה לא רשמית. הנתונים מגיעים מהאתרים למטה ועלולים לאחר או להכיל שגיאות. בסכנה הסתמכו על הצפירות, על האפליקציה הרשמית «Povitriana Tryvoha» ועל מוקדי החירום 101, 102, 103, 112."),
                         color = c.textSecondary,
                         fontSize = 14.sp,
                         lineHeight = 20.sp
@@ -227,8 +227,8 @@ fun AboutOverlay(onClose: () -> Unit) {
                     RitmIconView(RitmIcon.STAR, c.accent, Modifier.size(22.dp))
                     Spacer(Modifier.width(12.dp))
                     Column(Modifier.weight(1f)) {
-                        Text(lang.tr("Поддержать автора", "Підтримати автора"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
-                        Text(lang.tr("Банка monobank", "Банка monobank"), color = c.accent, fontSize = 14.sp)
+                        Text(lang.tr("Поддержать автора", "Підтримати автора", "Support the author"), color = c.textPrimary, fontSize = 15.sp, fontWeight = FontWeight.SemiBold)
+                        Text(lang.tr("Банка monobank", "Банка monobank", "monobank jar"), color = c.accent, fontSize = 14.sp)
                     }
                     RitmIconView(RitmIcon.CHEVRON_DOWN, c.textSecondary, Modifier.size(18.dp).rotate(-90f))
                 }

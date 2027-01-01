@@ -37,10 +37,10 @@ object StatusNotification {
         }
         val l = strings.lang
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL, l.tr("Статус света в шторке", "Статус світла в шторці"), NotificationManager.IMPORTANCE_LOW).apply {
+            NotificationChannel(CHANNEL, l.tr("Статус света в шторке", "Статус світла в шторці", "Power status in the notification shade"), NotificationManager.IMPORTANCE_LOW).apply {
                 description = l.tr(
                     "Постоянное тихое уведомление: есть ли свет и сколько до переключения",
-                    "Постійне тихе сповіщення: чи є світло і скільки до перемикання"
+                    "Постійне тихе сповіщення: чи є світло і скільки до перемикання", "A permanent silent notification: is the power on and how long until it switches"
                 )
                 setShowBadge(false)
             }
@@ -51,7 +51,7 @@ object StatusNotification {
         val text = buildString {
             append(snap.targetText ?: strings.scheduleMissingToday)
             if (snap.isEmergency) append(" · ").append(strings.mid(strings.emergencyBannerTitle))
-            snap.staleSince?.let { append(l.tr(" · данные от $it", " · дані від $it")) }
+            snap.staleSince?.let { append(l.tr(" · данные от $it", " · дані від $it", " · data from $it")) }
         }
         val open = PendingIntent.getActivity(
             app, ID,

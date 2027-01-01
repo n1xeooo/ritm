@@ -15,7 +15,7 @@ object SiteLink {
         runCatching {
             context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
         }.onFailure {
-            Toast.makeText(context, lang.tr("Нечем открыть ссылку: ", "Немає чим відкрити посилання: ") + url, Toast.LENGTH_LONG).show()
+            Toast.makeText(context, lang.tr("Нечем открыть ссылку: ", "Немає чим відкрити посилання: ", "No app to open the link: ") + url, Toast.LENGTH_LONG).show()
         }
     }
 }

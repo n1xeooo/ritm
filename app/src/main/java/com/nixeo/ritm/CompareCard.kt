@@ -48,12 +48,12 @@ fun CompareCard(
         favorites.firstOrNull { it.queue == q }?.label?.takeIf { it.isNotBlank() } ?: "${strings.queueTitle} $q"
 
     GlassCard(Modifier.fillMaxWidth()) {
-        SectionHeader(RitmIcon.BULB, lang.tr("Сравнить с другим графиком", "Порівняти з іншим графіком"))
+        SectionHeader(RitmIcon.BULB, lang.tr("Сравнить с другим графиком", "Порівняти з іншим графіком", "Compare with another schedule"))
         Spacer(Modifier.height(4.dp))
         Text(
             lang.tr(
                 "Общие часы со светом: удобно созвониться, поработать или зайти в гости.",
-                "Спільні години зі світлом: зручно бути на зв'язку, попрацювати чи зайти в гості."
+                "Спільні години зі світлом: зручно бути на зв'язку, попрацювати чи зайти в гості.", "Shared hours of power: a good time to call, work or visit."
             ),
             color = c.textSecondary,
             fontSize = 12.sp,
@@ -75,7 +75,7 @@ fun CompareCard(
             }
             val pickedOther = other?.takeIf { q -> places.none { it.queue == q } }
             Chip(
-                text = (if (pickedOther != null) "${strings.queueTitle} $pickedOther" else lang.tr("Другая очередь", "Інша черга")) +
+                text = (if (pickedOther != null) "${strings.queueTitle} $pickedOther" else lang.tr("Другая очередь", "Інша черга", "Another group")) +
                     if (showAll) " ▴" else " ▾",
                 selected = showAll || (other != null && places.none { it.queue == other }),
                 onClick = { showAll = !showAll }
@@ -111,8 +111,8 @@ fun CompareCard(
         Spacer(Modifier.height(12.dp))
         if (otherSlots == null) {
             Text(
-                if (loadingQueue == target) lang.tr("Загружаем график очереди $target…", "Завантажуємо графік черги $target…")
-                else lang.tr("Для очереди $target графика на этот день пока нет.", "Для черги $target графіка на цей день поки немає."),
+                if (loadingQueue == target) lang.tr("Загружаем график очереди $target…", "Завантажуємо графік черги $target…", "Loading the schedule for group $target…")
+                else lang.tr("Для очереди $target графика на этот день пока нет.", "Для черги $target графіка на цей день поки немає.", "No schedule for group $target on this day yet."),
                 color = c.textSecondary,
                 fontSize = 13.sp
             )
@@ -131,7 +131,7 @@ fun CompareCard(
         if (overlap.hasOverlap) {
             Text(
                 lang.tr("Свет у обоих (${strings.formatDuration(overlap.bothOnMinutes)}):",
-                    "Світло в обох (${strings.formatDuration(overlap.bothOnMinutes)}):"),
+                    "Світло в обох (${strings.formatDuration(overlap.bothOnMinutes)}):", "Both have power (${strings.formatDuration(overlap.bothOnMinutes)}):"),
                 color = c.textSecondary,
                 fontSize = 13.sp
             )
@@ -147,9 +147,9 @@ fun CompareCard(
                 val next = overlap.nextBothOn(nowSlot)
                 Spacer(Modifier.height(6.dp))
                 val text = when {
-                    next == null -> lang.tr("Сегодня общих окон со светом больше нет.", "Сьогодні спільних вікон зі світлом більше немає.")
-                    nowSlot >= next.startSlot -> lang.tr("Сейчас свет у обоих — до ${next.endText}", "Зараз світло в обох — до ${next.endText}")
-                    else -> lang.tr("Ближайшее общее окно: ", "Найближче спільне вікно: ") + timeRange(next.startText, next.endText)
+                    next == null -> lang.tr("Сегодня общих окон со светом больше нет.", "Сьогодні спільних вікон зі світлом більше немає.", "No more shared windows with power today.")
+                    nowSlot >= next.startSlot -> lang.tr("Сейчас свет у обоих — до ${next.endText}", "Зараз світло в обох — до ${next.endText}", "Both have power now, until ${next.endText}")
+                    else -> lang.tr("Ближайшее общее окно: ", "Найближче спільне вікно: ", "Next shared window: ") + timeRange(next.startText, next.endText)
                 }
                 Text(
                     text,
@@ -160,7 +160,7 @@ fun CompareCard(
             }
         } else {
             Text(
-                lang.tr("Пересечений по свету нет", "Спільних годин зі світлом немає"),
+                lang.tr("Пересечений по свету нет", "Спільних годин зі світлом немає", "No shared hours of power"),
                 color = c.warning,
                 fontSize = 15.sp,
                 fontWeight = FontWeight.SemiBold
@@ -168,7 +168,7 @@ fun CompareCard(
             Spacer(Modifier.height(2.dp))
             Text(
                 lang.tr("Свет ни разу не совпадает: когда он есть у вас, там его нет, и наоборот.",
-                    "Світло жодного разу не збігається: коли воно є у вас, там його немає, і навпаки."),
+                    "Світло жодного разу не збігається: коли воно є у вас, там його немає, і навпаки.", "The power never overlaps: when it's on at yours, it's off there, and vice versa."),
                 color = c.textSecondary,
                 fontSize = 12.sp
             )

@@ -23,9 +23,9 @@ object RitmNotifications {
     fun showUpdate(context: Context, update: AppUpdate, strings: RitmStrings) {
         val nm = ensureChannels(context, strings)
         val l = strings.lang
-        val title = l.tr("Доступна новая версия «Ритма» — ${UpdateChecker.display(update.versionName)}", "Доступна нова версія «Ритму» — ${UpdateChecker.display(update.versionName)}")
+        val title = l.tr("Доступна новая версия «Ритма» — ${UpdateChecker.display(update.versionName)}", "Доступна нова версія «Ритму» — ${UpdateChecker.display(update.versionName)}", "A new version of Rytm is available: ${UpdateChecker.display(update.versionName)}")
         val text = update.notes.lineSequence().firstOrNull { it.isNotBlank() }?.removePrefix("• ")
-            ?: l.tr("Нажмите, чтобы обновить", "Натисніть, щоб оновити")
+            ?: l.tr("Нажмите, чтобы обновить", "Натисніть, щоб оновити", "Tap to refresh")
         notify(context, nm, CHANNEL_UPDATES, UPDATE_NOTIFICATION_ID, title, text)
     }
 
@@ -33,8 +33,8 @@ object RitmNotifications {
     fun showAnnouncement(context: Context, id: Int, title: String, text: String, url: String?, strings: RitmStrings) {
         val nm = ensureChannels(context, strings)
         nm.createNotificationChannel(
-            NotificationChannel(CHANNEL_ANNOUNCE, strings.lang.tr("Объявления", "Оголошення"), NotificationManager.IMPORTANCE_HIGH).apply {
-                description = strings.lang.tr("Сообщения от автора «Ритма»", "Повідомлення від автора «Ритму»")
+            NotificationChannel(CHANNEL_ANNOUNCE, strings.lang.tr("Объявления", "Оголошення", "Announcements"), NotificationManager.IMPORTANCE_HIGH).apply {
+                description = strings.lang.tr("Сообщения от автора «Ритма»", "Повідомлення від автора «Ритму»", "Messages from the author of Rytm")
             }
         )
         // По нажатию — «Ритм» (не Telegram): весь текст и так виден в развёрнутом уведомлении.
@@ -178,7 +178,7 @@ object RitmNotifications {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ALERTS,
-                l.tr("Тревога: три вибрации", "Тривога: три вібрації"),
+                l.tr("Тревога: три вибрации", "Тривога: три вібрації", "Alert: three vibrations"),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
                 description = l.tr(
@@ -198,10 +198,10 @@ object RitmNotifications {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ALERTS_SINGLE,
-                l.tr("Тревога: одна вибрация", "Тривога: одна вібрація"),
+                l.tr("Тревога: одна вибрация", "Тривога: одна вібрація", "Alert: one vibration"),
                 NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = l.tr("Тревога одной вибрацией; так же приходит отбой", "Тривога однією вібрацією; так само надходить відбій")
+                description = l.tr("Тревога одной вибрацией; так же приходит отбой", "Тривога однією вібрацією; так само надходить відбій", "Alert with one vibration, same for the all clear")
                 enableVibration(true)
                 vibrationPattern = longArrayOf(0, 600)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -210,10 +210,10 @@ object RitmNotifications {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_ALERTS_SILENT,
-                l.tr("Тревога: беззвучно", "Тривога: беззвучно"),
+                l.tr("Тревога: беззвучно", "Тривога: беззвучно", "Alert: silent"),
                 NotificationManager.IMPORTANCE_DEFAULT
             ).apply {
-                description = l.tr("Только уведомление — без звука и вибрации", "Лише сповіщення — без звуку й вібрації")
+                description = l.tr("Только уведомление — без звука и вибрации", "Лише сповіщення — без звуку й вібрації", "Just a notification, no sound or vibration")
                 setSound(null, null)
                 enableVibration(false)
                 lockscreenVisibility = Notification.VISIBILITY_PUBLIC
@@ -258,10 +258,10 @@ object RitmNotifications {
         nm.createNotificationChannel(
             NotificationChannel(
                 CHANNEL_UPDATES,
-                l.tr("Обновления приложения", "Оновлення застосунку"),
+                l.tr("Обновления приложения", "Оновлення застосунку", "App updates"),
                 if (updatesOff) NotificationManager.IMPORTANCE_NONE else NotificationManager.IMPORTANCE_HIGH
             ).apply {
-                description = l.tr("Когда выходит новая версия «Ритма»", "Коли виходить нова версія «Ритму»")
+                description = l.tr("Когда выходит новая версия «Ритма»", "Коли виходить нова версія «Ритму»", "When a new version of Rytm is released")
             }
         )
         nm.deleteNotificationChannel(CHANNEL_UPDATES_OLD)

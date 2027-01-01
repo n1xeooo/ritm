@@ -220,12 +220,12 @@ fun TileBoard(
                         Box(if (nested(id)) Modifier else Modifier.clearAndSetSemantics { contentDescription = name }) { tile(id) }
                         if (!nested(id)) Box(Modifier.matchParentSize().pointerInput(Unit) {})
                         if (canHide(id)) CornerButton(
-                            RitmIcon.CROSS, lang.tr("Спрятать «$name»", "Сховати «$name»"), small = true,
+                            RitmIcon.CROSS, lang.tr("Спрятать «$name»", "Сховати «$name»", "Hide “$name”"), small = true,
                             Modifier.align(Alignment.TopStart).offset(if (columns > 1) (-16).dp else (-10).dp, if (columns > 1) (-17).dp else (-12).dp)
                                 .pointerInput(id) { detectTap { onHide(id) } }
                         ) { onHide(id) }
                         CornerButton(
-                            RitmIcon.MOVE, lang.tr("Перетащить «$name»", "Перетягнути «$name»"), small = columns > 1,
+                            RitmIcon.MOVE, lang.tr("Перетащить «$name»", "Перетягнути «$name»", "Drag “$name”"), small = columns > 1,
                             Modifier.align(Alignment.TopEnd).offset(10.dp, (-12).dp)
                                 .semantics {
                                     fun step(d: Int): Boolean {
@@ -235,8 +235,8 @@ fun TileBoard(
                                         return true
                                     }
                                     customActions = listOf(
-                                        CustomAccessibilityAction(lang.tr("Раньше", "Раніше")) { step(-1) },
-                                        CustomAccessibilityAction(lang.tr("Позже", "Пізніше")) { step(1) }
+                                        CustomAccessibilityAction(lang.tr("Раньше", "Раніше", "Earlier")) { step(-1) },
+                                        CustomAccessibilityAction(lang.tr("Позже", "Пізніше", "Later")) { step(1) }
                                     )
                                 }
                                 .pointerInput(id) {
@@ -335,12 +335,12 @@ fun AreaBoard(vm: RitmViewModel, area: OrderArea, scrollBy: (Float) -> Float, ti
     Column(Modifier.fillMaxWidth()) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
-                lang.tr("Тяните плитку за кнопку справа вверху. Крестик прячет её.", "Тягніть плитку за кнопку праворуч угорі. Хрестик ховає її."),
+                lang.tr("Тяните плитку за кнопку справа вверху. Крестик прячет её.", "Тягніть плитку за кнопку праворуч угорі. Хрестик ховає її.", "Drag a tile by the button at the top right. The cross hides it."),
                 color = c.textSecondary, fontSize = 13.sp, lineHeight = 18.sp, modifier = Modifier.weight(1f)
             )
             if (changed) {
                 Spacer(Modifier.width(10.dp))
-                Chip(lang.tr("Сбросить", "Скинути"), false, { areas.forEach(vm::resetCardOrder) })
+                Chip(lang.tr("Сбросить", "Скинути", "Reset"), false, { areas.forEach(vm::resetCardOrder) })
             }
         }
         if (hidden.isNotEmpty()) {
