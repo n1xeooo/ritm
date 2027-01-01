@@ -65,4 +65,24 @@ class UtilitiesTest {
         assertEquals("30 грудня – 2 січня, 9:00–17:00", Utilities.day(b.notices[1], AppLanguage.UK, day))
         assertEquals("вул. Полюсна, 10, 12", Utilities.where(b.notices[1], AppLanguage.UK))
     }
+
+    /** Настоящий ответ сайта от 01.01.2027. */
+    @Test
+    fun readsLiveAnswer() {
+        val b = Utilities.parse("""{"at":"2027-01-01T17:50:52+02:00","failed":[],"items":[{"id":"water:timchasove-pripinennya-vodopostachannya1-192s440","kind":"water","title":"Тимчасове припинення водопостачання","text":"У зв’язку з ремонтом водопровідної мережі 31.12.2026 тимчасово припинено холодне водопостачання за адресами: * вул. Котляревського, 15, 16; * вул. Соборності, 25, 27, 28/13, 32.","url":"https://vodokanal.poltava.ua/uk/novini/timchasove-pripinennya-vodopostachannya1234567891011121314151617181920212223242526272829303132333435363738394041424344454647484950515253545556575859","published":"2026-12-31","from":"2026-12-31","to":null,"hours":null,"places":[{"street":"вул. Котляревського","houses":["15","16"]},{"street":"вул. Соборності","houses":["25","27","28/13","32"]}]}]}""")
+        val n = b.notices.single()
+        assertEquals(UtilityKind.WATER, n.kind)
+        assertFalse(n.wholeCity)
+        assertTrue(Utilities.touches(n, HomeAddress("вул. Соборності", "28")))
+        assertFalse(Utilities.touches(n, HomeAddress("вул. Соборності", "26")))
+        assertEquals(listOf(n), Utilities.current(b, null, day))
+        assertTrue(Utilities.current(b, null, day.plusDays(1)).isEmpty())
+    }
+
+    @Test
+    fun seenNoticeStaysSeen() {
+        assertEquals(listOf("a", "b"), Utilities.remember(listOf("a"), listOf("b", "a")))
+        assertEquals(200, Utilities.remember(List(200) { "$it" }, listOf("new")).size)
+        assertTrue("new" in Utilities.remember(List(200) { "$it" }, listOf("new")))
+    }
 }

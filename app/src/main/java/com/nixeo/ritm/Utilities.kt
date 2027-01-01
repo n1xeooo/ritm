@@ -202,8 +202,8 @@ object Utilities {
     fun saveHome(context: Context, address: HomeAddress?) {
         home = address
         // Что уже на экране, уведомлением не повторяем.
-        val seen = if (address == null) emptySet() else board?.notices.orEmpty().filter { touches(it, address) }.map { it.id }.toSet()
-        prefs(context).edit().putString("street", address?.street).putString("house", address?.house).putStringSet("seen", seen).apply()
+        val seen = if (address == null) emptyList() else board?.notices.orEmpty().filter { touches(it, address) }.map { it.id }
+        prefs(context).edit().putString("street", address?.street).putString("house", address?.house).putString("seen_ids", seen.joinToString("\n")).apply()
     }
 
     fun saveNotify(context: Context, on: Boolean) {
@@ -230,14 +230,16 @@ object Utilities {
         true
     }
 
+    /** Последние 200: копии сайта расходятся на минуты, и пропавшее на миг объявление не должно прийти ещё раз. */
+    internal fun remember(seen: List<String>, new: List<String>): List<String> = (seen + new).distinct().takeLast(200)
+
     private fun announce(context: Context, fresh: UtilityBoard) {
         val address = home ?: return
         val today = LocalDate.now(KYIV_ZONE)
-        val seen = prefs(context).getStringSet("seen", null).orEmpty()
+        val seen = prefs(context).getString("seen_ids", null).orEmpty().split('\n').filter { it.isNotEmpty() }
         val mine = fresh.notices.filter { it.end >= today && it.id !in seen && touches(it, address) }
         // Выключили уведомления — всё равно помечаем виденным, чтобы после включения не пришла вся пачка.
-        val ids = fresh.notices.map { it.id }.toSet()
-        prefs(context).edit().putStringSet("seen", (seen intersect ids) + mine.map { it.id }).apply()
+        prefs(context).edit().putString("seen_ids", remember(seen, mine.map { it.id }).joinToString("\n")).apply()
         if (!notify) return
         val lang = RitmStorage(context).language
         mine.forEach { n ->
