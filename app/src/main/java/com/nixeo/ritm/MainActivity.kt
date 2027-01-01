@@ -1,5 +1,8 @@
 package com.nixeo.ritm
 
+import kotlin.math.roundToInt
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.foundation.gestures.detectHorizontalDragGestures
 import android.Manifest
 import android.content.Intent
 import android.content.pm.PackageManager
@@ -804,6 +807,9 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     // Настройки живут внутри «Ще» — подсвечиваем её кнопку.
     val active = Tabs.order.indexOf(if (current == Tabs.SETTINGS) Tabs.MORE else current)
     val gap = 4.dp
+    // Подложку можно тянуть вдоль панели: она идёт за пальцем, а экран открывается там, где отпустили.
+    var finger by remember { mutableStateOf<Float?>(null) }
+    val drop by androidx.compose.runtime.rememberUpdatedState { tab: Int -> if (Tabs.order[tab] != current) onSelect(Tabs.order[tab]) }
     BoxWithConstraints(
         Modifier
             .fillMaxWidth()
@@ -818,9 +824,14 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
     ) {
         val count = items.size
         val tabWidth = (maxWidth - gap * (count - 1).toFloat()) / count.toFloat()
+        val density = androidx.compose.ui.platform.LocalDensity.current
+        val step = with(density) { (tabWidth + gap).toPx() }
+        val half = with(density) { tabWidth.toPx() / 2f }
+        fun tabAt(x: Float) = ((x - half) / step).roundToInt().coerceIn(0, count - 1)
+        val shown = finger?.let(::tabAt) ?: active
         val indicatorX by animateDpAsState(
-            targetValue = (tabWidth + gap) * active.toFloat(),
-            animationSpec = spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
+            targetValue = finger?.let { with(density) { (it - half).coerceIn(0f, step * (count - 1)).toDp() } } ?: ((tabWidth + gap) * active.toFloat()),
+            animationSpec = if (finger != null) spring(stiffness = Spring.StiffnessHigh) else spring(dampingRatio = 0.82f, stiffness = Spring.StiffnessMediumLow),
             label = "tabIndicator"
         )
 
@@ -833,9 +844,24 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                 .background(if (c.light) Color.White.copy(alpha = 0.85f) else Color.White.copy(alpha = 0.14f))
         )
 
-        Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(gap)) {
+        Row(
+            Modifier.fillMaxSize().pointerInput(step) {
+                var over = -1
+                detectHorizontalDragGestures(
+                    onDragStart = { finger = it.x; over = tabAt(it.x) },
+                    onDragEnd = { finger?.let { drop(tabAt(it)) }; finger = null },
+                    onDragCancel = { finger = null }
+                ) { change, _ ->
+                    change.consume()
+                    finger = change.position.x
+                    val now = tabAt(change.position.x)
+                    if (now != over) { over = now; haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove) }
+                }
+            },
+            horizontalArrangement = Arrangement.spacedBy(gap)
+        ) {
             items.forEachIndexed { i, (icon, label) ->
-                val selectedTab = i == active
+                val selectedTab = i == shown
                 val tint by animateColorAsState(
                     targetValue = if (selectedTab) c.accent else c.textSecondary,
                     animationSpec = tween(220),
@@ -849,7 +875,7 @@ private fun BottomTabs(current: Int, onSelect: (Int) -> Unit) {
                             if (Tabs.order[i] != current) onSelect(Tabs.order[i])
                         }, glow = c.accent, glowAlpha = 0.2f, rim = false, growDp = 3f, role = Role.Tab)
                         .semantics(mergeDescendants = true) {
-                            this.selected = selectedTab
+                            this.selected = i == active
                         },
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.Center
