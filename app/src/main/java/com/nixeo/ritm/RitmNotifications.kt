@@ -88,6 +88,21 @@ object RitmNotifications {
         notify(context, nm, CHANNEL_CITY, id, title, text)
     }
 
+    /** «Подешевело»: по нажатию открывается «Мій набір». */
+    fun showPrices(context: Context, title: String, text: String) {
+        val strings = stringsFor(RitmStorage(context).language)
+        val nm = ensureChannels(context, strings)
+        nm.createNotificationChannel(
+            NotificationChannel(CHANNEL_PRICES, strings.lang.tr("Цены: подешевело", "Ціни: подешевшало", "Prices: cheaper now"), NotificationManager.IMPORTANCE_DEFAULT).apply {
+                description = strings.lang.tr("Товары из «Моего набора», которые стали дешевле", "Товари з «Мого набору», які стали дешевшими", "Products in your basket that got cheaper")
+            }
+        )
+        notify(context, nm, CHANNEL_PRICES, PRICES_NOTIFICATION_ID, title, text, open = AppShortcuts.BASKET)
+    }
+
+    private const val CHANNEL_PRICES = "ritm_prices"
+    private const val PRICES_NOTIFICATION_ID = 4302
+
     fun showReminder(
         context: Context,
         id: Int,
@@ -275,10 +290,12 @@ object RitmNotifications {
         id: Int,
         title: String,
         text: String,
-        relay: Boolean = true
+        relay: Boolean = true,
+        open: String? = null
     ) {
         val launchIntent = Intent(context, AppActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TOP or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            if (open != null) putExtra(EXTRA_SHORTCUT, open)
         }
         val pi = PendingIntent.getActivity(
             context,

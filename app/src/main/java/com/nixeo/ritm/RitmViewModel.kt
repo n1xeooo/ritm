@@ -155,6 +155,7 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
             SensorWatchService.sync(application)
             AlertsWorker.configure(application, bgAlerts)
             CityDailyWorker.schedule(application)
+            PriceWorker.sync(application, storage.notifyPrices)
         }
         rescheduleRemindersIfNeeded()
         if (onboardingDone) {
@@ -407,6 +408,24 @@ class RitmViewModel(application: Application) : AndroidViewModel(application) {
         if (enabled && !notifyNews) storage.lastNewsUrl = ""
         notifyNews = enabled
         storage.notifyNews = enabled
+    }
+
+    /** На вкладке «Ціни» открыт «Мій набір». */
+    var basketOpen by mutableStateOf(false)
+
+    var notifyPrices by mutableStateOf(storage.notifyPrices)
+        private set
+
+    fun updateNotifyPrices(enabled: Boolean) {
+        storage.notifyPrices = enabled
+        basketSaved()
+    }
+
+    /** Набор изменили: первый составленный набор включает уведомления о ценах. */
+    fun basketSaved() {
+        if (notifyPrices == storage.notifyPrices) return
+        notifyPrices = storage.notifyPrices
+        PriceWorker.sync(getApplication(), notifyPrices)
     }
 
     fun updateNotifyCinema(enabled: Boolean) {

@@ -268,6 +268,11 @@ class AppActivity : ComponentActivity() {
                         vm.selectTab(Tabs.LIGHT)
                         vm.selectDayOffset(1)
                     }
+                    AppShortcuts.BASKET -> {
+                        service = null
+                        vm.basketOpen = true
+                        vm.selectTab(Tabs.PRICES)
+                    }
                     "refresh" -> {
                         vm.selectTab(0)
                         vm.runSync(force = true)
@@ -360,7 +365,7 @@ class AppActivity : ComponentActivity() {
                             }
                             when (t) {
                                 Tabs.NEWS -> NewsFeedScreen(onOpen = { openArticle = it })
-                                Tabs.PRICES -> PricesScreen(vm.ratesText)
+                                Tabs.PRICES -> PricesScreen(vm)
                                 Tabs.LIGHT -> ScheduleScreen(
                                     versions = vm.versions,
                                     queue = vm.queue,
@@ -417,6 +422,7 @@ class AppActivity : ComponentActivity() {
                                     homeOrder = vm.visibleCards(OrderArea.HOME),
                                     extra = extraCard,
                                     cityNow = { cityNow(null) },
+                                    onOpenLight = { vm.selectTab(Tabs.LIGHT) },
                                     board = if (!editingOrder) null else { hero, scrollBy ->
                                         AreaBoard(vm, OrderArea.HOME, scrollBy) { id ->
                                             when (id) {
@@ -491,7 +497,7 @@ class AppActivity : ComponentActivity() {
                         service?.let { last = it }
                         FullScreenPage(title = last.title(strings.lang), onBack = { service = null }) {
                             when (last) {
-                                CityService.PRICES -> PricesScreen(vm.ratesText)
+                                CityService.PRICES -> PricesScreen(vm)
                                 CityService.EVENTS -> EventsScreen { CinemaBlock(vm) }
                                 CityService.VENUES -> VenuesScreen()
                                 CityService.HELP -> HelpScreen()

@@ -45,12 +45,12 @@ import java.util.Locale
 internal fun money(v: Double): String = "%.2f".format(Locale.US, v).replace('.', ',')
 
 @Composable
-fun PricesScreen(rates: String?) {
+fun PricesScreen(vm: RitmViewModel) {
     val lang = LocalRitmStrings.current.lang
-    var basket by rememberSaveable { mutableStateOf(false) }
+    val basket = vm.basketOpen
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-        Segmented(listOf(lang.tr("По товару", "За товаром", "By product"), lang.tr("Мой набор", "Мій набір", "My basket")), if (basket) 1 else 0, { basket = it == 1 })
-        if (basket) BasketView(rates) else ProductView(rates)
+        Segmented(listOf(lang.tr("По товару", "За товаром", "By product"), lang.tr("Мой набор", "Мій набір", "My basket")), if (basket) 1 else 0, { vm.basketOpen = it == 1 })
+        if (basket) BasketView(vm) else ProductView(vm.ratesText)
     }
 }
 

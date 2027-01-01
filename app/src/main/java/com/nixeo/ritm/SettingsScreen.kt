@@ -468,6 +468,13 @@ fun SettingsScreen(
                     vm.notifyCinema,
                     vm::updateNotifyCinema
                 )
+                SettingSwitch(
+                    RitmIcon.CART,
+                    lang.tr("Подешевело в моём наборе", "Подешевшало в моєму наборі", "Cheaper items in my basket"),
+                    lang.tr("Раз в день, список — в «Ценах»", "Раз на день, список — у «Цінах»", "Once a day, the list is under Prices"),
+                    vm.notifyPrices,
+                    vm::updateNotifyPrices
+                )
             }
         }
         if (show("n_test")) item(key = "n_test") {
@@ -952,7 +959,7 @@ private fun ColorSwatch(color: Color, selected: Boolean, onClick: () -> Unit) {
  * Переключается нажатием на всю строку, а не только на сам свитч.
  */
 @Composable
-private fun SettingSwitch(
+internal fun SettingSwitch(
     icon: RitmIcon,
     title: String,
     subtitle: String?,

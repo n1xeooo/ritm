@@ -92,6 +92,11 @@ class RitmStorage(context: Context) {
             ?: Prices.basket.filter { it.uk in priceBasket }.map { BasketItem(it.uk) }
         set(v) = prefs.edit().putString("basket_items", Basket.encode(v)).apply()
 
+    /** «Подешевело» из «Моего набора»: пока не выключили, включено у тех, кто сам составил набор. */
+    var notifyPrices: Boolean
+        get() = prefs.getBoolean("notify_prices", prefs.contains("basket_items"))
+        set(v) = prefs.edit().putBoolean("notify_prices", v).apply()
+
     /** Новые новости в push-уведомлениях. */
     var notifyNews: Boolean
         get() = prefs.getBoolean(K_NOTIFY_NEWS, false)

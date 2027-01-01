@@ -17,6 +17,8 @@ object AppShortcuts {
     const val SHELTER = "shelter"
     const val TRANSPORT = "transport"
     const val REFRESH = "refresh"
+    /** Не ярлык, а переход из уведомления «Подешевело». */
+    const val BASKET = "basket"
 
     fun update(context: Context) {
         val app = context.applicationContext

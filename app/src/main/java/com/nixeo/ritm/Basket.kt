@@ -43,7 +43,9 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import kotlin.math.roundToInt
@@ -99,6 +101,9 @@ class BasketTotal(
 )
 
 object Basket {
+    /** Каталог или поиск, где искать товар. Вызывать из главного потока. */
+    fun load(item: BasketItem): PriceGroup = item.row?.let { Prices.category(it.category) } ?: GoodsSearch.complete(item.query).let { Prices.search(it.word, it.known) }
+
     fun choose(item: BasketItem, g: PriceGroup?, shop: Shop): Choice {
         if (g == null || shop !in g.shops) return Choice.Wait
         val all = g.shops[shop] ?: return Choice.Failed
@@ -168,7 +173,8 @@ object Basket {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun BasketView(rates: String?) {
+internal fun BasketView(vm: RitmViewModel) {
+    val rates = vm.ratesText
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val context = LocalContext.current
@@ -182,11 +188,11 @@ internal fun BasketView(rates: String?) {
     // Где открыта замена: товар и магазин.
     var swap by remember { mutableStateOf<Pair<String, Shop>?>(null) }
 
-    fun save(next: List<BasketItem>) { list = next; storage.basketItems = next }
+    fun save(next: List<BasketItem>) { list = next; storage.basketItems = next; vm.basketSaved() }
     fun change(id: String, edit: (BasketItem) -> BasketItem) = save(list.map { if (it.id == id) edit(it) else it })
 
     LaunchedEffect(list.map { it.id }, attempt) {
-        groups = list.associate { r -> r.id to (r.row?.let { Prices.category(it.category) } ?: GoodsSearch.complete(r.query).let { Prices.search(it.word, it.known) }) }
+        groups = list.associate { it.id to Basket.load(it) }
     }
     val guess = remember(query) { GoodsSearch.complete(query) }
     val word = if (guess.known || guess.word.length > 2) guess.word else ""
@@ -198,6 +204,12 @@ internal fun BasketView(rates: String?) {
     }
     val rows by remember(list, groups) { derivedStateOf { list.map { r -> BasketRow(r, Shop.entries.map { Basket.choose(r, groups[r.id], it) }) } } }
     val total by remember(list, groups) { derivedStateOf { Basket.total(rows) } }
+    // Цены собраны целиком — запоминаем их для истории.
+    var history by remember { mutableStateOf(PriceHistory.load(context)) }
+    val settled = list.isNotEmpty() && list.all { groups[it.id]?.busy == false }
+    LaunchedEffect(settled, list, groups) {
+        if (settled) history = withContext(Dispatchers.IO) { PriceHistory.record(context, rows, replace = false) }
+    }
 
     LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
         if (rates != null) item(key = "rates") { RatesLine(rates) }
@@ -247,11 +259,22 @@ internal fun BasketView(rates: String?) {
         }
         if (list.isEmpty()) item(key = "empty") {
             ServiceState(lang.tr("Список пуст. Найдите товар или выберите из привычных.", "Список порожній. Знайдіть товар або оберіть зі звичних.", "The list is empty. Find a product or pick one of the usual."))
-        } else item(key = "total") { TotalCard(total, rows.size) }
+        } else {
+            item(key = "total") { TotalCard(total, rows.size) }
+            item(key = "watch") {
+                GlassCard(Modifier.fillMaxWidth()) {
+                    SettingSwitch(
+                        RitmIcon.BELL, lang.tr("Сообщать, когда подешевеет", "Повідомляти, коли подешевшає", "Tell me when it gets cheaper"),
+                        lang.tr("Проверяем раз в день. Здесь же появится график цены за месяц.", "Перевіряємо раз на день. Тут само з'явиться графік ціни за місяць.", "Checked once a day. A price chart for the month will appear here too."),
+                        vm.notifyPrices, vm::updateNotifyPrices
+                    )
+                }
+            }
+        }
 
         items(rows, key = { it.item.id }) { r ->
             ItemCard(
-                r, groups[r.item.id], swap?.takeIf { it.first == r.item.id }?.second,
+                r, groups[r.item.id], history[r.item.id].orEmpty(), swap?.takeIf { it.first == r.item.id }?.second,
                 onQty = { d -> change(r.item.id) { it.copy(qty = (it.qty + d).coerceIn(1, Basket.MAX_QTY)) } },
                 onDrop = { save(list.filter { it.id != r.item.id }) },
                 onSwap = { s -> swap = if (swap == r.item.id to s) null else r.item.id to s },
@@ -314,7 +337,7 @@ private fun TotalCard(t: BasketTotal, count: Int) {
 
 /** Один товар списка: количество и что за него возьмут в каждом магазине. */
 @Composable
-private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> Unit, onDrop: () -> Unit, onSwap: (Shop) -> Unit, onPick: (Shop, Product) -> Unit) {
+private fun ItemCard(r: BasketRow, g: PriceGroup?, history: Map<Shop, PriceLine>, open: Shop?, onQty: (Int) -> Unit, onDrop: () -> Unit, onSwap: (Shop) -> Unit, onPick: (Shop, Product) -> Unit) {
     val c = LocalRitmColors.current
     val lang = LocalRitmStrings.current.lang
     val row = r.item.row
@@ -335,6 +358,8 @@ private fun ItemCard(r: BasketRow, g: PriceGroup?, open: Shop?, onQty: (Int) -> 
                 RitmIconView(RitmIcon.CROSS, c.textSecondary, Modifier.size(14.dp), lang.tr("Убрать «$name»", "Прибрати «$name»", "Remove “$name”"))
             }
         }
+        val points = remember(history) { PriceHistory.daily(history) }
+        PriceMonth(points, remember(history) { PriceHistory.drop(history, PriceHistory.today()) }, row?.text)
         Shop.entries.forEachIndexed { i, s ->
             Spacer(Modifier.height(8.dp))
             ShopCell(r, i, s, r.best == i, open == s) { onSwap(s) }

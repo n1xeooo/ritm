@@ -112,6 +112,7 @@ fun StatusScreen(
     homeSensor: SensorState? = null,
     sensorWatching: Boolean = false,
     cityNow: (@Composable () -> Unit)? = null,
+    onOpenLight: () -> Unit = {},
     homeOrder: List<String> = OrderArea.HOME.defaults,
     /** Карточки главной, которым не нужны данные графика: приветствие, цены, телефоны. */
     extra: @Composable (String) -> Unit = {},
@@ -284,7 +285,13 @@ fun StatusScreen(
             }
             val freshness = formatRelativeUpdated(lastSyncAtMs, nowMinuteMs, todayVersion.updatedAt, strings)
 
-            val hero: @Composable () -> Unit = {
+            // Отключений нет ни сегодня, ни завтра — карточка сжимается в строку и не занимает лучшее место.
+            // Данные устарели или датчик говорит, что света нет, — полный вид: там есть предупреждение.
+            val calm = !todayVersion.isEmergency && quietDays(slots, tomorrowSlots) && !showReports &&
+                (syncing || PowerSnapshot.staleLabel(lastSyncAtMs, nowMinuteMs) == null) &&
+                !(sensorWatching && homeSensor != null && !homeSensor.powerOn)
+
+            val full: @Composable () -> Unit = {
                 val lang = strings.lang
                 val queueText = if (placeLabel != null) "$placeLabel · $queue" else "${strings.queueTitle} $queue"
                 // Для TalkBack — одна понятная фраза вместо набора цифр.
@@ -461,6 +468,16 @@ fun StatusScreen(
                 }
             }
 
+            val hero: @Composable () -> Unit = {
+                if (calm) CalmCard(
+                    tomorrow = tomorrowSlots != null,
+                    about = (placeLabel?.let { "$it · $queue" } ?: "${strings.queueTitle} $queue") +
+                        (if (syncing) strings.refreshing else freshness).let { if (it.isBlank()) "" else " · " + strings.mid(it) },
+                    sensor = if (sensorWatching) ({ HomeSensorRow(homeSensor) }) else null,
+                    onOpen = onOpenLight
+                ) else full()
+            }
+
             if (board != null) {
                 item(key = "board") { board(hero, listState::dispatchRawDelta) }
                 return@LazyColumn
@@ -476,6 +493,32 @@ fun StatusScreen(
                 }
             }
 
+        }
+    }
+}
+
+/** Свет весь день — одна строка вместо таймера, который отсчитывает до полуночи. */
+@Composable
+private fun CalmCard(tomorrow: Boolean, about: String, sensor: (@Composable () -> Unit)?, onOpen: () -> Unit) {
+    val c = LocalRitmColors.current
+    val lang = LocalRitmStrings.current.lang
+    GlassCard(Modifier.fillMaxWidth().livePress(RoundedCornerShape(24.dp), onOpen, rim = false, growDp = 2f), raised = true) {
+        Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) {}) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(c.ok))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    if (tomorrow) lang.tr("Сегодня и завтра без отключений", "Сьогодні й завтра без вимкнень", "No outages today or tomorrow")
+                    else lang.tr("Отключений сегодня нет", "Вимкнень сьогодні немає", "No outages today"),
+                    color = c.textPrimary, fontSize = 17.sp, lineHeight = 21.sp, fontWeight = FontWeight.Bold
+                )
+            }
+            Spacer(Modifier.height(2.dp))
+            Text(about, color = c.textSecondary, fontSize = 13.sp, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        if (sensor != null) {
+            Spacer(Modifier.height(10.dp))
+            sensor()
         }
     }
 }

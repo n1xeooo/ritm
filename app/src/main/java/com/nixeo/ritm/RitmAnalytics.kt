@@ -284,6 +284,10 @@ fun describeQueueChangesLocalized(
     return out.ifEmpty { listOf(strings.noChanges) }
 }
 
+/** Ни одного отключения сегодня, а на завтра его нет или график ещё не опубликован. */
+internal fun quietDays(today: List<SlotState>, tomorrow: List<SlotState>?): Boolean =
+    today.isNotEmpty() && today.all { it == SlotState.ON } && tomorrow.orEmpty().all { it == SlotState.ON }
+
 /**
  * Свет есть, и отключений впереди не видно: «зміна о 24:00» тут неправда — в полночь просто кончается график.
  * null — случай другой. [short] — для виджетов, где мало места.
